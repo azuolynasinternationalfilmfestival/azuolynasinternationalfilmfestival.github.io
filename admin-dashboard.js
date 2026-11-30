@@ -21,10 +21,19 @@
       });
     }
 
-    fetchSubmissionsAndRender();
+    // Authenticated dashboard data is pushed via window.AdminDashboard.update(submissionsList) on login
   }
 
   async function fetchSubmissionsAndRender() {
+    const hasToken =
+      typeof sessionStorage !== "undefined" &&
+      Boolean(sessionStorage.getItem("admin_session_token") || sessionStorage.getItem("admin_jwt_token"));
+    const hasFbUser =
+      typeof window !== "undefined" &&
+      window.firebase &&
+      typeof window.firebase.auth === "function" &&
+      Boolean(window.firebase.auth().currentUser);
+    if (!hasToken && !hasFbUser) return;
     try {
       // 1. Try global submissions if already loaded by submissions module
       if (window.getSubmissionsList && window.getSubmissionsList().length > 0) {

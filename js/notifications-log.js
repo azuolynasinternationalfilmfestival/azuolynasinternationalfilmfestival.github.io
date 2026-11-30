@@ -79,8 +79,6 @@ export function initNotificationsLog() {
   window.addEventListener("refresh-notifications", () => {
     loadActivityLogs();
   });
-
-  loadActivityLogs();
 }
 
 export async function loadActivityLogs() {

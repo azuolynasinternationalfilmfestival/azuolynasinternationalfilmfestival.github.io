@@ -121,9 +121,6 @@ export function initVotingAnalytics() {
   }
 
   window.openWinnerEditModal = openWinnerEditModal;
-
-  subscribeVotingAnalytics();
-  loadVotingAnalytics();
 }
 
 export function subscribeVotingAnalytics() {

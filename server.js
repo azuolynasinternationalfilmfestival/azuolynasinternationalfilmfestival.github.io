@@ -1111,7 +1111,7 @@ app.get(['/api/tasks', '/api/logs'], requireAdminAuth);
 app.use((req, res, next) => {
   let pathname;
   try { pathname = decodeURIComponent(req.path); } catch { return res.sendStatus(400); }
-  if (/^\/(data|node_modules)(\/|$)/.test(pathname) || pathname === '/server.js') return res.sendStatus(404);
+  if ((/^\/(data|node_modules)(\/|$)/.test(pathname) && pathname !== '/data/editions.json') || pathname === '/server.js') return res.sendStatus(404);
   next();
 });
 

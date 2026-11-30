@@ -9,45 +9,55 @@ service firebase.storage {
     // Top-Level Administrator has full privileges across Firebase Storage
     function isTopAdmin() {
       return isSignedIn() && (
-        (request.auth.token.email != null && (
+        (request.auth.token.email != null &&
+         request.auth.token.email_verified == true && (
           request.auth.token.email.lower() == 'azuolynasfilmfestival@gmail.com' ||
           request.auth.token.email.lower() == 'karina.brdar@gmail.com'
         )) ||
         (firestore.exists(/databases/ai-studio-azuolynasinterna-cd7ce36e-5213-4751-8aa0-a7141d397a83/documents/users/$(request.auth.uid)) &&
-         firestore.get(/databases/ai-studio-azuolynasinterna-cd7ce36e-5213-4751-8aa0-a7141d397a83/documents/users/$(request.auth.uid)).data.role == 'admin')
+         firestore.get(/databases/ai-studio-azuolynasinterna-cd7ce36e-5213-4751-8aa0-a7141d397a83/documents/users/$(request.auth.uid)).data.role == 'admin' &&
+         firestore.get(/databases/ai-studio-azuolynasinterna-cd7ce36e-5213-4751-8aa0-a7141d397a83/documents/users/$(request.auth.uid)).data.status == 'active')
       );
     }
 
-    // Submissions directory: public upload with format validation (any file size)
+    // Active Judge role has read-only access to submitted entries
+    function isJudge() {
+      return isSignedIn() && (
+        firestore.exists(/databases/ai-studio-azuolynasinterna-cd7ce36e-5213-4751-8aa0-a7141d397a83/documents/users/$(request.auth.uid)) &&
+        firestore.get(/databases/ai-studio-azuolynasinterna-cd7ce36e-5213-4751-8aa0-a7141d397a83/documents/users/$(request.auth.uid)).data.role == 'judge' &&
+        firestore.get(/databases/ai-studio-azuolynasinterna-cd7ce36e-5213-4751-8aa0-a7141d397a83/documents/users/$(request.auth.uid)).data.status == 'active'
+      );
+    }
+
+    // Submissions directory: restricted direct read (admin/judge); tokenized download URLs still work for authorized playback
     match /submissions/{fileName} {
-      allow read: if true;
+      allow read: if isTopAdmin() || isJudge();
       allow create: if request.resource.size > 0
                     && (request.resource.contentType.matches('video/(mp4|quicktime|webm)')
-                        || request.resource.contentType.matches('image/.*')
-                        || request.resource.contentType == 'application/pdf');
+                        || request.resource.contentType.matches('image/.*'));
       allow update, delete: if isTopAdmin();
     }
 
-    // Unified Content Media (covers & edition galleries): public read, admin/signed-in write & delete
+    // Unified Content Media (covers & edition galleries): public read, admin write & delete only
     match /content/{allPaths=**} {
       allow read: if true;
-      allow write, delete: if isTopAdmin() || isSignedIn();
+      allow write, delete: if isTopAdmin();
     }
 
-    // Festival Archive, Photos & Posters: public read, admin write & delete
+    // Festival Archive, Photos & Posters: public read, admin write & delete only
     match /archive/{allPaths=**} {
       allow read: if true;
-      allow write, delete: if isTopAdmin() || isSignedIn();
+      allow write, delete: if isTopAdmin();
     }
 
     match /archive_photos/{allPaths=**} {
       allow read: if true;
-      allow write, delete: if isTopAdmin() || isSignedIn();
+      allow write, delete: if isTopAdmin();
     }
 
     match /archive_videos/{allPaths=**} {
       allow read: if true;
-      allow write, delete: if isTopAdmin() || isSignedIn();
+      allow write, delete: if isTopAdmin();
     }
 
     // Movie Media & Posters: public read, authenticated admin write & delete
@@ -62,10 +72,10 @@ service firebase.storage {
       allow write, delete: if isTopAdmin();
     }
 
-    // Default: public read, top admin write & delete
+    // Default: public read, top admin write & delete only
     match /{allPaths=**} {
       allow read: if true;
-      allow write, delete: if isTopAdmin() || isSignedIn();
+      allow write, delete: if isTopAdmin();
     }
   }
 }

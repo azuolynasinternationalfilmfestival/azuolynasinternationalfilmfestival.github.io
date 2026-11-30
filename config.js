@@ -5,8 +5,52 @@ const firebaseConfig = {
   storageBucket: "filmfest-509606.firebasestorage.app",
   messagingSenderId: "230564112771",
   appId: "1:230564112771:web:a3e4ff9d47bf0ff3fb2eb6",
-  firestoreDatabaseId: "ai-studio-azuolynasinterna-cd7ce36e-5213-4751-8aa0-a7141d397a83"
+  firestoreDatabaseId: "ai-studio-azuolynasinterna-cd7ce36e-5213-4751-8aa0-a7141d397a83",
+  recaptchaSiteKey: ""
 };
+
+function resolveAppCheckSiteKey() {
+  if (typeof window !== "undefined" && typeof window.FIREBASE_APPCHECK_SITE_KEY === "string" && window.FIREBASE_APPCHECK_SITE_KEY.trim()) {
+    return window.FIREBASE_APPCHECK_SITE_KEY.trim();
+  }
+  if (firebaseConfig && typeof firebaseConfig.recaptchaSiteKey === "string" && firebaseConfig.recaptchaSiteKey.trim()) {
+    return firebaseConfig.recaptchaSiteKey.trim();
+  }
+  return "";
+}
+
+function initFirebaseAppCheck() {
+  const siteKey = resolveAppCheckSiteKey();
+  if (!siteKey || typeof firebase === "undefined" || typeof firebase.appCheck !== "function") return null;
+  try {
+    const appCheck = firebase.appCheck();
+    if (appCheck && typeof appCheck.activate === "function") {
+      appCheck.activate(siteKey, true);
+    }
+    return appCheck;
+  } catch (e) {
+    console.warn("Firebase App Check notice:", e);
+    return null;
+  }
+}
+
+async function getFirebaseAppCheckToken(forceRefresh = false) {
+  try {
+    if (typeof firebase !== "undefined" && typeof firebase.appCheck === "function") {
+      const appCheck = initFirebaseAppCheck() || firebase.appCheck();
+      if (appCheck && typeof appCheck.getToken === "function") {
+        const res = await Promise.race([
+          appCheck.getToken(forceRefresh),
+          new Promise((resolve) => setTimeout(() => resolve(null), 1500))
+        ]);
+        return (res && res.token) ? res.token : null;
+      }
+    }
+  } catch (e) {
+    console.warn("Firebase App Check token notice:", e);
+  }
+  return null;
+}
 
 if (typeof firebase !== "undefined") {
   if (!firebase.apps || !firebase.apps.length) {
@@ -16,6 +60,7 @@ if (typeof firebase !== "undefined") {
       console.warn("Firebase initializeApp note:", e);
     }
   }
+  initFirebaseAppCheck();
 }
 
 function getFirestoreInstance() {
@@ -115,6 +160,7 @@ const DEFAULT_CONTENT = {
     rule1: "Filmas privalo būti nufilmuotas išmaniuoju telefonu arba planšete.",
     rule2: "Maksimali filmo trukmė – griežtai iki 3 minučių (180 s).",
     rule3: "Vienas dalyvis gali pateikti ne daugiau kaip vieną darbą.",
+    rule4: "Kiekvienas filmas privalo turėti integruotus subtitrus anglų kalba.",
     policyText: "Kadangi mums svarbi vaikų kūrybinė vizija ir jų saviraiška, darbai su dominuojančiu suaugusiųjų dalyvavimu festivalyje nepriimami. Pirmenybė bus teikiama filmams, kuriuos sukūrė tik patys vaikai.",
     cat1Age: "Nuo 10 iki 13 metų amžiaus",
     cat1Desc: "Pradedančiųjų kino kūrėjų vizualiniai ieškojimai ir autorinis pasakojimas.",
@@ -137,6 +183,7 @@ const DEFAULT_CONTENT = {
     rule1: "The film must be shot on a smartphone or tablet;",
     rule2: "The film must be strictly up to 3 minutes (180s);",
     rule3: "From one participant no more than one work;",
+    rule4: "All films must include burned-in or embedded English subtitles;",
     policyText: "Since the creative vision of children and their self-expression are important to us, works with the dominant participation of adults are not accepted at the festival. Films made only by children will be given priority.",
     cat1Age: "From 10 to 13 years old",
     cat1Desc: "For budding visual artists beginning their cinematic storytelling journey.",
@@ -173,6 +220,8 @@ if (typeof window !== "undefined") {
   window.auth = auth;
   window.db = db;
   window.storage = storage;
+  window.initFirebaseAppCheck = initFirebaseAppCheck;
+  window.getFirebaseAppCheckToken = getFirebaseAppCheckToken;
   window.PRIMARY_SUPERADMIN_EMAIL = PRIMARY_SUPERADMIN_EMAIL;
   window.AUTHORIZED_ADMIN_EMAILS = AUTHORIZED_ADMIN_EMAILS;
   window.SUBMISSION_RESPONSE_CONFIG = SUBMISSION_RESPONSE_CONFIG;
@@ -189,6 +238,9 @@ if (typeof globalThis !== "undefined") {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     firebaseConfig,
+    resolveAppCheckSiteKey,
+    initFirebaseAppCheck,
+    getFirebaseAppCheckToken,
     PRIMARY_SUPERADMIN_EMAIL,
     AUTHORIZED_ADMIN_EMAILS,
     SUBMISSION_RESPONSE_CONFIG,

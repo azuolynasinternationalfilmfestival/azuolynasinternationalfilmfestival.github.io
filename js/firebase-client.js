@@ -49,7 +49,7 @@
 
   function jsonResponse(data, status = 200) {
     const bodyText = JSON.stringify(data);
-    return {
+    const res = {
       ok: status >= 200 && status < 300,
       status,
       headers: typeof Headers !== 'undefined' ? new Headers({ 'content-type': 'application/json' }) : {
@@ -58,6 +58,14 @@
       json: async () => JSON.parse(bodyText),
       text: async () => bodyText
     };
+    if (data && typeof data === 'object' && !Array.isArray(data)) {
+      for (const [key, value] of Object.entries(data)) {
+        if (!['ok', 'status', 'headers', 'json', 'text'].includes(key)) {
+          res[key] = value;
+        }
+      }
+    }
+    return res;
   }
 
   function parseBody(rawBody) {
@@ -215,7 +223,7 @@
     const tokenType = item.tokenType === 'classroom' ? 'classroom' : 'individual';
     const classroomLabel = String(item.classroomLabel || '').trim();
     const role = String(item.role || (tokenType === 'classroom' ? 'teacher_classroom' : 'guest_viewer')).trim();
-    const parsedHours = parseInt(item.expiresInHours, 10);
+    const parsedHours = parseInt(item.expiresInHours ?? item.expiresHours, 10);
     const expiresInHours = Number.isFinite(parsedHours) && parsedHours > 0 ? Math.min(parsedHours, 8760) : 48;
 
     let token = '';
@@ -286,7 +294,9 @@
       }
 
       case 'stream.status': {
-        const state = ['live', 'paused', 'ended'].includes(body.state) ? body.state : 'paused';
+        const state = ['live', 'paused', 'ended'].includes(body.state)
+          ? body.state
+          : (typeof body.isLive === 'boolean' ? (body.isLive ? 'live' : 'paused') : 'paused');
         const nowIso = new Date().toISOString();
         const patch = {
           streamState: state,
@@ -417,7 +427,7 @@
           tokenType: prepared.viewerDoc.tokenType,
           email: prepared.viewerDoc.email
         });
-        return jsonResponse({ success: true, viewer: prepared.viewerDoc, emailQueued, emailWarning });
+        return jsonResponse({ success: true, token: prepared.token, viewer: prepared.viewerDoc, emailQueued, emailWarning });
       }
 
       case 'stream.viewers.bulk-create': {
@@ -516,7 +526,77 @@
 
       case 'resend-live-link': {
         const submissionId = String(body.submissionId || '').trim();
-        if (!submissionId) return jsonResponse({ error: 'Nenurodytas paraiškos ID.' }, 400);
+        const cleanEmail = String(body.email || '').trim().toLowerCase();
+
+        if (!submissionId) {
+          if (!cleanEmail) return jsonResponse({ error: 'Nenurodytas paraiškos ID arba el. paštas.' }, 400);
+
+          let matchedViewer = null;
+          try {
+            const viewerQuery = await db.collection('live_viewers').where('email', '==', cleanEmail).get();
+            if (viewerQuery && viewerQuery.docs && viewerQuery.docs.length > 0) {
+              const firstDoc = viewerQuery.docs[0];
+              matchedViewer = { token: firstDoc.id, ...normalizeDoc(firstDoc) };
+            }
+          } catch (_) {}
+
+          if (matchedViewer && matchedViewer.token) {
+            const lang = body.lang === 'en' ? 'en' : 'lt';
+            await queueLivePassMail(db, {
+              to: matchedViewer.email || cleanEmail,
+              name: matchedViewer.classroomLabel || matchedViewer.name || cleanEmail,
+              token: matchedViewer.token,
+              lang,
+              expiresAtIso: matchedViewer.expiresAt || ''
+            });
+            await writeAdminLog(db, 'stream_token_resent', { email: cleanEmail });
+            return jsonResponse({ success: true, queued: true, token: matchedViewer.token });
+          }
+
+          let matchedSubSnap = null;
+          try {
+            const subQuery = await db.collection('submissions').where('email', '==', cleanEmail).get();
+            if (subQuery && subQuery.docs && subQuery.docs.length > 0) {
+              matchedSubSnap = subQuery.docs[0];
+            }
+          } catch (_) {}
+
+          if (!matchedSubSnap) {
+            return jsonResponse({ error: 'Žiūrovas arba paraiška su šiuo el. paštu nerasta.' }, 404);
+          }
+
+          const sub = normalizeDoc(matchedSubSnap);
+          const lang = body.lang ? (body.lang === 'en' ? 'en' : 'lt') : (sub.submissionLang === 'en' ? 'en' : 'lt');
+          let token = String(sub.liveToken || '').trim();
+          if (!token) {
+            const prepared = await createViewerRecords(db, {
+              email: sub.email || cleanEmail,
+              name: sub.name || [sub.directorFirstName, sub.directorLastName].filter(Boolean).join(' '),
+              role: 'remote_participant',
+              tokenType: 'individual',
+              expiresInHours: 168
+            });
+            token = prepared.token;
+            const liveLink = `${buildOrigin()}/live.html?t=${encodeURIComponent(token)}`;
+            const batch = db.batch();
+            batch.update(db.collection('submissions').doc(matchedSubSnap.id), { liveToken: token, liveStreamUrl: liveLink });
+            batch.set(db.collection('live_viewers').doc(token), {
+              ...prepared.viewerDoc,
+              filmTitle: sub.filmTitle || ''
+            });
+            batch.set(db.collection('stream_tokens').doc(prepared.tokenHash), prepared.tokenDoc);
+            await batch.commit();
+          }
+          await queueLivePassMail(db, {
+            to: sub.email || cleanEmail,
+            name: sub.name || [sub.directorFirstName, sub.directorLastName].filter(Boolean).join(' '),
+            token,
+            lang
+          });
+          await writeAdminLog(db, 'submission_live_link_resent', { submissionId: matchedSubSnap.id, email: sub.email || cleanEmail });
+          return jsonResponse({ success: true, queued: true, token });
+        }
+
         const subRef = db.collection('submissions').doc(submissionId);
         const subSnap = await subRef.get();
         if (!subSnap.exists) return jsonResponse({ error: 'Paraiška nerasta.' }, 404);

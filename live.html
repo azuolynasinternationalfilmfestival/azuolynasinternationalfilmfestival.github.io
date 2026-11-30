@@ -90,6 +90,8 @@
   <noscript><link rel="stylesheet" href="style.min.css"><link rel="stylesheet" href="live.min.css"></noscript>
   <script src="error-reporting.min.js" defer></script>
   <script src="js/server-api.min.js" defer></script>
+  <script src="config.min.js" defer></script>
+  <script src="js/firebase-public-lazy.min.js" defer></script>
   <style>
     /* Language switcher component */
     .live-lang-switch {
@@ -826,14 +828,30 @@
             }
           }
 
-          // 2. Query Firestore stream_tokens document directly
+          // 2. Query Firestore stream_tokens document directly (attaches App Check token when configured)
+          async function fetchFirestoreWithAppCheck(url, options = {}) {
+            const headers = new Headers(options.headers || {});
+            try {
+              let acToken = null;
+              if (window.FestivalFirebasePublic && typeof window.FestivalFirebasePublic.getAppCheckToken === "function") {
+                acToken = await window.FestivalFirebasePublic.getAppCheckToken();
+              } else if (typeof window.getFirebaseAppCheckToken === "function") {
+                acToken = await window.getFirebaseAppCheckToken();
+              }
+              if (acToken) {
+                headers.set("X-Firebase-AppCheck", acToken);
+              }
+            } catch (e) {}
+            return fetch(url, { ...options, headers });
+          }
+
           if (!validation) {
             const fsUrl = `https://firestore.googleapis.com/v1/projects/filmfest-509606/databases/ai-studio-azuolynasinterna-cd7ce36e-5213-4751-8aa0-a7141d397a83/documents/stream_tokens/${tokenHash}`;
-            const fsRes = await fetch(fsUrl);
+            const fsRes = await fetchFirestoreWithAppCheck(fsUrl);
             
             if (fsRes.status === 404) {
               const fsViewerUrl = `https://firestore.googleapis.com/v1/projects/filmfest-509606/databases/ai-studio-azuolynasinterna-cd7ce36e-5213-4751-8aa0-a7141d397a83/documents/live_viewers/${encodeURIComponent(token)}`;
-              const fsVRes = await fetch(fsViewerUrl);
+              const fsVRes = await fetchFirestoreWithAppCheck(fsViewerUrl);
               if (fsVRes.status === 404) {
                 throw new Error(t.errNotFound);
               }
@@ -1114,7 +1132,14 @@
           try {
             // Check festival settings document in Firestore for live broadcast trigger
             const fsUrl = `https://firestore.googleapis.com/v1/projects/filmfest-509606/databases/ai-studio-azuolynasinterna-cd7ce36e-5213-4751-8aa0-a7141d397a83/documents/settings/festival`;
-            const res = await fetch(fsUrl);
+            const headers = new Headers();
+            try {
+              const acToken = (window.FestivalFirebasePublic && typeof window.FestivalFirebasePublic.getAppCheckToken === "function")
+                ? await window.FestivalFirebasePublic.getAppCheckToken()
+                : (typeof window.getFirebaseAppCheckToken === "function" ? await window.getFirebaseAppCheckToken() : null);
+              if (acToken) headers.set("X-Firebase-AppCheck", acToken);
+            } catch (e) {}
+            const res = await fetch(fsUrl, { headers });
             if (res.ok) {
               const doc = await res.json();
               const f = doc.fields || {};

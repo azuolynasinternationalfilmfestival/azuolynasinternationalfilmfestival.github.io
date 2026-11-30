@@ -411,11 +411,23 @@
     return {
       version,
       size: base.size,
-      modules: bestModules
+      modules: bestModules,
+      matrix: bestModules
     };
   }
 
-  function renderQrCode(text, container, options = {}) {
+  function renderQrCode(arg1, arg2, arg3 = {}) {
+    let text = "";
+    let container = null;
+    let rawOpts = arg3;
+    if (typeof arg1 === "string") {
+      text = arg1;
+      container = arg2;
+    } else {
+      container = arg1;
+      text = String(arg2 ?? "");
+    }
+    const options = typeof rawOpts === "number" ? { size: rawOpts } : (rawOpts || {});
     if (!container) return;
     const size = options.size || 220;
     container.innerHTML = "";

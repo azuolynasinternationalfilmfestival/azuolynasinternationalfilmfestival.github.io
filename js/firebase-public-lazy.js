@@ -141,11 +141,23 @@
   }
 
   let appPromise = null;
+  let appCheckPromise = null;
   let dbPromise = null;
   let storagePromise = null;
   let cachedDbFacade = null;
   let cachedStorageFacade = null;
+  let cachedAppCheck = null;
   const readyCallbacks = [];
+
+  function resolveAppCheckSiteKey(cfg) {
+    if (typeof window !== "undefined" && typeof window.FIREBASE_APPCHECK_SITE_KEY === "string" && window.FIREBASE_APPCHECK_SITE_KEY.trim()) {
+      return window.FIREBASE_APPCHECK_SITE_KEY.trim();
+    }
+    if (cfg && typeof cfg.recaptchaSiteKey === "string" && cfg.recaptchaSiteKey.trim()) {
+      return cfg.recaptchaSiteKey.trim();
+    }
+    return "";
+  }
 
   async function ensureApp() {
     if (appPromise) return appPromise;
@@ -154,9 +166,57 @@
       if (!cfg) throw new Error("Missing firebaseConfig");
       const appMod = await import(`${FB_BASE}firebase-app.js`);
       const apps = appMod.getApps();
-      return apps.length ? apps[0] : appMod.initializeApp(cfg);
+      const app = apps.length ? apps[0] : appMod.initializeApp(cfg);
+      ensureAppCheck(app, cfg).catch(() => null);
+      return app;
     })();
     return appPromise;
+  }
+
+  async function ensureAppCheck(existingApp, existingCfg) {
+    if (cachedAppCheck) return cachedAppCheck;
+    const cfg = existingCfg || (typeof window !== "undefined" ? window.firebaseConfig : null);
+    const siteKey = resolveAppCheckSiteKey(cfg);
+    if (!siteKey) return null;
+    if (appCheckPromise) return appCheckPromise;
+    appCheckPromise = (async () => {
+      try {
+        const [app, acMod] = await Promise.all([
+          existingApp ? Promise.resolve(existingApp) : ensureApp(),
+          import(`${FB_BASE}firebase-app-check.js`)
+        ]);
+        cachedAppCheck = {
+          instance: acMod.initializeAppCheck(app, {
+            provider: new acMod.ReCaptchaV3Provider(siteKey),
+            isTokenAutoRefreshEnabled: true
+          }),
+          mod: acMod
+        };
+        return cachedAppCheck;
+      } catch (e) {
+        console.warn("Lazy App Check monitoring init notice:", e);
+        appCheckPromise = null;
+        return null;
+      }
+    })();
+    return appCheckPromise;
+  }
+
+  async function getAppCheckToken(forceRefresh = false) {
+    try {
+      const ac = await ensureAppCheck();
+      if (!ac || !ac.instance || !ac.mod || typeof ac.mod.getToken !== "function") {
+        return null;
+      }
+      const res = await Promise.race([
+        ac.mod.getToken(ac.instance, forceRefresh),
+        new Promise((resolve) => setTimeout(() => resolve(null), 1500))
+      ]);
+      return (res && res.token) ? res.token : null;
+    } catch (e) {
+      console.warn("App Check token fetch notice:", e);
+      return null;
+    }
   }
 
   async function ensureDb() {
@@ -287,6 +347,9 @@
   scheduleTriggers();
 
   window.FestivalFirebasePublic = {
+    ensureApp,
+    ensureAppCheck,
+    getAppCheckToken,
     ensureDb,
     ensureStorage,
     onReady,

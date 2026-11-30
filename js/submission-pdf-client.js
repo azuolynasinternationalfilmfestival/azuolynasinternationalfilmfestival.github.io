@@ -545,6 +545,7 @@ export async function generateClientSubmissionPdf(submissionData = {}, options =
     { label: isLt ? "Failo pavadinimas:" : "File Name:", value: submissionData.videoFileName || "—" },
     { label: isLt ? "Failo dydis ir formatas:" : "File Size & Format:", value: `${formatBytes(fileSizeBytes)}${submissionData.videoMimeType ? `  (${submissionData.videoMimeType})` : ""}` },
     { label: isLt ? "Trukmė ir raiška:" : "Duration & Resolution:", value: `${submissionData.videoDurationSeconds ? `${submissionData.videoDurationSeconds} s` : "—"}  |  ${submissionData.videoResolution || "—"}` },
+    { label: isLt ? "Subtitrai anglų kalba:" : "English Subtitles:", value: submissionData.hasEnglishSubtitles === false ? (isLt ? "Nepatvirtinta" : "Not confirmed") : (isLt ? "Patvirtinta (Privaloma)" : "Confirmed (Mandatory)") },
     { label: isLt ? "Vaizdo įrašo nuoroda:" : "Video URL:", value: submissionData.videoUrl || submissionData.videoLink || "—" },
     { label: isLt ? "PDF bylos pavadinimas:" : "Generated PDF Filename:", value: filename }
   ]);

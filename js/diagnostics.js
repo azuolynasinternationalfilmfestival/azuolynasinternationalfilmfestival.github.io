@@ -55,9 +55,8 @@ export function initDiagnostics() {
     });
   }
 
-  // Load initial empty verification state, metrics and error logs
+  // Load initial empty verification state; authenticated data loads via onLoginSuccess
   renderEmptyState();
-  loadDiagnosticsData();
 }
 
 export function loadDiagnosticsData() {

@@ -599,6 +599,10 @@
               <span class="rule-idx">3</span>
               <span id="dynRule3">From one participant no more than one work;</span>
             </li>
+            <li>
+              <span class="rule-idx">4</span>
+              <span id="dynRule4">All films must include burned-in or embedded English subtitles;</span>
+            </li>
           </ul>
 
           <div class="policy-callout">
@@ -648,6 +652,10 @@
               <div class="faq-streamlined-pill-row">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                 <span><strong>Age:</strong> Students aged 10 to 18 years old (Category I and II).</span>
+              </div>
+              <div class="faq-streamlined-pill-row">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M7 15h4M13 15h4M7 11h10"></path></svg>
+                <span><strong>Subtitles:</strong> Burned-in or embedded English subtitles are mandatory for every film.</span>
               </div>
               <div class="faq-streamlined-pill-row">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
@@ -1241,6 +1249,10 @@
                     <input type="checkbox" required>
                     <span>I confirm that I am submitting no more than one work.</span>
                   </label>
+                  <label class="consent-line">
+                    <input type="checkbox" id="consentEnglishSubtitles" required>
+                    <span>I confirm that the film includes English subtitles (mandatory).</span>
+                  </label>
                 </div>
 
                 <div class="step-actions step-actions-split">
@@ -1267,7 +1279,7 @@
                 </div>
                 <div>
                   <h4 class="submit-guide-title">Submission Checklist</h4>
-                  <div style="font-size:0.78rem; color:var(--accent-light);">4 quick steps to a valid entry</div>
+                  <div style="font-size:0.78rem; color:var(--accent-light);">5 quick steps to a valid entry</div>
                 </div>
               </div>
               <ul class="submit-checklist">
@@ -1286,6 +1298,10 @@
                 <li class="submit-checklist-item">
                   <span class="submit-check-bullet">4</span>
                   <div><strong>Format & Size:</strong> MP4, MOV, or WEBM container. Any file size is accepted.</div>
+                </li>
+                <li class="submit-checklist-item">
+                  <span class="submit-check-bullet">5</span>
+                  <div><strong>English Subtitles:</strong> Mandatory for all films so the international jury can follow dialogue.</div>
                 </li>
               </ul>
             </div>
@@ -1704,6 +1720,7 @@
       if (data.rule1 && document.getElementById("dynRule1")) document.getElementById("dynRule1").textContent = data.rule1;
       if (data.rule2 && document.getElementById("dynRule2")) document.getElementById("dynRule2").textContent = data.rule2;
       if (data.rule3 && document.getElementById("dynRule3")) document.getElementById("dynRule3").textContent = data.rule3;
+      if (data.rule4 && document.getElementById("dynRule4")) document.getElementById("dynRule4").textContent = data.rule4;
       if (data.policyText && document.getElementById("dynPolicyText")) {
         document.getElementById("dynPolicyText").textContent = data.policyText;
       }
@@ -3139,6 +3156,7 @@
               liveStreamUrl,
               votesCount: 0,
               inVoting: false,
+              hasEnglishSubtitles: Boolean(document.getElementById("consentEnglishSubtitles")?.checked ?? true),
               status: "submitted",
               submissionLang: "en",
               submittedAt: firebase.firestore.FieldValue.serverTimestamp()

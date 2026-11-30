@@ -128,10 +128,14 @@ service cloud.firestore {
         incoming().keys().hasAll(['filmTitle', 'email']) &&
         incoming().filmTitle is string && incoming().filmTitle.size() > 0 && incoming().filmTitle.size() <= 200 &&
         isValidEmail(incoming().email) &&
+        isOptString(incoming(), 'name', 200) &&
+        isOptString(incoming(), 'synopsis', 5000) &&
+        (!('hasEnglishSubtitles' in incoming()) || incoming().hasEnglishSubtitles is bool) &&
         (!('status' in incoming()) || incoming().status == 'submitted') &&
         (!('inVoting' in incoming()) || incoming().inVoting == false) &&
         (!('isWinner' in incoming()) || incoming().isWinner == false) &&
-        (!('votesCount' in incoming()) || incoming().votesCount == 0)
+        (!('votesCount' in incoming()) || incoming().votesCount == 0) &&
+        (!('votes' in incoming()) || incoming().votes == 0)
       );
 
       allow update: if isSuperAdmin() || (
@@ -217,7 +221,10 @@ service cloud.firestore {
       allow get: if isSuperAdmin() || (
         isSignedIn() && (
           userId == request.auth.uid ||
-          (resource != null && resource.data.email == request.auth.token.email)
+          (resource != null &&
+           request.auth.token.email != null &&
+           request.auth.token.email_verified == true &&
+           resource.data.email == request.auth.token.email.lower())
         )
       );
       allow list: if isSuperAdmin();
@@ -234,14 +241,17 @@ service cloud.firestore {
       allow delete: if isSuperAdmin();
     }
 
-    // 9. Committee Invitations: Super admin management, signed-in invitee activation only
+    // 9. Committee Invitations: Super admin management, verified invitee activation only
     match /invitations/{invitationToken} {
       allow get: if true;
       allow list, create, delete: if isSuperAdmin();
       allow update: if isSuperAdmin() || (
         isSignedIn() &&
+        request.auth.token.email != null &&
+        existing().email.lower() == request.auth.token.email.lower() &&
         existing().status == 'pending' &&
         incoming().status == 'accepted' &&
+        incoming().uid == request.auth.uid &&
         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'acceptedAt', 'uid'])
       );
     }

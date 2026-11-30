@@ -82,10 +82,9 @@ export function initStreamAdmin() {
     });
   }
 
-  // Initial load
-  loadStreamData();
+  // Initial stream data loads once authentication succeeds (via onLoginSuccess)
 
-  // Polling every 15 seconds for viewer count and updates
+  // Polling every 15 seconds for viewer count and updates while authenticated
   setInterval(pollStreamStats, 15000);
 }
 
@@ -150,6 +149,11 @@ async function fetchViewerCount() {
 }
 
 async function pollStreamStats() {
+  const hasToken =
+    typeof sessionStorage !== "undefined" &&
+    Boolean(sessionStorage.getItem("admin_session_token") || sessionStorage.getItem("admin_jwt_token"));
+  const hasFbUser = typeof firebase !== "undefined" && typeof firebase.auth === "function" && Boolean(firebase.auth().currentUser);
+  if (!hasToken && !hasFbUser) return;
   try {
     const res = await FirebaseClient.request("live.viewers");
     if (res.ok) {

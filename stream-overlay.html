@@ -2,6 +2,8 @@
 <html lang="lt">
 <head>
   <script src="js/server-api.min.js" defer></script>
+  <script src="config.min.js" defer></script>
+  <script src="js/firebase-public-lazy.min.js" defer></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>OBS Stream Graphics Overlay | AISFF</title>
@@ -62,6 +64,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 14px;
       margin-bottom: 14px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
       padding-bottom: 10px;
@@ -146,13 +150,15 @@
 
     .row-info {
       flex: 1;
+      min-width: 0;
       overflow: hidden;
     }
 
     .row-title-row {
       display: flex;
       align-items: center;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: 4px 8px;
       margin-bottom: 4px;
     }
 
@@ -259,12 +265,30 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 12px;
       margin-top: 12px;
       font-size: 0.75rem;
       color: #94A3B8;
       font-family: 'IBM Plex Mono', monospace;
       padding-top: 10px;
       border-top: 1px solid rgba(255, 255, 255, 0.08);
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 12px;
+      }
+      .overlay-banner-wrapper {
+        padding: 14px;
+      }
+      .overlay-brand {
+        min-width: 0;
+      }
+      .overlay-title {
+        font-size: 1rem;
+      }
     }
   </style>
 </head>
@@ -275,13 +299,13 @@
     <div class="overlay-top-header">
       <div class="overlay-brand">
         <img src="https://firebasestorage.googleapis.com/v0/b/azuolynas-film-fest.firebasestorage.app/o/azuolynasfilmfest.webp?alt=media" alt="Logo" width="32" height="32" decoding="async">
-        <div>
+        <div style="min-width:0;">
           <div class="overlay-title">AISFF &bull; Tiesioginiai Rezultatai</div>
           <div style="font-size:0.75rem; color:#94A3B8;">Atrinkti finalo filmai ir žiūrovų simpatijos (Live Voting)</div>
         </div>
       </div>
 
-      <div style="display:flex; align-items:center; gap:12px;">
+      <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px;">
         <div class="overlay-badge">
           <span class="overlay-live-dot"></span>
           <span>Tiesiogiai Ekrane</span>
@@ -449,10 +473,26 @@
       return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
+    async function fetchFirestoreWithAppCheck(url, options = {}) {
+      const headers = new Headers(options.headers || {});
+      try {
+        let acToken = null;
+        if (window.FestivalFirebasePublic && typeof window.FestivalFirebasePublic.getAppCheckToken === "function") {
+          acToken = await window.FestivalFirebasePublic.getAppCheckToken();
+        } else if (typeof window.getFirebaseAppCheckToken === "function") {
+          acToken = await window.getFirebaseAppCheckToken();
+        }
+        if (acToken) {
+          headers.set("X-Firebase-AppCheck", acToken);
+        }
+      } catch (e) {}
+      return fetch(url, { ...options, headers });
+    }
+
     async function fetchFirestoreOverlayData() {
       try {
         // 1. Fetch stream_config/broadcast
-        fetch(`${FS_BASE}/stream_config/broadcast`)
+        fetchFirestoreWithAppCheck(`${FS_BASE}/stream_config/broadcast`)
           .then((r) => (r.ok ? r.json() : null))
           .then((doc) => {
             if (doc && doc.fields) {
@@ -476,8 +516,8 @@
         });
 
         const [inVotingRes, winnerRes] = await Promise.all([
-          fetch(`${FS_BASE}:runQuery`, { method: "POST", headers: { "Content-Type": "application/json" }, body: queryBody("inVoting") }).catch(() => null),
-          fetch(`${FS_BASE}:runQuery`, { method: "POST", headers: { "Content-Type": "application/json" }, body: queryBody("isWinner") }).catch(() => null)
+          fetchFirestoreWithAppCheck(`${FS_BASE}:runQuery`, { method: "POST", headers: { "Content-Type": "application/json" }, body: queryBody("inVoting") }).catch(() => null),
+          fetchFirestoreWithAppCheck(`${FS_BASE}:runQuery`, { method: "POST", headers: { "Content-Type": "application/json" }, body: queryBody("isWinner") }).catch(() => null)
         ]);
 
         const merged = new Map();

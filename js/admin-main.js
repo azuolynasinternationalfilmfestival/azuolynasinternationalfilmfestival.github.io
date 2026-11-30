@@ -732,6 +732,5 @@ function initGraphicsManager() {
   });
 
   window.refreshBroadcastOverlaySelects = populateSelects;
-  populateSelects();
 }
 

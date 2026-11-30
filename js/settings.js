@@ -548,9 +548,6 @@ export function bindEmailSenderControls() {
       }
     });
   }
-
-  // Load initial email status
-  refreshEmailStatusDisplay();
 }
 
 async function refreshEmailStatusDisplay() {
