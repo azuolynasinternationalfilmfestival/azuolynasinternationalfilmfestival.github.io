@@ -642,7 +642,7 @@ function attachTableEventHandlers() {
             await window.MailClient.send(db, {
               to: email,
               subject: "AISFF | Paskyros prieigos priminimas (FEST 2027)",
-              html: `<div style="font-family:sans-serif;background:#081B17;color:#F8FAF7;padding:24px;"><h2 style="color:#34D399;">Ąžuolynas Film Festival — Komandos Prieiga</h2><p>Jūsų komandos paskyra (${escapeHtml(email)}) yra paruošta darbui administravimo skydelyje.</p><p><a href="${window.location.origin}/admin.html" style="color:#34D399;">Atidaryti administravimo panelę &rarr;</a></p></div>`
+              html: `<div style="font-family:sans-serif;background:#102218;color:#DDE3D0;padding:24px;"><h2 style="color:#C2AA7E;">Ąžuolynas Film Festival — Komandos Prieiga</h2><p>Jūsų komandos paskyra (${escapeHtml(email)}) yra paruošta darbui administravimo skydelyje.</p><p><a href="${window.location.origin}/admin.html" style="color:#C2AA7E;">Atidaryti administravimo panelę &rarr;</a></p></div>`
             });
           }
           showToast(`Patvirtinimo ir prieigos laiškas išsiųstas į ${email}!`, "success");

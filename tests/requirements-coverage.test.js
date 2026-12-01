@@ -730,3 +730,152 @@ test('Firebase App Check is prepared in monitoring mode with zero secrets across
   assert.ok(req2);
   assert.equal(req2.appCheck, 'appcheck-jwt-sample', 'With App Check token, X-Firebase-AppCheck header is attached');
 });
+
+// ============================================================================
+// 6. PER-MEMBER JURY EVALUATIONS, INDEPENDENT RANKINGS & PUBLIC JURY SHOWCASE
+// ============================================================================
+
+test('Jury system supports independent per-member scores, separate jury/audience ranks, and showOnSite showcase rules', async () => {
+  const { database, store } = makeFirestoreFixture({
+    'submissions/film_1': { id: 'film_1', filmTitle: 'Geriausias Žiūrovams', category: 'Category II (14-18)', status: 'final', votesCount: 40, inVoting: true },
+    'submissions/film_2': { id: 'film_2', filmTitle: 'Komisijos Favoritas', category: 'Category II (14-18)', status: 'final', votesCount: 5, inVoting: true },
+    'jury_members/j_a': { id: 'j_a', name: 'Aistė K.', role: 'Režisierė', showOnSite: true, order: 2 },
+    'jury_members/j_b': { id: 'j_b', name: 'Tomas M.', role: 'Operatorius', showOnSite: true, order: 1 },
+    'jury_members/j_hidden': { id: 'j_hidden', name: 'Vidinis Teisėjas', role: 'Komisija', showOnSite: false, order: 3 }
+  });
+
+  const elements = new Map();
+  const makeEl = (id) => {
+    if (!elements.has(id)) {
+      const classes = new Set(id === 'judgeEvalModal' || id === 'jurySection' ? ['d-none'] : []);
+      elements.set(id, {
+        id,
+        value: '',
+        innerHTML: '',
+        textContent: '',
+        disabled: false,
+        className: '',
+        style: {},
+        classList: {
+          add: (c) => classes.add(c),
+          remove: (c) => classes.delete(c),
+          contains: (c) => classes.has(c),
+          toggle: (c, f) => (f === undefined ? !classes.has(c) : f) ? (classes.add(c), true) : (classes.delete(c), false)
+        },
+        addEventListener() {},
+        querySelectorAll: () => []
+      });
+    }
+    return elements.get(id);
+  };
+  const docMock = { getElementById: makeEl, querySelectorAll: () => [] };
+  const sessionMock = {
+    getItem: (k) => (k === 'admin_user_role' ? 'admin' : k === 'admin_user_email' ? admins[0] : ''),
+    setItem() {},
+    removeItem() {}
+  };
+  const submissionsList = [
+    store.get('submissions/film_1'),
+    store.get('submissions/film_2')
+  ];
+  const juryList = [
+    store.get('jury_members/j_b'),
+    store.get('jury_members/j_a'),
+    store.get('jury_members/j_hidden')
+  ];
+
+  const vaCode = stripModules(read('js/voting-analytics.js')) +
+    '\nreturn { initVotingAnalytics, openJudgeEvalModal, handleSaveJudgeEvaluation, loadVotingAnalytics, renderVotingLeaderboard, resolveEvaluatorKey, findMemberEvaluation };';
+
+  const va = new Function(
+    'db', 'showToast', 'getSubmissionsList', 'getSubmissionYear', 'getJuryMembersList', 'getJuryPrivateMap',
+    'document', 'window', 'sessionStorage', 'firebase', 'fetch',
+    vaCode
+  )(
+    database,
+    () => {},
+    () => submissionsList,
+    () => '2027',
+    () => juryList,
+    () => ({ j_a: { email: 'aiste@example.lt' }, j_b: { email: 'tomas@example.lt' } }),
+    docMock,
+    { addEventListener() {}, dispatchEvent() {}, FestivalApi: { hasServer: async () => false } },
+    sessionMock,
+    undefined,
+    async () => ({ ok: false })
+  );
+
+  // Neutral sliders when no evaluation exists yet
+  va.openJudgeEvalModal(submissionsList[1], { memberKey: 'j_a' });
+  assert.equal(makeEl('judgeEvalStatusBadge').textContent, 'Dar neįvertinta');
+  assert.equal(String(makeEl('scoreCreativity').value), '5');
+
+  // Save evaluation for Jury Member A (avg 9.0)
+  ['scoreCreativity', 'scoreDirecting', 'scoreCamera', 'scoreSound', 'scoreImpact'].forEach((id) => {
+    makeEl(id).value = '9';
+  });
+  await va.handleSaveJudgeEvaluation();
+  assert.ok(store.has('judge_evaluations/film_2__j_a'), 'Evaluation doc ID must scope by filmId and member evalKey');
+
+  // Switch to Jury Member B on same film -> must still start unevaluated (5), NOT prefilled with Member A's 9s
+  makeEl('judgeEvalMemberSelect').value = 'j_b';
+  va.openJudgeEvalModal(submissionsList[1], { memberKey: 'j_b' });
+  assert.equal(makeEl('judgeEvalStatusBadge').textContent, 'Dar neįvertinta');
+  assert.equal(String(makeEl('scoreCreativity').value), '5');
+
+  // Save evaluation for Jury Member B (avg 7.0) -> overall jury average for film_2 = 8.0
+  ['scoreCreativity', 'scoreDirecting', 'scoreCamera', 'scoreSound', 'scoreImpact'].forEach((id) => {
+    makeEl(id).value = '7';
+  });
+  await va.handleSaveJudgeEvaluation();
+  assert.ok(store.has('judge_evaluations/film_2__j_b'));
+  assert.equal(store.get('judge_evaluations/film_2__j_a').averageScore, 9);
+  assert.equal(store.get('judge_evaluations/film_2__j_b').averageScore, 7);
+
+  // Save evaluation for film_1 (avg 6.0)
+  va.openJudgeEvalModal(submissionsList[0], { memberKey: 'j_a' });
+  ['scoreCreativity', 'scoreDirecting', 'scoreCamera', 'scoreSound', 'scoreImpact'].forEach((id) => {
+    makeEl(id).value = '6';
+  });
+  await va.handleSaveJudgeEvaluation();
+
+  // Rank mode = 'jury' must place Komisijos Favoritas (film_2, 8.0/10) BEFORE Geriausias Žiūrovams (film_1, 6.0/10 even though it has 40 votes)
+  makeEl('filterVotingRankMode').value = 'jury';
+  makeEl('filterVotingStage').value = 'selected';
+  makeEl('filterVotingAnalyticsCategory').value = 'all';
+  makeEl('filterVotingYear').value = 'all';
+  va.renderVotingLeaderboard();
+  const juryOrderHtml = makeEl('votingLeaderboardBody').innerHTML;
+  assert.ok(juryOrderHtml.indexOf('Komisijos Favoritas') < juryOrderHtml.indexOf('Geriausias Žiūrovams'));
+  assert.match(juryOrderHtml, /8 \/ 10|8\.0 \/ 10/);
+
+  // Rank mode = 'audience' must place Geriausias Žiūrovams (40 votes) BEFORE Komisijos Favoritas (5 votes)
+  makeEl('filterVotingRankMode').value = 'audience';
+  va.renderVotingLeaderboard();
+  const audOrderHtml = makeEl('votingLeaderboardBody').innerHTML;
+  assert.ok(audOrderHtml.indexOf('Geriausias Žiūrovams') < audOrderHtml.indexOf('Komisijos Favoritas'));
+
+  // Public jury showcase renders ONLY showOnSite === true sorted by order (Tomas M. #1 before Aistė K. #2; excludes Vidinis Teisėjas)
+  const cpCtx = vm.createContext({
+    document: docMock,
+    location: { pathname: '/lt/index.html' }
+  });
+  cpCtx.window = cpCtx;
+  vm.runInContext(read('js/content-public.js'), cpCtx);
+
+  cpCtx.FestivalContentPublic.renderPublicJuryMembers([store.get('jury_members/j_hidden')], 'lt');
+  assert.equal(makeEl('jurySection').classList.contains('d-none'), true, '#jurySection stays hidden when 0 showOnSite members');
+
+  cpCtx.FestivalContentPublic.renderPublicJuryMembers(juryList, 'lt');
+  assert.equal(makeEl('jurySection').classList.contains('d-none'), false, '#jurySection appears when showOnSite members exist');
+  const gridHtml = makeEl('juryMembersGrid').innerHTML;
+  assert.ok(gridHtml.includes('Tomas M.') && gridHtml.includes('Aistė K.'));
+  assert.equal(gridHtml.includes('Vidinis Teisėjas'), false, 'Hidden member must never render on site');
+  assert.ok(gridHtml.indexOf('Tomas M.') < gridHtml.indexOf('Aistė K.'), 'Members must sort by order field');
+
+  // Firestore rules verify jury_members & jury_private protections
+  const rules = read('firestore.rules');
+  assert.match(rules, /match \/jury_members\/\{memberId\}[\s\S]*allow get, list: if true;[\s\S]*allow create, update, delete: if isSuperAdmin\(\);/);
+  assert.match(rules, /match \/jury_private\/\{memberId\}[\s\S]*allow get: if isSuperAdmin\(\)[\s\S]*allow list, create, update, delete: if isSuperAdmin\(\);/);
+});
+

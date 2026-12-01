@@ -144,7 +144,7 @@
   <title>AISFF - Broadcast Lower Third & H2H Graphic</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -152,8 +152,8 @@
       height: 1080px;
       background: transparent;
       overflow: hidden;
-      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-      color: #FFFFFF;
+      font-family: 'Schibsted Grotesk', system-ui, sans-serif;
+      color: #DDE3D0;
     }
     .obs-canvas {
       position: relative;
@@ -168,11 +168,12 @@
       bottom: 84px;
       min-width: 680px;
       max-width: 1020px;
-      background: #070908;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 2px;
+      background: #09140E;
+      border: 1px solid #234632;
+      border-left: 3px solid #C2AA7E;
+      border-radius: 4px;
       padding: 26px 36px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.95);
+      box-shadow: none;
       animation: slideInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
       display: flex;
       flex-direction: column;
@@ -183,7 +184,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      border-bottom: 1px solid #234632;
       padding-bottom: 10px;
     }
     .live-badge {
@@ -193,13 +194,13 @@
       background: rgba(239, 68, 68, 0.15);
       border: 1px solid rgba(239, 68, 68, 0.5);
       color: #FCA5A5;
-      font-family: 'IBM Plex Mono', monospace;
+      font-family: 'Schibsted Grotesk', system-ui, sans-serif;
       font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.1em;
       text-transform: uppercase;
       padding: 4px 10px;
-      border-radius: 2px;
+      border-radius: 4px;
     }
     .live-dot {
       width: 7px;
@@ -208,18 +209,18 @@
       background: #EF4444;
     }
     .festival-name {
-      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-family: 'Schibsted Grotesk', sans-serif;
       font-size: 13px;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: #E2E8F0;
+      color: #9FB09D;
       font-weight: 700;
     }
     .film-title {
-      font-family: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-family: 'Bricolage Grotesque', system-ui, sans-serif;
       font-size: 36px;
       font-weight: 700;
-      color: #FFFFFF;
+      color: #DDE3D0;
       letter-spacing: -0.02em;
       line-height: 1.15;
     }
@@ -228,41 +229,42 @@
       align-items: center;
       gap: 14px;
       font-size: 15px;
-      color: #CBD5E1;
+      color: #9FB09D;
       font-weight: 500;
-      font-family: 'IBM Plex Mono', monospace;
+      font-family: 'Schibsted Grotesk', system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
     }
     .film-meta-sep {
-      color: rgba(255, 255, 255, 0.3);
+      color: #8C6E49;
     }
     .film-category {
-      color: #34D399;
+      color: #C2AA7E;
       font-weight: 600;
     }
     /* Up Next Secondary Strip */
     .up-next-row {
       margin-top: 4px;
       padding-top: 10px;
-      border-top: 1px dashed rgba(255, 255, 255, 0.12);
+      border-top: 1px dashed #234632;
       display: flex;
       align-items: center;
       gap: 12px;
       font-size: 14px;
     }
     .up-next-label {
-      color: #94A3B8;
+      color: #9FB09D;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
       font-size: 11px;
-      font-family: 'IBM Plex Mono', monospace;
+      font-family: 'Schibsted Grotesk', system-ui, sans-serif;
     }
     .up-next-title {
-      color: #FFFFFF;
+      color: #DDE3D0;
       font-weight: 600;
     }
     .up-next-director {
-      color: #94A3B8;
+      color: #9FB09D;
     }
 
     /* Bug / Watermark in Top Right */
@@ -270,26 +272,27 @@
       position: absolute;
       right: 96px;
       top: 64px;
-      background: #070908;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 2px;
+      background: #09140E;
+      border: 1px solid #234632;
+      border-radius: 4px;
       padding: 8px 16px;
       display: flex;
       align-items: center;
       gap: 12px;
     }
     .bug-title {
-      font-family: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-family: 'Bricolage Grotesque', system-ui, sans-serif;
       font-size: 13px;
       font-weight: 700;
-      color: #FFFFFF;
+      color: #DDE3D0;
       letter-spacing: 0.1em;
       text-transform: uppercase;
     }
     .bug-year {
-      font-family: 'IBM Plex Mono', monospace;
+      font-family: 'Schibsted Grotesk', system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
       font-size: 12px;
-      color: #34D399;
+      color: #C2AA7E;
       font-weight: 600;
     }
 

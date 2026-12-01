@@ -901,7 +901,9 @@ test('2026 edition uses 6612 cover and all 7 new ceremony/laureate photos while 
     assert.match(html, new RegExp(`<meta\\s+property="og:image"\\s+content="${COVER_6612.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`), `${relPath} og:image should be 6612`);
     assert.match(html, new RegExp(`id="editionHeroSection"[^>]*${COVER_6612.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), `${relPath} hero bg should be 6612`);
     assert.match(html, new RegExp(`id="editionGalleryGrid"[\\s\\S]*?${STATUETTE_URL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), `${relPath} gallery must keep statuettes`);
-    assert.match(html, /2026-04-30T15:00:00\+03:00/, `${relPath} JSON-LD startDate should be 2026-04-30`);
+    assert.match(html, /"startDate":\s*"2026-04-30"/, `${relPath} JSON-LD startDate should be 2026-04-30`);
+    assert.match(html, /"endDate":\s*"2026-04-30"/, `${relPath} JSON-LD endDate should be 2026-04-30`);
+    assert.doesNotMatch(html, /15:00|18:00/, `${relPath} must not contain unconfirmed ceremony times`);
   }
 
   for (const indexRel of ['../lt/index.html', '../en/index.html']) {

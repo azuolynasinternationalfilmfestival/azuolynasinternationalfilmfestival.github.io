@@ -30,6 +30,11 @@ import {
   subscribeVotingAnalytics,
   unsubscribeVotingAnalyticsListener
 } from "./voting-analytics.js";
+import {
+  initJuryMembers,
+  subscribeJuryMembers,
+  unsubscribeJuryMembersListener
+} from "./jury-members.js";
 import { initStreamAdmin, loadStreamData } from "./stream-admin.js";
 import { initNotificationsLog, loadActivityLogs } from "./notifications-log.js";
 import { initDiagnostics, loadDiagnosticsData } from "./diagnostics.js";
@@ -50,6 +55,7 @@ function bootAdmin() {
         try { subscribeSubmissions(); } catch (e) { console.error("subscribeSubmissions error:", e); }
         try { subscribeContent(); } catch (e) { console.error("subscribeContent error:", e); }
         try { subscribeVotingAnalytics(); } catch (e) { console.error("subscribeVotingAnalytics error:", e); }
+        try { subscribeJuryMembers(); } catch (e) { console.error("subscribeJuryMembers error:", e); }
         try { loadVotingAnalytics(); } catch (e) { console.error("loadVotingAnalytics error:", e); }
         try { loadStreamData(); } catch (e) { console.error("loadStreamData error:", e); }
         try { loadActivityLogs(); } catch (e) { console.error("loadActivityLogs error:", e); }
@@ -65,6 +71,7 @@ function bootAdmin() {
         try { unsubscribeSubmissionsListener(); } catch (e) { console.error(e); }
         try { unsubscribeContentListener(); } catch (e) { console.error(e); }
         try { unsubscribeVotingAnalyticsListener(); } catch (e) { console.error(e); }
+        try { unsubscribeJuryMembersListener(); } catch (e) { console.error(e); }
         try { unsubscribeUsersListener(); } catch (e) { console.error(e); }
         try { unsubscribeSettingsListener(); } catch (e) { console.error(e); }
       }
@@ -75,6 +82,7 @@ function bootAdmin() {
 
   // 2. Initialize management panel tabs and subsystems
   try { initSubmissions(); } catch (e) { console.error("initSubmissions error:", e); }
+  try { initJuryMembers(); } catch (e) { console.error("initJuryMembers error:", e); }
   try { initVotingAnalytics(); } catch (e) { console.error("initVotingAnalytics error:", e); }
   try { initStreamAdmin(); } catch (e) { console.error("initStreamAdmin error:", e); }
   try { initGraphicsManager(); } catch (e) { console.error("initGraphicsManager error:", e); }

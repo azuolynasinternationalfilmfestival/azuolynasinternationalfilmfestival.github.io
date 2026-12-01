@@ -94,6 +94,87 @@
     }
   }
 
+  function setTextIfChanged(el, nextText) {
+    if (!el) return;
+    var val = String(nextText == null ? "" : nextText);
+    if (el.textContent !== val) el.textContent = val;
+  }
+
+  function setHtmlIfChanged(el, nextHtml) {
+    if (!el) return;
+    var val = String(nextHtml == null ? "" : nextHtml);
+    if (el.innerHTML !== val) el.innerHTML = val;
+  }
+
+  function renderPublicJuryMembers(members, lang) {
+    if (typeof document === "undefined") return;
+    var section = document.getElementById("jurySection");
+    var grid = document.getElementById("juryMembersGrid");
+    if (!section || !grid) return;
+
+    var visible = (Array.isArray(members) ? members : [])
+      .filter(function (m) {
+        return m && m.showOnSite === true && String(m.name || "").trim();
+      })
+      .sort(function (a, b) {
+        var oa = Number.isFinite(Number(a.order)) ? Number(a.order) : 99;
+        var ob = Number.isFinite(Number(b.order)) ? Number(b.order) : 99;
+        if (oa !== ob) return oa - ob;
+        return String(a.name || "").localeCompare(String(b.name || ""), lang === "en" ? "en" : "lt");
+      });
+
+    if (visible.length === 0) {
+      section.classList.add("d-none");
+      setHtmlIfChanged(grid, "");
+      return;
+    }
+
+    var isEn = lang === "en";
+    var html = visible
+      .map(function (m) {
+        var name = escapeHtml(m.name || "");
+        var role = escapeHtml((isEn ? m.roleEn || m.role : m.role || m.roleEn) || "");
+        var orgParts = [m.organization, m.country].filter(Boolean).map(escapeHtml);
+        var orgLine = orgParts.join(" · ");
+        var bio = escapeHtml((isEn ? m.bioEn || m.bio : m.bio || m.bioEn) || "");
+        var photo = safeUrl(m.photoUrl, "");
+        var initials = escapeHtml(
+          String(m.name || "J")
+            .trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map(function (part) {
+              return part.charAt(0).toUpperCase();
+            })
+            .join("") || "J"
+        );
+
+        var avatar = photo
+          ? '<img src="' + escapeHtml(photo) + '" alt="' + name + '" class="jury-card-avatar" width="88" height="88" loading="lazy" decoding="async">'
+          : '<div class="jury-card-monogram" aria-hidden="true">' + initials + "</div>";
+
+        return (
+          '<article class="jury-member-card">' +
+          '<div class="jury-card-top">' +
+          avatar +
+          '<div class="jury-card-identity">' +
+          '<h3 class="jury-card-name">' +
+          name +
+          "</h3>" +
+          (role ? '<div class="jury-card-role">' + role + "</div>" : "") +
+          (orgLine ? '<div class="jury-card-org">' + orgLine + "</div>" : "") +
+          "</div>" +
+          "</div>" +
+          (bio ? '<p class="jury-card-bio">' + bio + "</p>" : "") +
+          "</article>"
+        );
+      })
+      .join("");
+
+    setHtmlIfChanged(grid, html);
+    section.classList.remove("d-none");
+  }
+
   function updateHeaderEditionNav(catalogMap, lang, activeYear) {
     if (typeof document === "undefined" || !catalogMap) return;
     var nav = document.querySelector("header .header-edition-nav");
@@ -113,7 +194,7 @@
 
     if (years.length === 0) return;
 
-    nav.innerHTML = years
+    var nextNavHtml = years
       .map(function (yr) {
         var href = resolveEditionUrl(yr, lang, catalogMap[yr]);
         var isActive = String(activeYear || "") === String(yr);
@@ -128,6 +209,7 @@
         );
       })
       .join("");
+    setHtmlIfChanged(nav, nextNavHtml);
   }
 
   function sanitizeVideoUrl(raw) {
@@ -235,7 +317,121 @@
       }
     }
 
-    // 1. JSON baseline fallback (works offline on static hosts before Firestore wakes up)
+    var FIRESTORE_REST_BASE =
+      "https://firestore.googleapis.com/v1/projects/filmfest-509606/databases/ai-studio-azuolynasinterna-cd7ce36e-5213-4751-8aa0-a7141d397a83/documents";
+
+    function decodeRestValue(val) {
+      if (!val || typeof val !== "object") return null;
+      if ("stringValue" in val) return val.stringValue;
+      if ("booleanValue" in val) return Boolean(val.booleanValue);
+      if ("integerValue" in val) return Number(val.integerValue);
+      if ("doubleValue" in val) return Number(val.doubleValue);
+      if ("timestampValue" in val) return val.timestampValue;
+      if ("nullValue" in val) return null;
+      if (val.arrayValue) {
+        var arr = Array.isArray(val.arrayValue.values) ? val.arrayValue.values : [];
+        return arr.map(decodeRestValue);
+      }
+      if (val.mapValue) {
+        return decodeRestFields(val.mapValue.fields || {});
+      }
+      return null;
+    }
+
+    function decodeRestFields(fields) {
+      var out = {};
+      if (!fields || typeof fields !== "object") return out;
+      Object.keys(fields).forEach(function (k) {
+        out[k] = decodeRestValue(fields[k]);
+      });
+      return out;
+    }
+
+    function fetchImmediateRestContent() {
+      if (typeof fetch !== "function") return;
+      var runFetch = function (appCheckToken) {
+        var headers = {};
+        if (appCheckToken) headers["X-Firebase-AppCheck"] = appCheckToken;
+        fetch(FIRESTORE_REST_BASE + "/content?pageSize=50", { headers: headers })
+          .then(function (r) {
+            return r && r.ok ? r.json() : null;
+          })
+          .then(function (payload) {
+            if (!payload || !Array.isArray(payload.documents) || payload.documents.length === 0) return;
+            hasFirestoreContent = true;
+            for (var i = 0; i < payload.documents.length; i++) {
+              var doc = payload.documents[i];
+              var nameParts = String(doc.name || "").split("/");
+              var docId = nameParts[nameParts.length - 1];
+              var decoded = decodeRestFields(doc.fields || {});
+              absorbContentDoc(docId, decoded, true);
+            }
+            emitCatalog();
+          })
+          .catch(function () {});
+
+          if (opts && typeof opts.onSettings === "function") {
+          fetch(FIRESTORE_REST_BASE + "/settings/festival", { headers: headers })
+            .then(function (r) {
+              return r && r.ok ? r.json() : null;
+            })
+            .then(function (doc) {
+              if (doc && doc.fields) {
+                opts.onSettings(decodeRestFields(doc.fields));
+              }
+            })
+            .catch(function () {});
+        }
+
+        if (typeof document !== "undefined" && document.getElementById("jurySection")) {
+          fetch(FIRESTORE_REST_BASE + "/jury_members?pageSize=50", { headers: headers })
+            .then(function (r) {
+              return r && r.ok ? r.json() : null;
+            })
+            .then(function (payload) {
+              if (!payload || !Array.isArray(payload.documents)) return;
+              var list = payload.documents.map(function (doc) {
+                var parts = String(doc.name || "").split("/");
+                var docId = parts[parts.length - 1];
+                return { id: docId, ...decodeRestFields(doc.fields || {}) };
+              });
+              renderPublicJuryMembers(list, lang);
+              if (opts && typeof opts.onJuryMembers === "function") opts.onJuryMembers(list);
+            })
+            .catch(function () {});
+        }
+      };
+
+      if (global.FestivalFirebasePublic && typeof global.FestivalFirebasePublic.getAppCheckToken === "function") {
+        var settled = false;
+        var timer = setTimeout(function () {
+          if (!settled) {
+            settled = true;
+            runFetch("");
+          }
+        }, 350);
+        Promise.resolve(global.FestivalFirebasePublic.getAppCheckToken(false))
+          .then(function (tok) {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              runFetch(tok || "");
+            }
+          })
+          .catch(function () {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              runFetch("");
+            }
+          });
+      } else {
+        runFetch("");
+      }
+    }
+
+    // 1. Immediate Firestore REST hydration + JSON baseline fallback
+    fetchImmediateRestContent();
     var jsonRel = isInLangSubdir() ? "../data/editions.json" : "data/editions.json";
     if (typeof fetch === "function") {
       fetch(jsonRel)
@@ -253,7 +449,7 @@
         .catch(function () {});
     }
 
-    // 2. Attach Firestore listeners (content primary, editions non-destructive fallback)
+    // 2. Attach Firestore listeners (content primary, editions non-destructive fallback, jury_members)
     function connectDb(activeDb) {
       if (!activeDb || typeof activeDb.collection !== "function") return;
 
@@ -277,6 +473,20 @@
         },
         function () {}
       );
+
+      if (typeof document !== "undefined" && document.getElementById("jurySection")) {
+        activeDb.collection("jury_members").onSnapshot(
+          function (snapshot) {
+            var list = [];
+            snapshot.forEach(function (doc) {
+              list.push({ id: doc.id, ...doc.data() });
+            });
+            renderPublicJuryMembers(list, lang);
+            if (opts && typeof opts.onJuryMembers === "function") opts.onJuryMembers(list);
+          },
+          function () {}
+        );
+      }
     }
 
     if (typeof global.db !== "undefined" && global.db) {
@@ -289,6 +499,9 @@
   global.FestivalContentPublic = {
     safeUrl: safeUrl,
     escapeHtml: escapeHtml,
+    setTextIfChanged: setTextIfChanged,
+    setHtmlIfChanged: setHtmlIfChanged,
+    renderPublicJuryMembers: renderPublicJuryMembers,
     sanitizeEditorialStory: sanitizeEditorialStory,
     resolveEditionUrl: resolveEditionUrl,
     updateHeaderEditionNav: updateHeaderEditionNav,

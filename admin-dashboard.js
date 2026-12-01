@@ -132,7 +132,7 @@
 
     const sortedCats = Object.entries(catCounts).sort((a, b) => b[1] - a[1]);
 
-    const palette = ["#FFFFFF", "#34D399", "#60a5fa", "#f87171", "#c084fc", "#94a3b8"];
+    const palette = ["#C2AA7E", "#7FA67E", "#DDE3D0", "#AEBD9F", "#8C6E49", "#9FB09D"];
 
     container.innerHTML = sortedCats.map(([cat, count], idx) => {
       const pct = Math.round((count / total) * 100);
@@ -174,7 +174,7 @@
             <!-- Background track (Remote) -->
             <circle cx="50" cy="50" r="40" fill="transparent" stroke="#60a5fa" stroke-width="12" opacity="0.85"></circle>
             <!-- Foreground arc (In-person) -->
-            <circle cx="50" cy="50" r="40" fill="transparent" stroke="#4ade80" stroke-width="12"
+            <circle cx="50" cy="50" r="40" fill="transparent" stroke="#7FA67E" stroke-width="12"
               stroke-dasharray="${strokeDash} ${circ}"
               stroke-dashoffset="0"
               style="transition: stroke-dasharray 0.6s ease;">
@@ -188,7 +188,7 @@
 
         <div class="donut-legends">
           <div class="donut-legend-item">
-            <span class="donut-legend-dot" style="background:#4ade80;"></span>
+            <span class="donut-legend-dot" style="background:#7FA67E;"></span>
             <span>Gyvai Kaune</span>
             <strong>${inPerson} (${inPersonPct}%)</strong>
           </div>
@@ -229,10 +229,10 @@
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0; opacity:0.85;"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
               <span>${escapeHtml(country)}</span>
             </span>
-            <span style="font-size:0.8rem; color:#F8FAF7; font-weight:600;">${count} filmai (${pct}%)</span>
+            <span style="font-size:0.8rem; color:#DDE3D0; font-weight:600;">${count} filmai (${pct}%)</span>
           </div>
           <div class="chart-bar-track">
-            <div class="chart-bar-fill" style="width:${pct}%; background:#34D399;"></div>
+            <div class="chart-bar-fill" style="width:${pct}%; background:#C2AA7E;"></div>
           </div>
         </div>
       `;

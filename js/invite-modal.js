@@ -367,15 +367,15 @@ async function dispatchInvitationViaFirebaseCloudFunctions({
         });
       } else {
         htmlContent = `
-          <div style="background:#051512; color:#F8FAF7; padding:24px; font-family:'Plus Jakarta Sans', sans-serif; border-radius:2px;">
-            <h2 style="color:#6FA58A;">Kvietimas prisijungti prie Kauno Tarptautinės Gimnazijos kino festivalio komandos</h2>
+          <div style="background:#09140E; color:#DDE3D0; padding:24px; font-family:'Schibsted Grotesk', sans-serif; border-radius:4px; border:1px solid #234632;">
+            <h2 style="color:#C2AA7E;">Kvietimas prisijungti prie Kauno Tarptautinės Gimnazijos kino festivalio komandos</h2>
             <p>Sveiki, <b>${fullName}</b>!</p>
             <p>Jums suteikta prieiga prie festivalio valdymo platformos su role: <b>${role.toUpperCase()}</b>.</p>
-            <div style="background:#0B110E; border:1px solid rgba(255,255,255,0.2); padding:16px; border-radius:2px; margin:16px 0; text-align:center;">
-              <p style="margin:0; font-size:12px; color:#94A3B8; text-transform:uppercase; letter-spacing:0.08em;">Aktyvavimo patvirtinimo kodas:</p>
-              <h1 style="margin:8px 0; font-size:32px; letter-spacing:6px; color:#ffffff; font-family:monospace;">${code}</h1>
+            <div style="background:#102218; border:1px solid #8C6E49; padding:16px; border-radius:4px; margin:16px 0; text-align:center;">
+              <p style="margin:0; font-size:12px; color:#9FB09D; text-transform:uppercase; letter-spacing:0.08em;">Aktyvavimo patvirtinimo kodas:</p>
+              <h1 style="margin:8px 0; font-size:32px; letter-spacing:6px; color:#C2AA7E; font-family:'Schibsted Grotesk', sans-serif; font-variant-numeric:tabular-nums;">${code}</h1>
             </div>
-            <p><a href="${inviteUrl}" style="display:inline-block; background:#1A3E32; border:1px solid rgba(255,255,255,0.2); color:#ffffff; padding:12px 24px; text-decoration:none; border-radius:2px; font-weight:bold;">Aktyvuoti paskyrą &rarr;</a></p>
+            <p><a href="${inviteUrl}" style="display:inline-block; background:#C2AA7E; border:1px solid #C2AA7E; color:#09140E; padding:12px 24px; text-decoration:none; border-radius:4px; font-weight:bold;">Aktyvuoti paskyrą &rarr;</a></p>
           </div>
         `;
       }

@@ -270,19 +270,19 @@ export async function generateClientSubmissionPdf(submissionData = {}, options =
   const PAD_X = 96;
   const CONTENT_W = W - PAD_X * 2;
   const BOTTOM_LIMIT = H - 108;
-  const FONT_STACK = '"Plus Jakarta Sans", "DejaVu Sans", "Segoe UI", Arial, sans-serif';
+  const FONT_STACK = '"Schibsted Grotesk", "DejaVu Sans", "Segoe UI", Arial, sans-serif';
 
   const palette = {
-    emeraldDark: "#09211B",
-    emeraldAccent: "#113939",
-    mintAccent: "#6FA58A",
-    tintLight: "#F3F7F5",
-    rowAlt: "#F8FAFC",
-    border: "#CBD5E1",
-    textDark: "#0F172A",
-    textMuted: "#475569",
-    textFaint: "#64748B",
-    passText: "#065F46"
+    emeraldDark: "#09140E",
+    emeraldAccent: "#102218",
+    mintAccent: "#7FA67E",
+    tintLight: "#F4F6F1",
+    rowAlt: "#F8FAF6",
+    border: "#CBD5C8",
+    textDark: "#09140E",
+    textMuted: "#3E5245",
+    textFaint: "#5C7163",
+    passText: "#234632"
   };
 
   const renderedCanvases = [];
@@ -349,15 +349,15 @@ export async function generateClientSubmissionPdf(submissionData = {}, options =
   // Right badge
   const badgeW = 286;
   const badgeX = PAD_X + CONTENT_W - badgeW - 28;
-  ctx.fillStyle = "#103128";
+  ctx.fillStyle = "#162D20";
   ctx.fillRect(badgeX, bannerTop + 28, badgeW, 100);
   ctx.fillStyle = palette.mintAccent;
   ctx.font = `700 15px ${FONT_STACK}`;
   ctx.fillText(isLt ? "PARAIŠKOS ID" : "SUBMISSION ID", badgeX + 20, bannerTop + 42, badgeW - 40);
-  ctx.fillStyle = "#FFFFFF";
+  ctx.fillStyle = "#DDE3D0";
   ctx.font = `700 18px ${FONT_STACK}`;
   ctx.fillText(subId.length > 20 ? subId.slice(0, 20) + "…" : subId, badgeX + 20, bannerTop + 68, badgeW - 40);
-  ctx.fillStyle = "#A7F3D0";
+  ctx.fillStyle = "#C2AA7E";
   ctx.font = `400 15px ${FONT_STACK}`;
   ctx.fillText(isLt ? "Kalba: LT · Vytauto pr. 50" : "Language: EN · Vytauto pr. 50", badgeX + 20, bannerTop + 96, badgeW - 40);
 

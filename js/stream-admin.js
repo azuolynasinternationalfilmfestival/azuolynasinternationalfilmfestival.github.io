@@ -426,11 +426,11 @@ function initTokenQrModalHandlers() {
           <head>
             <title>Ąžuolynas Film Fest - ${name}</title>
             <style>
-              body { font-family: 'Plus Jakarta Sans', sans-serif; text-align: center; padding: 40px; margin: 0; }
+              body { font-family: 'Schibsted Grotesk', sans-serif; text-align: center; padding: 40px; margin: 0; }
               .card { border: 2px dashed #041310; border-radius: 2px; padding: 30px; max-width: 440px; margin: 0 auto; }
               h1 { font-size: 20px; color: #041310; margin-bottom: 6px; }
               p { color: #475569; font-size: 14px; margin: 4px 0 20px 0; }
-              .link { font-family: monospace; font-size: 12px; word-break: break-all; margin-top: 14px; color: #1e293b; }
+              .link { font-family:var(--font-ui); font-variant-numeric:tabular-nums; font-size: 12px; word-break: break-all; margin-top: 14px; color: #1e293b; }
             </style>
           </head>
           <body>
@@ -469,13 +469,13 @@ export function openTokenQrModal(viewer) {
     if (isClassroom) {
       typeBadge.textContent = "Mokytojo / Klasės Transliacija (Projektoriui)";
       typeBadge.style.background = "rgba(255,255,255,0.08)";
-      typeBadge.style.color = "#FFFFFF";
+      typeBadge.style.color = "#DDE3D0";
       typeBadge.style.borderColor = "rgba(255,255,255,0.2)";
     } else {
       typeBadge.textContent = "Individualus žiūrovas";
-      typeBadge.style.background = "rgba(111,165,138,0.2)";
-      typeBadge.style.color = "#9BC4AE";
-      typeBadge.style.borderColor = "rgba(111,165,138,0.4)";
+      typeBadge.style.background = "rgba(127, 166, 126,0.2)";
+      typeBadge.style.color = "#AEBD9F";
+      typeBadge.style.borderColor = "rgba(127, 166, 126,0.4)";
     }
   }
   if (codeDisplay) codeDisplay.textContent = viewer.token;
@@ -540,7 +540,7 @@ export function renderAuthorizedViewersTable() {
       <tr>
         <td>
           ${isClassroom ? `
-            <strong style="color:#FFFFFF; font-size:0.92rem;">${escapeHtml(viewer.classroomLabel || viewer.name)}</strong>
+            <strong style="color:#DDE3D0; font-size:0.92rem;">${escapeHtml(viewer.classroomLabel || viewer.name)}</strong>
             <div style="font-size:0.75rem; color:var(--text-muted);">${escapeHtml(viewer.email)} &bull; ${escapeHtml(viewer.name)}</div>
           ` : `
             <strong style="color:var(--text-color); font-size:0.92rem;">${escapeHtml(viewer.name || viewer.email)}</strong>
@@ -549,18 +549,18 @@ export function renderAuthorizedViewersTable() {
         </td>
         <td>
           ${isClassroom ? `
-            <span class="badge" style="background:rgba(255,255,255,0.08); color:#FFFFFF; border:1px solid rgba(255,255,255,0.2); font-size:0.75rem; border-radius:2px;">
+            <span class="badge" style="background:rgba(255,255,255,0.08); color:#DDE3D0; border:1px solid rgba(255,255,255,0.2); font-size:0.75rem; border-radius:2px;">
               Mokytojas / Klasė
             </span>
           ` : `
-            <span class="badge" style="background:rgba(111,165,138,0.18); color:#9BC4AE; border:1px solid rgba(111,165,138,0.35); font-size:0.75rem; border-radius:2px;">
+            <span class="badge" style="background:rgba(127, 166, 126,0.18); color:#AEBD9F; border:1px solid rgba(127, 166, 126,0.35); font-size:0.75rem; border-radius:2px;">
               Asmeninis žiūrovas
             </span>
           `}
         </td>
         <td>
           <div style="display:flex; align-items:center; gap:6px;">
-            <code style="background:rgba(0,0,0,0.35); padding:3px 8px; border-radius:2px; color:#FFFFFF; font-size:0.78rem; border:1px solid rgba(255,255,255,0.15);">
+            <code style="background:rgba(0,0,0,0.35); padding:3px 8px; border-radius:2px; color:#DDE3D0; font-size:0.78rem; border:1px solid rgba(255,255,255,0.15);">
               ${escapeHtml(viewer.token)}
             </code>
             <button type="button" class="btn-icon-copy btn-copy-raw-token" data-token="${escapeHtml(viewer.token)}" title="Kopijuoti žetoną">
@@ -569,7 +569,7 @@ export function renderAuthorizedViewersTable() {
           </div>
         </td>
         <td>
-          <span class="badge" style="background:rgba(34,197,94,0.18); color:#4ade80; border:1px solid rgba(34,197,94,0.35); font-size:0.75rem;">
+          <span class="badge" style="background:rgba(127, 166, 126,0.18); color:#7FA67E; border:1px solid rgba(127, 166, 126,0.35); font-size:0.75rem;">
             Autorizuotas
           </span>
         </td>
@@ -583,7 +583,7 @@ export function renderAuthorizedViewersTable() {
         </td>
         <td style="text-align:right;">
           <div style="display:inline-flex; align-items:center; gap:5px;">
-            <button type="button" class="btn-solid btn-xs btn-open-qr-row" data-token="${escapeHtml(viewer.token)}" style="background:#FFFFFF; color:#070908; font-weight:700; border-radius:2px;" title="Rodyti QR kodą ir nuorodą">
+            <button type="button" class="btn-solid btn-xs btn-open-qr-row" data-token="${escapeHtml(viewer.token)}" style="background:#C2AA7E; color:#09140E; font-weight:700; border-radius:2px;" title="Rodyti QR kodą ir nuorodą">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
               <span>QR</span>
             </button>
@@ -916,7 +916,7 @@ export function renderRsvpTable() {
     const isRemote = sub.attendanceType === "remote";
     const rsvpBadge = isRemote
       ? `<span class="badge" style="background:rgba(59,130,246,0.18); color:#60a5fa; border:1px solid rgba(59,130,246,0.35); display:inline-flex; align-items:center; gap:5px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="2"></circle><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"></path></svg><span>Nuotolinis</span></span>`
-      : `<span class="badge" style="background:rgba(34,197,94,0.18); color:#4ade80; border:1px solid rgba(34,197,94,0.35); display:inline-flex; align-items:center; gap:5px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg><span>Gyvai vietoje</span></span>`;
+      : `<span class="badge" style="background:rgba(127, 166, 126,0.18); color:#7FA67E; border:1px solid rgba(127, 166, 126,0.35); display:inline-flex; align-items:center; gap:5px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg><span>Gyvai vietoje</span></span>`;
 
     const token = sub.liveToken || "—";
     const liveLink = sub.liveStreamUrl || `${window.location.origin}/live.html?t=${encodeURIComponent(token)}`;
@@ -940,7 +940,7 @@ export function renderRsvpTable() {
         </td>
         <td>${rsvpBadge}</td>
         <td>
-          <code style="background:rgba(0,0,0,0.35); padding:3px 8px; border-radius:2px; color:#FFFFFF; font-size:0.8rem; border:1px solid rgba(255,255,255,0.15);">
+          <code style="background:rgba(0,0,0,0.35); padding:3px 8px; border-radius:2px; color:#DDE3D0; font-size:0.8rem; border:1px solid rgba(255,255,255,0.15);">
             ${escapeHtml(token)}
           </code>
         </td>

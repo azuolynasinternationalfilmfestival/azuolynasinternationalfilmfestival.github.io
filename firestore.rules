@@ -263,6 +263,24 @@ service cloud.firestore {
       allow delete: if isSuperAdmin();
     }
 
+    // 10b. Jury Members (Public showcase profiles) & Private Jury Metadata
+    match /jury_members/{memberId} {
+      allow get, list: if true;
+      allow create, update, delete: if isSuperAdmin();
+    }
+
+    match /jury_private/{memberId} {
+      allow get: if isSuperAdmin() || (
+        isJudge() && resource != null && (
+          resource.data.judgeUid == request.auth.uid ||
+          (request.auth.token.email != null &&
+           request.auth.token.email_verified == true &&
+           resource.data.email == request.auth.token.email.lower())
+        )
+      );
+      allow list, create, update, delete: if isSuperAdmin();
+    }
+
     // 11. Mail Queue: Schema-validated creation for Trigger Email, Super Admin read/manage
     match /mail/{mailId} {
       allow get, list, update, delete: if isSuperAdmin();

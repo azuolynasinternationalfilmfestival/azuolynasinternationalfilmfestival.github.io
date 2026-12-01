@@ -210,15 +210,59 @@
     },
     "JudgeEvaluation": {
       "title": "JudgeEvaluation",
-      "description": "Jury scorecard for a film submission",
+      "description": "Per-member jury scorecard for a film submission",
       "type": "object",
       "properties": {
         "filmId": { "type": "string", "description": "Target submission ID" },
-        "judgeUid": { "type": "string", "description": "Judge UID or email" },
+        "filmTitle": { "type": "string", "description": "Film title" },
+        "juryMemberId": { "type": "string", "description": "Jury member document ID or evaluator key" },
+        "judgeEmail": { "type": "string", "description": "Assigned jury member or evaluator email" },
+        "judgeName": { "type": "string", "description": "Jury member display name" },
+        "judgeUid": { "type": "string", "description": "Judge UID if linked to user account" },
+        "enteredByAdminEmail": { "type": "string", "description": "Admin email if entered on behalf of jury member" },
+        "year": { "type": "string", "description": "Festival edition year" },
+        "scores": { "type": "object", "description": "Detailed criteria scores (creativity, directing, cinematography, sound, impact)" },
+        "averageScore": { "type": "number", "description": "Mean score out of 10" },
         "score": { "type": "number", "description": "Assigned total score" },
-        "notes": { "type": "string", "description": "Jury feedback notes" }
+        "notes": { "type": "string", "description": "Jury feedback notes" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp of last update" }
       },
       "required": ["filmId"]
+    },
+    "JuryMember": {
+      "title": "JuryMember",
+      "description": "Public showcase profile of a festival jury member",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Document identifier" },
+        "name": { "type": "string", "description": "Full name" },
+        "role": { "type": "string", "description": "Role or profession (LT)" },
+        "roleEn": { "type": "string", "description": "Role or profession (EN)" },
+        "organization": { "type": "string", "description": "Organization or affiliation" },
+        "country": { "type": "string", "description": "Country" },
+        "bio": { "type": "string", "description": "Short biography (LT)" },
+        "bioEn": { "type": "string", "description": "Short biography (EN)" },
+        "photoUrl": { "type": "string", "description": "Portrait photo URL" },
+        "showOnSite": { "type": "boolean", "description": "Whether member appears publicly on website" },
+        "order": { "type": "number", "description": "Display sort order" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp" },
+        "updatedBy": { "type": "string", "description": "Admin email" }
+      },
+      "required": ["name"]
+    },
+    "JuryPrivate": {
+      "title": "JuryPrivate",
+      "description": "Private contact and account linkage for a jury member",
+      "type": "object",
+      "properties": {
+        "memberId": { "type": "string", "description": "Linked JuryMember document ID" },
+        "email": { "type": "string", "description": "Jury member email for login linkage" },
+        "judgeUid": { "type": "string", "description": "Linked Firebase Auth UID" },
+        "internalNotes": { "type": "string", "description": "Internal coordinator notes" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp" },
+        "updatedBy": { "type": "string", "description": "Admin email" }
+      },
+      "required": ["email"]
     },
     "VoteRecord": {
       "title": "VoteRecord",
@@ -338,7 +382,15 @@
     },
     "/judge_evaluations/{evaluationId}": {
       "schema": "JudgeEvaluation",
-      "description": "Jury film evaluations"
+      "description": "Per-member jury film evaluations"
+    },
+    "/jury_members/{memberId}": {
+      "schema": "JuryMember",
+      "description": "Public jury member showcase records"
+    },
+    "/jury_private/{memberId}": {
+      "schema": "JuryPrivate",
+      "description": "Private jury member emails and account mappings"
     },
     "/mail/{mailId}": {
       "schema": "MailMessage",

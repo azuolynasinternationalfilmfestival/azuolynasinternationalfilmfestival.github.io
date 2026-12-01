@@ -87,10 +87,10 @@ export async function fetchSystemHealthMetrics() {
       if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) {
         const u = firebase.auth().currentUser;
         authElem.textContent = u.email ? u.email.split("@")[0] : "Aktyvus";
-        authElem.style.color = "#4ade80";
+        authElem.style.color = "#7FA67E";
       } else {
         authElem.textContent = "Allow-list (OK)";
-        authElem.style.color = "#4ade80";
+        authElem.style.color = "#7FA67E";
       }
     }
 
@@ -105,14 +105,14 @@ export async function fetchSystemHealthMetrics() {
     const storageElem = document.getElementById("diagMetricStorage");
     if (storageElem) {
       storageElem.textContent = "Prieinama (OK)";
-      storageElem.style.color = "#4ade80";
+      storageElem.style.color = "#7FA67E";
     }
 
     // 4. Cloudflare Stream / CORS
     const corsElem = document.getElementById("diagMetricCors");
     if (corsElem) {
       corsElem.textContent = health.cors && health.cors.active ? "Suderinta (OK)" : "Aktyvus";
-      corsElem.style.color = "#4ade80";
+      corsElem.style.color = "#7FA67E";
     }
 
     // 5. HTTP Errors
@@ -120,7 +120,7 @@ export async function fetchSystemHealthMetrics() {
     if (httpErrorsElem) {
       const isOk = health.httpErrors ? health.httpErrors.status200Ok : true;
       httpErrorsElem.textContent = isOk ? "0 klaidų" : "Dėmesio";
-      httpErrorsElem.style.color = isOk ? "#4ade80" : "#f87171";
+      httpErrorsElem.style.color = isOk ? "#7FA67E" : "#f87171";
     }
   } catch (err) {
     console.warn("fetchSystemHealthMetrics error:", err);
@@ -193,13 +193,13 @@ export async function loadServerErrorLogs(levelFilter = "all") {
           <span style="background:${badgeBg}; color:${badgeColor}; border:1px solid ${borderColor}; padding:1px 6px; border-radius:2px; font-weight:700; font-size:0.7rem; flex-shrink:0;">
             ${escapeHtml(lvl)}
           </span>
-          <span style="color:#94a3b8; font-weight:600; flex-shrink:0;">
+          <span style="color:#9FB09D; font-weight:600; flex-shrink:0;">
             [${escapeHtml(sourceTag)}]
           </span>
           <div style="flex:1; color:#E2E8F0; word-break:break-word;">
             ${escapeHtml(log.message)}
             ${log.details ? `
-              <div style="color:#94a3b8; font-size:0.72rem; margin-top:2px; opacity:0.85;">
+              <div style="color:#9FB09D; font-size:0.72rem; margin-top:2px; opacity:0.85;">
                 ↳ ${escapeHtml(log.details)}
               </div>
             ` : ""}
@@ -220,13 +220,13 @@ function renderEmptyState() {
 
   container.classList.remove("d-none");
   container.innerHTML = `
-    <div style="background:rgba(8,27,23,0.6); border:1px dashed rgba(111,165,138,0.3); border-radius:2px; padding:28px 20px; text-align:center;">
+    <div style="background:rgba(16, 34, 24,0.6); border:1px dashed rgba(127, 166, 126,0.3); border-radius:2px; padding:28px 20px; text-align:center;">
       <div style="margin-bottom:10px; color:#7A9689;"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="margin:0 auto;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></div>
-      <h4 style="margin:0 0 6px 0; color:#F8FAF7;">Sistemos Būklės Tikrinimo Centras</h4>
-      <p style="margin:0 auto 16px auto; max-width:540px; font-size:0.84rem; color:#94a3b8; line-height:1.5;">
+      <h4 style="margin:0 0 6px 0; color:#DDE3D0;">Sistemos Būklės Tikrinimo Centras</h4>
+      <p style="margin:0 auto 16px auto; max-width:540px; font-size:0.84rem; color:#9FB09D; line-height:1.5;">
         Tikrina realią debesijos infrastruktūrą: Firebase Auth, Firestore duomenų bazės kolekcijas (settings, submissions, movies, votes, stream_tokens), Storage saugyklą, el. pašto eilę ir Cloudflare transliacijos validatorius.
       </p>
-      <button type="button" id="btnEmptyRunCheck" class="btn-solid btn-sm" style="background:#FFFFFF; color:#070908; font-weight:700; padding:8px 18px; border-radius:2px;">
+      <button type="button" id="btnEmptyRunCheck" class="btn-solid btn-sm" style="background:#C2AA7E; color:#09140E; font-weight:700; padding:8px 18px; border-radius:2px;">
         Paleisti Sistemos Tikrinimą (Run System Check)
       </button>
     </div>
@@ -256,10 +256,10 @@ export async function runFullSystemCheck() {
   if (container) {
     container.classList.remove("d-none");
     container.innerHTML = `
-      <div style="background:rgba(8,27,23,0.85); border:1px solid rgba(111,165,138,0.3); border-radius:2px; padding:20px; text-align:center;">
-        <div style="display:inline-block; width:28px; height:28px; border:3px solid rgba(255,255,255,0.2); border-top-color:#34D399; border-radius:50%; animation:spin 0.8s linear infinite; margin-bottom:10px;"></div>
-        <div style="font-size:0.9rem; color:#F8FAF7; font-weight:600;">Tikrinamos debesijos tarnybos...</div>
-        <div style="font-size:0.75rem; color:#94a3b8; margin-top:4px;" id="diagCurrentTestStep">Ruošiama...</div>
+      <div style="background:rgba(16, 34, 24,0.85); border:1px solid rgba(127, 166, 126,0.3); border-radius:2px; padding:20px; text-align:center;">
+        <div style="display:inline-block; width:28px; height:28px; border:3px solid rgba(255,255,255,0.2); border-top-color:#C2AA7E; border-radius:50%; animation:spin 0.8s linear infinite; margin-bottom:10px;"></div>
+        <div style="font-size:0.9rem; color:#DDE3D0; font-weight:600;">Tikrinamos debesijos tarnybos...</div>
+        <div style="font-size:0.75rem; color:#9FB09D; margin-top:4px;" id="diagCurrentTestStep">Ruošiama...</div>
       </div>
     `;
   }
@@ -471,18 +471,18 @@ function renderTestResults() {
   const failedCount = testResults.filter(t => t.status === "FAIL").length;
 
   let html = `
-    <div style="background:rgba(8,27,23,0.92); border:1px solid rgba(111,165,138,0.3); border-radius:2px; padding:20px; box-shadow:0 12px 35px rgba(0,0,0,0.5);">
+    <div style="background:rgba(16, 34, 24,0.92); border:1px solid rgba(127, 166, 126,0.3); border-radius:2px; padding:20px; box-shadow:0 12px 35px rgba(0,0,0,0.5);">
       
       <!-- Summary Bar -->
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid rgba(111,165,138,0.2);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid rgba(127, 166, 126,0.2);">
         <div>
-          <h3 style="margin:0 0 4px 0; color:#F8FAF7; font-size:1.15rem; font-family:var(--font-cinema);">Sistemos Diagnostikos Ataskaita</h3>
-          <span style="font-size:0.78rem; color:#94a3b8;">
+          <h3 style="margin:0 0 4px 0; color:#DDE3D0; font-size:1.15rem; font-family:var(--font-cinema);">Sistemos Diagnostikos Ataskaita</h3>
+          <span style="font-size:0.78rem; color:#9FB09D;">
             Išbandytos visos 7 debesijos tarnybos &bull; ${new Date().toLocaleTimeString()}
           </span>
         </div>
         <div style="display:flex; align-items:center; gap:8px;">
-          <span style="background:rgba(74,222,128,0.2); color:#4ade80; border:1px solid #4ade80; padding:4px 10px; border-radius:2px; font-size:0.75rem; font-weight:700;">
+          <span style="background:rgba(74,222,128,0.2); color:#7FA67E; border:1px solid #7FA67E; padding:4px 10px; border-radius:2px; font-size:0.75rem; font-weight:700;">
             PASS: ${passedCount}
           </span>
           ${warnedCount > 0 ? `
@@ -495,7 +495,7 @@ function renderTestResults() {
               FAIL: ${failedCount}
             </span>
           ` : ''}
-          <button type="button" id="btnCopyDiagReport" class="btn-outline btn-xs" style="margin-left:6px; color:#FFFFFF; border-color:rgba(255,255,255,0.3); border-radius:2px;">
+          <button type="button" id="btnCopyDiagReport" class="btn-outline btn-xs" style="margin-left:6px; color:#DDE3D0; border-color:rgba(255,255,255,0.3); border-radius:2px;">
             <span>Kopijuoti ataskaitą</span>
           </button>
         </div>
@@ -508,7 +508,7 @@ function renderTestResults() {
   testResults.forEach(test => {
     const isPass = test.status === "PASS";
     const isWarn = test.status === "WARN";
-    const badgeColor = isPass ? "#4ade80" : (isWarn ? "#facc15" : "#f87171");
+    const badgeColor = isPass ? "#7FA67E" : (isWarn ? "#facc15" : "#f87171");
     const badgeBg = isPass ? "rgba(74,222,128,0.15)" : (isWarn ? "rgba(234,179,8,0.15)" : "rgba(239,68,68,0.15)");
     const borderColor = isPass ? "rgba(74,222,128,0.3)" : (isWarn ? "rgba(234,179,8,0.3)" : "rgba(239,68,68,0.4)");
 
@@ -519,10 +519,10 @@ function renderTestResults() {
             <span style="font-size:0.72rem; font-weight:800; background:${badgeBg}; color:${badgeColor}; border:1px solid ${borderColor}; padding:2px 6px; border-radius:2px;">
               ${test.status}
             </span>
-            <strong style="font-size:0.88rem; color:#F8FAF7;">${escapeHtml(test.name)}</strong>
+            <strong style="font-size:0.88rem; color:#DDE3D0;">${escapeHtml(test.name)}</strong>
             <span style="font-size:0.72rem; color:#64748b; font-family:var(--font-mono, monospace);">${test.durationMs}ms</span>
           </div>
-          <div style="font-size:0.8rem; color:#cbd5e1; line-height:1.4;">
+          <div style="font-size:0.8rem; color:#AEBD9F; line-height:1.4;">
             ${escapeHtml(test.details)}
           </div>
           ${test.error ? `

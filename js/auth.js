@@ -377,7 +377,7 @@ export function initAuth(options = {}) {
       googleLoginBtn.disabled = true;
       googleLoginBtn.innerHTML = `
         <span style="display:inline-flex; align-items:center; gap:8px;">
-          <span style="display:inline-block; width:16px; height:16px; border:2px solid rgba(111,165,138,0.3); border-top-color:var(--accent-light); border-radius:50%; animation:spin 0.8s linear infinite;"></span>
+          <span style="display:inline-block; width:16px; height:16px; border:2px solid rgba(127, 166, 126,0.3); border-top-color:var(--accent-light); border-radius:50%; animation:spin 0.8s linear infinite;"></span>
           <span>Jungiamasi prie Google...</span>
         </span>
       `;

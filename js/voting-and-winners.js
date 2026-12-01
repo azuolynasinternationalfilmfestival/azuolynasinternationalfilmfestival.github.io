@@ -49,7 +49,7 @@
     const width = (canvas.width = window.innerWidth);
     const height = (canvas.height = window.innerHeight);
 
-    const colors = ["#e6b980", "#6fa58a", "#ffffff", "#c4974a", "#296658", "#ffd700"];
+    const colors = ["#C2AA7E", "#7FA67E", "#DDE3D0", "#8C6E49", "#234632", "#AEBD9F"];
     const particles = [];
     const particleCount = 120;
 

@@ -184,6 +184,8 @@ const LOGS_FILE = path.join(DATA_DIR, 'logs.json');
 const TASKS_FILE = path.join(DATA_DIR, 'tasks.json');
 const EDITIONS_FILE = path.join(DATA_DIR, 'editions.json');
 const JUDGE_EVALS_FILE = path.join(DATA_DIR, 'judge_evaluations.json');
+const JURY_MEMBERS_FILE = path.join(DATA_DIR, 'jury_members.json');
+const JURY_PRIVATE_FILE = path.join(DATA_DIR, 'jury_private.json');
 const SUBMISSIONS_FILE = path.join(DATA_DIR, 'submissions.json');
 const LIVE_VIEWERS_FILE = path.join(DATA_DIR, 'live_viewers.json');
 const STREAM_CONFIG_FILE = path.join(DATA_DIR, 'stream_config.json');
@@ -264,6 +266,18 @@ function loadJudgeEvalsData() {
 }
 function saveJudgeEvalsData(data) {
   saveJson(JUDGE_EVALS_FILE, data);
+}
+function loadJuryMembersData() {
+  return loadJson(JURY_MEMBERS_FILE, { members: [] });
+}
+function saveJuryMembersData(data) {
+  saveJson(JURY_MEMBERS_FILE, data);
+}
+function loadJuryPrivateData() {
+  return loadJson(JURY_PRIVATE_FILE, { privateMap: {} });
+}
+function saveJuryPrivateData(data) {
+  saveJson(JURY_PRIVATE_FILE, data);
 }
 
 if (!fs.existsSync(DATA_DIR)) {
@@ -1220,13 +1234,17 @@ app.use((req, res, next) => {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Profilaktikos Režimas &bull; Ąžuolynas Film Fest</title>
-  <link rel="icon" type="image/webp" href="https://firebasestorage.googleapis.com/v0/b/azuolynas-film-fest.firebasestorage.app/o/azuolynasfilmfest.webp?alt=media">
+  <link rel="icon" type="image/jpeg" href="https://i.postimg.cc/hvpFrJvr/azuolynas-logo-tamsesnis-tamsiam-fonui.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background-color: #051512;
-      color: #F8FAF7;
-      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background: linear-gradient(165deg, #09140E 0%, #0E1F16 55%, #1B3A29 100%);
+      background-color: #09140E;
+      color: #DDE3D0;
+      font-family: 'Schibsted Grotesk', system-ui, sans-serif;
       min-height: 100vh;
       display: flex;
       align-items: center;
@@ -1235,53 +1253,54 @@ app.use((req, res, next) => {
       line-height: 1.5;
     }
     .m-card {
-      background: rgba(12, 36, 31, 0.85);
-      border: 1px solid rgba(111, 165, 138, 0.35);
-      border-radius: 2px;
+      background: #102218;
+      border: 1px solid #234632;
+      border-radius: 6px;
       padding: 40px 32px;
       max-width: 540px;
       width: 100%;
       text-align: center;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.5);
-      backdrop-filter: blur(10px);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.45);
     }
     .m-logo {
       width: 64px;
       height: 64px;
-      border-radius: 2px;
+      border-radius: 4px;
       margin: 0 auto 18px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      border: 1px solid #234632;
+      object-fit: cover;
     }
     .m-badge {
       display: inline-block;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      color: #F8FAFC;
+      background: rgba(194, 170, 126, 0.14);
+      border: 1px solid #8C6E49;
+      color: #C2AA7E;
       font-size: 0.75rem;
       font-weight: 700;
       letter-spacing: 0.1em;
       text-transform: uppercase;
       padding: 4px 12px;
-      border-radius: 2px;
+      border-radius: 4px;
       margin-bottom: 16px;
     }
     .m-title {
+      font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
       font-size: 1.65rem;
       font-weight: 700;
-      color: #F8FAF7;
+      color: #DDE3D0;
       margin-bottom: 12px;
       letter-spacing: -0.01em;
     }
     .m-desc {
       font-size: 0.95rem;
-      color: #BAC9C0;
+      color: #9FB09D;
       margin-bottom: 24px;
       line-height: 1.6;
     }
     .m-footer {
       font-size: 0.8rem;
-      color: #6FA58A;
-      border-top: 1px solid rgba(111, 165, 138, 0.2);
+      color: #7FA67E;
+      border-top: 1px solid #234632;
       padding-top: 18px;
       display: flex;
       justify-content: space-between;
@@ -1290,19 +1309,20 @@ app.use((req, res, next) => {
       gap: 10px;
     }
     .m-admin-link {
-      color: #FFFFFF;
+      color: #C2AA7E;
       text-decoration: underline;
       font-weight: 600;
       transition: opacity 0.2s;
     }
     .m-admin-link:hover {
+      opacity: 0.85;
       text-decoration: underline;
     }
   </style>
 </head>
 <body>
   <div class="m-card">
-    <img src="https://firebasestorage.googleapis.com/v0/b/azuolynas-film-fest.firebasestorage.app/o/azuolynasfilmfest.webp?alt=media" alt="Logo" class="m-logo">
+    <img src="https://i.postimg.cc/hvpFrJvr/azuolynas-logo-tamsesnis-tamsiam-fonui.jpg" alt="AISFF" width="64" height="64" class="m-logo">
     <div class="m-badge">Profilaktikos Režimas &bull; Maintenance</div>
     <h1 class="m-title">Sistemos Atnaujinimo Darbai</h1>
     <p class="m-desc">
@@ -1733,24 +1753,24 @@ app.post('/api/admin/email/test', async (req, res) => {
 <!DOCTYPE html>
 <html lang="lt">
 <head><meta charset="UTF-8"><title>Bandomasis Laiškas &bull; Ąžuolynas Film Fest</title></head>
-<body style="margin:0; padding:0; background-color:#051512; font-family:sans-serif; color:#F8FAF7;">
+<body style="margin:0; padding:0; background-color:#09140E; font-family:'Schibsted Grotesk', sans-serif; color:#DDE3D0;">
   <table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px;">
     <tr><td align="center">
-      <table width="560" cellpadding="0" cellspacing="0" style="background:#0C241F; border:1px solid rgba(111,165,138,0.3); border-radius:2px; padding:32px; text-align:left;">
+      <table width="560" cellpadding="0" cellspacing="0" style="background:#102218; border:1px solid #234632; border-radius:6px; padding:32px; text-align:left;">
         <tr><td align="center" style="padding-bottom:16px;">
-          <img src="https://firebasestorage.googleapis.com/v0/b/azuolynas-film-fest.firebasestorage.app/o/azuolynasfilmfest.webp?alt=media" width="60" height="60" style="border-radius:2px; border:2px solid #6FA58A;">
-          <h2 style="color:#FFFFFF; margin:12px 0 4px 0; letter-spacing:0.02em;">AISFF</h2>
-          <p style="color:#BAC9C0; margin:0; font-size:0.85rem;">Sistemos El. Pašto Tarnybos Patikrinimas</p>
+          <img src="https://i.postimg.cc/hvpFrJvr/azuolynas-logo-tamsesnis-tamsiam-fonui.jpg" alt="AISFF" width="60" height="60" style="border-radius:4px; border:1px solid #8C6E49;">
+          <h2 style="color:#DDE3D0; margin:12px 0 4px 0; letter-spacing:0.02em; font-family:'Bricolage Grotesque', sans-serif;">AISFF</h2>
+          <p style="color:#9FB09D; margin:0; font-size:0.85rem;">Sistemos El. Pašto Tarnybos Patikrinimas</p>
         </td></tr>
-        <tr><td style="line-height:1.6; font-size:0.95rem; color:#F8FAF7;">
+        <tr><td style="line-height:1.6; font-size:0.95rem; color:#DDE3D0;">
           <p>Sveiki!</p>
           <p>Tai yra sėkmingas bandomasis pranešimas iš <strong>AISFF</strong> serverio el. pašto siuntėjo tarnybos.</p>
-          <div style="background:rgba(0,0,0,0.35); border:1px solid rgba(255,255,255,0.15); border-radius:2px; padding:16px; margin:20px 0;">
-            <p style="margin:0 0 6px 0; font-size:0.8rem; color:#BAC9C0;">SMTP Tarnyba: <strong style="color:#4ade80;">${cfg.host}:${cfg.port}</strong></p>
-            <p style="margin:0 0 6px 0; font-size:0.8rem; color:#BAC9C0;">Siuntėjo adresas: <strong style="color:#FFFFFF;">${cfg.user}</strong></p>
-            <p style="margin:0; font-size:0.8rem; color:#BAC9C0;">Išsiuntimo laikas: <strong>${new Date().toLocaleString('lt-LT')}</strong></p>
+          <div style="background:#0D1B13; border:1px solid #234632; border-radius:4px; padding:16px; margin:20px 0;">
+            <p style="margin:0 0 6px 0; font-size:0.8rem; color:#9FB09D;">SMTP Tarnyba: <strong style="color:#C2AA7E;">${cfg.host}:${cfg.port}</strong></p>
+            <p style="margin:0 0 6px 0; font-size:0.8rem; color:#9FB09D;">Siuntėjo adresas: <strong style="color:#DDE3D0;">${cfg.user}</strong></p>
+            <p style="margin:0; font-size:0.8rem; color:#9FB09D;">Išsiuntimo laikas: <strong>${new Date().toLocaleString('lt-LT')}</strong></p>
           </div>
-          <p style="font-size:0.85rem; color:#BAC9C0;">Jei gavote šį laišką, el. pašto siuntėjas veikia nepriekaištingai.</p>
+          <p style="font-size:0.85rem; color:#9FB09D;">Jei gavote šį laišką, el. pašto siuntėjas veikia nepriekaištingai.</p>
         </td></tr>
       </table>
     </td></tr>
@@ -3073,35 +3093,35 @@ app.post('/api/admin/users/send-password-reset', async (req, res) => {
   <meta charset="UTF-8">
   <title>Slaptažodžio nustatymas &bull; Ąžuolynas Film Fest</title>
 </head>
-<body style="margin:0; padding:0; background-color:#051512; font-family:'Plus Jakarta Sans', Helvetica, Arial, sans-serif; color:#F8FAF7;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#051512; padding:32px 16px;">
+<body style="margin:0; padding:0; background-color:#09140E; font-family:'Schibsted Grotesk', Helvetica, Arial, sans-serif; color:#DDE3D0;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#09140E; padding:32px 16px;">
     <tr>
       <td align="center">
-        <table width="560" cellpadding="0" cellspacing="0" style="background:#0B110E; border:1px solid rgba(255,255,255,0.15); border-radius:2px; overflow:hidden; padding:32px; text-align:left;">
+        <table width="560" cellpadding="0" cellspacing="0" style="background:#102218; border:1px solid #234632; border-radius:6px; overflow:hidden; padding:32px; text-align:left;">
           <tr>
             <td align="center" style="padding-bottom:24px;">
-              <img src="https://firebasestorage.googleapis.com/v0/b/azuolynas-film-fest.firebasestorage.app/o/azuolynasfilmfest.webp?alt=media" alt="Logo" width="60" height="60" style="border-radius:2px; border:1px solid rgba(255,255,255,0.2);">
-              <h2 style="color:#FFFFFF; margin:14px 0 4px 0; font-size:1.4rem; letter-spacing:0.02em;">AISFF</h2>
-              <p style="color:#BAC9C0; margin:0; font-size:0.85rem;">Administravimo Portalo Slaptažodžio Atstatymas</p>
+              <img src="https://i.postimg.cc/hvpFrJvr/azuolynas-logo-tamsesnis-tamsiam-fonui.jpg" alt="AISFF" width="60" height="60" style="border-radius:4px; border:1px solid #234632;">
+              <h2 style="color:#DDE3D0; margin:14px 0 4px 0; font-size:1.4rem; letter-spacing:0.02em; font-family:'Bricolage Grotesque', sans-serif;">AISFF</h2>
+              <p style="color:#9FB09D; margin:0; font-size:0.85rem;">Administravimo Portalo Slaptažodžio Atstatymas</p>
             </td>
           </tr>
           <tr>
-            <td style="font-size:0.95rem; line-height:1.6; color:#F8FAF7;">
+            <td style="font-size:0.95rem; line-height:1.6; color:#DDE3D0;">
               <p>Sveiki, <strong>${userName}</strong>!</p>
               <p>Jūsų paskyrai <strong>${cleanEmail}</strong> buvo sugeneruota saugi slaptažodžio atstatymo nuoroda. Spustelėkite žemiau esantį mygtuką, kad nustatytumėte naują slaptažodį:</p>
               <div style="text-align:center; margin:28px 0;">
-                <a href="${resetUrl}" style="background:#FFFFFF; color:#070908; font-weight:700; text-decoration:none; padding:12px 28px; border-radius:2px; display:inline-block; font-size:0.95rem;">
+                <a href="${resetUrl}" style="background:#C2AA7E; color:#09140E; font-weight:700; text-decoration:none; padding:12px 28px; border-radius:4px; display:inline-block; font-size:0.95rem;">
                   Nustatyti Naują Slaptažodį
                 </a>
               </div>
-              <p style="font-size:0.82rem; color:#BAC9C0;">Arba nukopijuokite šią nuorodą į naršyklę:<br><a href="${resetUrl}" style="color:#34D399; word-break:break-all;">${resetUrl}</a></p>
-              <div style="background:rgba(255,255,255,0.05); border:1px solid rgba(52,211,153,0.4); border-radius:2px; padding:10px 14px; margin:20px 0; font-size:0.8rem; color:#BAC9C0;">
+              <p style="font-size:0.82rem; color:#9FB09D;">Arba nukopijuokite šią nuorodą į naršyklę:<br><a href="${resetUrl}" style="color:#C2AA7E; word-break:break-all;">${resetUrl}</a></p>
+              <div style="background:#0D1B13; border:1px solid #8C6E49; border-radius:4px; padding:10px 14px; margin:20px 0; font-size:0.8rem; color:#9FB09D;">
                 Nuoroda galioja <strong>24 valandas</strong>. Jei jūs neprašėte slaptažodžio keitimo, ignoruokite šį laišką.
               </div>
             </td>
           </tr>
           <tr>
-            <td style="border-top:1px solid rgba(111,165,138,0.25); padding-top:16px; font-size:0.75rem; color:#6FA58A; text-align:center;">
+            <td style="border-top:1px solid #234632; padding-top:16px; font-size:0.75rem; color:#7FA67E; text-align:center;">
               Kauno Tarptautinė Gimnazija &bull; Ąžuolynas International Students Film Festival
             </td>
           </tr>
@@ -3241,23 +3261,23 @@ app.post('/api/admin/users/resend-verification', async (req, res) => {
 <!DOCTYPE html>
 <html lang="lt">
 <head><meta charset="UTF-8"><title>Patvirtinkite el. paštą &bull; Ąžuolynas Film Fest</title></head>
-<body style="margin:0; padding:0; background-color:#051512; font-family:sans-serif; color:#F8FAF7;">
+<body style="margin:0; padding:0; background-color:#09140E; font-family:'Schibsted Grotesk', sans-serif; color:#DDE3D0;">
   <table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px;">
     <tr><td align="center">
-      <table width="560" cellpadding="0" cellspacing="0" style="background:#0C241F; border:1px solid rgba(111,165,138,0.3); border-radius:2px; padding:32px; text-align:left;">
+      <table width="560" cellpadding="0" cellspacing="0" style="background:#102218; border:1px solid #234632; border-radius:6px; padding:32px; text-align:left;">
         <tr><td align="center" style="padding-bottom:20px;">
-          <h2 style="color:#6FA58A; margin:0;">Ąžuolynas Film Fest</h2>
-          <p style="color:#BAC9C0; margin:4px 0 0 0; font-size:0.85rem;">El. Pašto Adreso Patvirtinimas</p>
+          <h2 style="color:#C2AA7E; margin:0; font-family:'Bricolage Grotesque', sans-serif;">Ąžuolynas Film Fest</h2>
+          <p style="color:#9FB09D; margin:4px 0 0 0; font-size:0.85rem;">El. Pašto Adreso Patvirtinimas</p>
         </td></tr>
         <tr><td style="line-height:1.6; font-size:0.95rem;">
           <p>Sveiki, <strong>${user.name || user.email}</strong>!</p>
           <p>Prašome patvirtinti savo administratoriaus paskyros el. pašto adresą, kad galėtumėte naudotis visomis platformos funkcijomis:</p>
           <div style="text-align:center; margin:24px 0;">
-            <a href="${verifyUrl}" style="background:#6FA58A; color:#051512; text-decoration:none; padding:12px 28px; border-radius:2px; font-weight:700; display:inline-block;">
+            <a href="${verifyUrl}" style="background:#C2AA7E; color:#09140E; text-decoration:none; padding:12px 28px; border-radius:4px; font-weight:700; display:inline-block;">
               Patvirtinti El. Pašto Adresą
             </a>
           </div>
-          <p style="font-size:0.8rem; color:#BAC9C0;">Tiesioginė nuoroda:<br><a href="${verifyUrl}" style="color:#9BC4AE;">${verifyUrl}</a></p>
+          <p style="font-size:0.8rem; color:#9FB09D;">Tiesioginė nuoroda:<br><a href="${verifyUrl}" style="color:#AEBD9F;">${verifyUrl}</a></p>
         </td></tr>
       </table>
     </td></tr>
@@ -3425,42 +3445,42 @@ app.post('/api/admin/stream/viewers/create', async (req, res) => {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tiesioginės Transliacijos Žetonas &bull; Ąžuolynas Film Fest</title>
 </head>
-<body style="margin:0; padding:0; background-color:#051512; font-family:'Plus Jakarta Sans', Helvetica, Arial, sans-serif; color:#F8FAF7;">
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#051512; padding:32px 12px;">
+<body style="margin:0; padding:0; background-color:#09140E; font-family:'Schibsted Grotesk', Helvetica, Arial, sans-serif; color:#DDE3D0;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#09140E; padding:32px 12px;">
     <tr><td align="center">
-      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px; background:#0B110E; border:1px solid rgba(255,255,255,0.15); border-top:3px solid #34D399; border-radius:2px; padding:32px 24px; text-align:left; box-shadow:0 14px 34px rgba(0,0,0,0.5);">
+      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px; background:#102218; border:1px solid #234632; border-top:3px solid #C2AA7E; border-radius:6px; padding:32px 24px; text-align:left; box-shadow:0 14px 34px rgba(0,0,0,0.45);">
         <tr><td align="center" style="padding-bottom:20px;">
-          <img src="https://firebasestorage.googleapis.com/v0/b/azuolynas-film-fest.firebasestorage.app/o/azuolynasfilmfest.webp?alt=media" width="68" height="68" style="border-radius:2px; border:1px solid rgba(255,255,255,0.2); display:block; margin:0 auto;" alt="Logo">
-          <h2 style="color:#FFFFFF; margin:14px 0 4px 0; font-size:22px; letter-spacing:0.02em;">AISFF</h2>
-          <p style="color:#BAC9C0; margin:0; font-size:0.88rem; text-transform:uppercase; letter-spacing:0.06em; font-weight:700;">${isTeacherToken ? 'Mokyklos / Klasės Transliacijos Prieiga (Mokytojui)' : 'Asmeninė Transliacijos Prieiga'}</p>
+          <img src="https://i.postimg.cc/hvpFrJvr/azuolynas-logo-tamsesnis-tamsiam-fonui.jpg" width="68" height="68" style="border-radius:4px; border:1px solid #234632; display:block; margin:0 auto;" alt="AISFF">
+          <h2 style="color:#DDE3D0; margin:14px 0 4px 0; font-size:22px; letter-spacing:0.02em; font-family:'Bricolage Grotesque', sans-serif;">AISFF</h2>
+          <p style="color:#AEBD9F; margin:0; font-size:0.88rem; text-transform:uppercase; letter-spacing:0.06em; font-weight:700;">${isTeacherToken ? 'Mokyklos / Klasės Transliacijos Prieiga (Mokytojui)' : 'Asmeninė Transliacijos Prieiga'}</p>
         </td></tr>
-        <tr><td style="line-height:1.65; font-size:0.95rem; color:#BAC9C0;">
-          <p style="color:#F8FAF7; font-size:1.05rem; margin-top:0;">${isTeacherToken ? 'Gerb. Mokytojau(-a),' : 'Sveiki,'} <strong>${cleanName}</strong>!</p>
+        <tr><td style="line-height:1.65; font-size:0.95rem; color:#9FB09D;">
+          <p style="color:#DDE3D0; font-size:1.05rem; margin-top:0;">${isTeacherToken ? 'Gerb. Mokytojau(-a),' : 'Sveiki,'} <strong>${cleanName}</strong>!</p>
           <p>${isTeacherToken ? 'Paruošta viena bendra tiesioginės transliacijos nuoroda Jūsų klasei — atverkite ją kompiuteryje ir rodykite visai klasei per projektorių arba ekraną.' : 'Jums sugeneruota asmeninė tiesioginės transliacijos prieiga.'}</p>
           
-          <div style="background:#070908; border:1px solid rgba(255,255,255,0.2); border-radius:2px; padding:18px; margin:20px 0; text-align:center;">
-            <div style="font-size:0.75rem; color:#7A9689; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:6px; font-weight:700;">${isTeacherToken ? 'Mokytojo prieigos žetonas (Token):' : 'Asmeninis prieigos žetonas (Token):'}</div>
-            <code style="font-size:1.25rem; color:#FFFFFF; font-weight:700; letter-spacing:1px; display:inline-block; padding:4px 12px; background:rgba(255,255,255,0.06); border-radius:2px;">${token}</code>
+          <div style="background:#0D1B13; border:1px solid #8C6E49; border-radius:4px; padding:18px; margin:20px 0; text-align:center;">
+            <div style="font-size:0.75rem; color:#AEBD9F; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:6px; font-weight:700;">${isTeacherToken ? 'Mokytojo prieigos žetonas (Token):' : 'Asmeninis prieigos žetonas (Token):'}</div>
+            <code style="font-size:1.25rem; color:#C2AA7E; font-weight:700; letter-spacing:1px; display:inline-block; padding:4px 12px; background:#102218; border-radius:4px;">${token}</code>
           </div>
 
           <div style="text-align:center; margin:24px 0;">
-            <a href="${liveLink}" style="background:#1A3E32; border:1px solid rgba(255,255,255,0.25); color:#FFFFFF; text-decoration:none; padding:14px 34px; border-radius:2px; font-weight:700; font-size:1rem; display:inline-block; box-shadow:0 6px 18px rgba(0,0,0,0.3);">
+            <a href="${liveLink}" style="background:#C2AA7E; border:1px solid #C2AA7E; color:#09140E; text-decoration:none; padding:14px 34px; border-radius:4px; font-weight:700; font-size:1rem; display:inline-block;">
               Atverti Tiesioginę Transliaciją
             </a>
           </div>
 
-          <div style="background:#070908; border:1px solid rgba(255,255,255,0.1); border-radius:2px; padding:16px; margin:20px 0; font-size:0.86rem;">
-            <div style="font-weight:700; color:#F8FAFC; margin-bottom:8px; text-transform:uppercase; font-size:0.78rem; letter-spacing:0.05em;">Renginio ir transliacijos informacija:</div>
-            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="color:#BAC9C0; font-size:0.86rem; line-height:1.6;">
-              <tr><td style="width:110px; color:#7A9689; padding:2px 0;">Transliacijos data:</td><td style="color:#F8FAF7; font-weight:600; padding:2px 0;">2027 m. balandžio 27 d.</td></tr>
-              <tr><td style="color:#7A9689; padding:2px 0;">Renginio vieta:</td><td style="padding:2px 0;">Kauno tarptautinė gimnazija (Vytauto pr. 50, Kaunas)</td></tr>
-              <tr><td style="color:#7A9689; padding:2px 0;">Grotuvas:</td><td style="padding:2px 0;"><a href="${liveLink}" style="color:#34D399; word-break:break-all;">${liveLink}</a></td></tr>
-              <tr><td style="color:#7A9689; padding:2px 0;">Instagram:</td><td style="padding:2px 0;"><a href="https://www.instagram.com/azuolynas.iff" target="_blank" style="color:#9BC4AE; font-weight:600;">@azuolynas.iff</a> (naujienos ir užkulisiai)</td></tr>
+          <div style="background:#0D1B13; border:1px solid #234632; border-radius:4px; padding:16px; margin:20px 0; font-size:0.86rem;">
+            <div style="font-weight:700; color:#DDE3D0; margin-bottom:8px; text-transform:uppercase; font-size:0.78rem; letter-spacing:0.05em;">Renginio ir transliacijos informacija:</div>
+            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="color:#9FB09D; font-size:0.86rem; line-height:1.6;">
+              <tr><td style="width:110px; color:#7FA67E; padding:2px 0;">Transliacijos data:</td><td style="color:#DDE3D0; font-weight:600; padding:2px 0;">2027 m. balandžio 27 d.</td></tr>
+              <tr><td style="color:#7FA67E; padding:2px 0;">Renginio vieta:</td><td style="padding:2px 0;">Kauno tarptautinė gimnazija (Vytauto pr. 50, Kaunas)</td></tr>
+              <tr><td style="color:#7FA67E; padding:2px 0;">Grotuvas:</td><td style="padding:2px 0;"><a href="${liveLink}" style="color:#C2AA7E; word-break:break-all;">${liveLink}</a></td></tr>
+              <tr><td style="color:#7FA67E; padding:2px 0;">Instagram:</td><td style="padding:2px 0;"><a href="https://www.instagram.com/azuolynas.iff" target="_blank" style="color:#AEBD9F; font-weight:600;">@azuolynas.iff</a> (naujienos ir užkulisiai)</td></tr>
             </table>
           </div>
 
-          <p style="font-size:0.82rem; color:#7A9689; margin-bottom:0; text-align:center;">
-            Ąžuolynas International Students Film Festival &bull; <a href="mailto:azuolynasfilmfestival@gmail.com" style="color:#9BC4AE;">azuolynasfilmfestival@gmail.com</a>
+          <p style="font-size:0.82rem; color:#9FB09D; margin-bottom:0; text-align:center;">
+            Ąžuolynas International Students Film Festival &bull; <a href="mailto:azuolynasfilmfestival@gmail.com" style="color:#AEBD9F;">azuolynasfilmfestival@gmail.com</a>
           </p>
         </td></tr>
       </table>
@@ -3604,42 +3624,42 @@ app.post('/api/admin/stream/viewers/resend', async (req, res) => {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Transliacijos Žetonas &bull; Ąžuolynas Film Fest</title>
 </head>
-<body style="margin:0; padding:0; background-color:#051512; font-family:'Plus Jakarta Sans', Helvetica, Arial, sans-serif; color:#F8FAF7;">
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#051512; padding:32px 12px;">
+<body style="margin:0; padding:0; background-color:#09140E; font-family:'Schibsted Grotesk', Helvetica, Arial, sans-serif; color:#DDE3D0;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#09140E; padding:32px 12px;">
     <tr><td align="center">
-      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px; background:#0B110E; border:1px solid rgba(255,255,255,0.15); border-top:3px solid #34D399; border-radius:2px; padding:32px 24px; text-align:left; box-shadow:0 14px 34px rgba(0,0,0,0.5);">
+      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px; background:#102218; border:1px solid #234632; border-top:3px solid #C2AA7E; border-radius:6px; padding:32px 24px; text-align:left; box-shadow:0 14px 34px rgba(0,0,0,0.45);">
         <tr><td align="center" style="padding-bottom:20px;">
-          <img src="https://firebasestorage.googleapis.com/v0/b/azuolynas-film-fest.firebasestorage.app/o/azuolynasfilmfest.webp?alt=media" width="68" height="68" style="border-radius:2px; border:1px solid rgba(255,255,255,0.2); display:block; margin:0 auto;" alt="Logo">
-          <h2 style="color:#FFFFFF; margin:14px 0 4px 0; font-size:22px; letter-spacing:0.02em;">AISFF</h2>
-          <p style="color:#BAC9C0; margin:0; font-size:0.88rem; text-transform:uppercase; letter-spacing:0.06em; font-weight:700;">Primenamas Jūsų Transliacijos Žetonas</p>
+          <img src="https://i.postimg.cc/hvpFrJvr/azuolynas-logo-tamsesnis-tamsiam-fonui.jpg" width="68" height="68" style="border-radius:4px; border:1px solid #234632; display:block; margin:0 auto;" alt="AISFF">
+          <h2 style="color:#DDE3D0; margin:14px 0 4px 0; font-size:22px; letter-spacing:0.02em; font-family:'Bricolage Grotesque', sans-serif;">AISFF</h2>
+          <p style="color:#AEBD9F; margin:0; font-size:0.88rem; text-transform:uppercase; letter-spacing:0.06em; font-weight:700;">Primenamas Jūsų Transliacijos Žetonas</p>
         </td></tr>
-        <tr><td style="line-height:1.65; font-size:0.95rem; color:#BAC9C0;">
-          <p style="color:#F8FAF7; font-size:1.05rem; margin-top:0;">Sveiki, <strong>${viewer.name || viewer.email}</strong>!</p>
+        <tr><td style="line-height:1.65; font-size:0.95rem; color:#9FB09D;">
+          <p style="color:#DDE3D0; font-size:1.05rem; margin-top:0;">Sveiki, <strong>${viewer.name || viewer.email}</strong>!</p>
           <p>Persiunčiame Jūsų autorizuotą tiesioginės festivalio transliacijos prieigos žetoną:</p>
           
-          <div style="background:#070908; border:1px solid rgba(255,255,255,0.2); border-radius:2px; padding:18px; margin:20px 0; text-align:center;">
-            <div style="font-size:0.75rem; color:#7A9689; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:6px; font-weight:700;">Jūsų prieigos žetonas:</div>
-            <code style="font-size:1.25rem; color:#FFFFFF; font-weight:700; letter-spacing:1px; display:inline-block; padding:4px 12px; background:rgba(255,255,255,0.06); border-radius:2px;">${viewer.token}</code>
+          <div style="background:#0D1B13; border:1px solid #8C6E49; border-radius:4px; padding:18px; margin:20px 0; text-align:center;">
+            <div style="font-size:0.75rem; color:#AEBD9F; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:6px; font-weight:700;">Jūsų prieigos žetonas:</div>
+            <code style="font-size:1.25rem; color:#C2AA7E; font-weight:700; letter-spacing:1px; display:inline-block; padding:4px 12px; background:#102218; border-radius:4px;">${viewer.token}</code>
           </div>
 
           <div style="text-align:center; margin:24px 0;">
-            <a href="${liveLink}" style="background:#1A3E32; border:1px solid rgba(255,255,255,0.25); color:#FFFFFF; text-decoration:none; padding:14px 34px; border-radius:2px; font-weight:700; font-size:1rem; display:inline-block; box-shadow:0 6px 18px rgba(0,0,0,0.3);">
+            <a href="${liveLink}" style="background:#C2AA7E; border:1px solid #C2AA7E; color:#09140E; text-decoration:none; padding:14px 34px; border-radius:4px; font-weight:700; font-size:1rem; display:inline-block;">
               Žiūrėti Tiesiogiai
             </a>
           </div>
 
-          <div style="background:#070908; border:1px solid rgba(255,255,255,0.1); border-radius:2px; padding:16px; margin:20px 0; font-size:0.86rem;">
-            <div style="font-weight:700; color:#F8FAFC; margin-bottom:8px; text-transform:uppercase; font-size:0.78rem; letter-spacing:0.05em;">Renginio ir transliacijos informacija:</div>
-            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="color:#BAC9C0; font-size:0.86rem; line-height:1.6;">
-              <tr><td style="width:110px; color:#7A9689; padding:2px 0;">Transliacijos data:</td><td style="color:#F8FAF7; font-weight:600; padding:2px 0;">2027 m. balandžio 27 d.</td></tr>
-              <tr><td style="color:#7A9689; padding:2px 0;">Renginio vieta:</td><td style="padding:2px 0;">Kauno tarptautinė gimnazija (Vytauto pr. 50, Kaunas)</td></tr>
-              <tr><td style="color:#7A9689; padding:2px 0;">Grotuvas:</td><td style="padding:2px 0;"><a href="${liveLink}" style="color:#34D399; word-break:break-all;">${liveLink}</a></td></tr>
-              <tr><td style="color:#7A9689; padding:2px 0;">Instagram:</td><td style="padding:2px 0;"><a href="https://www.instagram.com/azuolynas.iff" target="_blank" style="color:#9BC4AE; font-weight:600;">@azuolynas.iff</a></td></tr>
+          <div style="background:#0D1B13; border:1px solid #234632; border-radius:4px; padding:16px; margin:20px 0; font-size:0.86rem;">
+            <div style="font-weight:700; color:#DDE3D0; margin-bottom:8px; text-transform:uppercase; font-size:0.78rem; letter-spacing:0.05em;">Renginio ir transliacijos informacija:</div>
+            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="color:#9FB09D; font-size:0.86rem; line-height:1.6;">
+              <tr><td style="width:110px; color:#7FA67E; padding:2px 0;">Transliacijos data:</td><td style="color:#DDE3D0; font-weight:600; padding:2px 0;">2027 m. balandžio 27 d.</td></tr>
+              <tr><td style="color:#7FA67E; padding:2px 0;">Renginio vieta:</td><td style="padding:2px 0;">Kauno tarptautinė gimnazija (Vytauto pr. 50, Kaunas)</td></tr>
+              <tr><td style="color:#7FA67E; padding:2px 0;">Grotuvas:</td><td style="padding:2px 0;"><a href="${liveLink}" style="color:#C2AA7E; word-break:break-all;">${liveLink}</a></td></tr>
+              <tr><td style="color:#7FA67E; padding:2px 0;">Instagram:</td><td style="padding:2px 0;"><a href="https://www.instagram.com/azuolynas.iff" target="_blank" style="color:#AEBD9F; font-weight:600;">@azuolynas.iff</a></td></tr>
             </table>
           </div>
 
-          <p style="font-size:0.82rem; color:#7A9689; margin-bottom:0; text-align:center;">
-            Ąžuolynas International Students Film Festival &bull; <a href="mailto:azuolynasfilmfestival@gmail.com" style="color:#9BC4AE;">azuolynasfilmfestival@gmail.com</a>
+          <p style="font-size:0.82rem; color:#9FB09D; margin-bottom:0; text-align:center;">
+            Ąžuolynas International Students Film Festival &bull; <a href="mailto:azuolynasfilmfestival@gmail.com" style="color:#AEBD9F;">azuolynasfilmfestival@gmail.com</a>
           </p>
         </td></tr>
       </table>
@@ -4083,9 +4103,113 @@ app.get('/api/admin/judge-evaluations', (req, res) => {
   }
 });
 
+app.get('/api/jury-members', (req, res) => {
+  try {
+    const data = loadJuryMembersData();
+    const visible = (data.members || [])
+      .filter(m => m && m.showOnSite === true)
+      .sort((a, b) => Number(a.order ?? 99) - Number(b.order ?? 99));
+    res.json({ success: true, members: visible });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to load public jury members' });
+  }
+});
+
+app.get('/api/admin/jury-members', (req, res) => {
+  try {
+    const pub = loadJuryMembersData();
+    const priv = loadJuryPrivateData();
+    res.json({
+      success: true,
+      members: (pub.members || []).sort((a, b) => Number(a.order ?? 99) - Number(b.order ?? 99)),
+      privateMap: priv.privateMap || {}
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to load jury members' });
+  }
+});
+
+app.post('/api/admin/jury-members', (req, res) => {
+  try {
+    const { member, privateData, adminEmail } = req.body || {};
+    if (!member || !member.name) {
+      return res.status(400).json({ error: 'member.name is required' });
+    }
+    const pub = loadJuryMembersData();
+    if (!pub.members) pub.members = [];
+    const cleanId = String(member.id || `jury_${Date.now().toString(36)}`).trim();
+    const pubRecord = {
+      id: cleanId,
+      name: String(member.name).trim(),
+      role: String(member.role || '').trim(),
+      roleEn: String(member.roleEn || '').trim(),
+      organization: String(member.organization || '').trim(),
+      country: String(member.country || '').trim(),
+      bio: String(member.bio || '').trim(),
+      bioEn: String(member.bioEn || '').trim(),
+      photoUrl: String(member.photoUrl || '').trim(),
+      showOnSite: Boolean(member.showOnSite),
+      order: Math.max(1, Number(member.order) || 1),
+      updatedAt: new Date().toISOString(),
+      updatedBy: String(adminEmail || PRIMARY_SUPERADMIN_EMAIL).trim().toLowerCase()
+    };
+    const idx = pub.members.findIndex(m => m.id === cleanId);
+    if (idx >= 0) pub.members[idx] = pubRecord;
+    else pub.members.push(pubRecord);
+    saveJuryMembersData(pub);
+
+    if (privateData && typeof privateData === 'object') {
+      const priv = loadJuryPrivateData();
+      if (!priv.privateMap) priv.privateMap = {};
+      priv.privateMap[cleanId] = {
+        memberId: cleanId,
+        email: String(privateData.email || '').trim().toLowerCase(),
+        internalNotes: String(privateData.internalNotes || '').trim(),
+        updatedAt: pubRecord.updatedAt,
+        updatedBy: pubRecord.updatedBy
+      };
+      saveJuryPrivateData(priv);
+    }
+
+    res.json({ success: true, member: pubRecord });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to save jury member' });
+  }
+});
+
+app.delete('/api/admin/jury-members/:id', (req, res) => {
+  try {
+    const cleanId = String(req.params.id || '').trim();
+    const pub = loadJuryMembersData();
+    pub.members = (pub.members || []).filter(m => m.id !== cleanId);
+    saveJuryMembersData(pub);
+
+    const priv = loadJuryPrivateData();
+    if (priv.privateMap && priv.privateMap[cleanId]) {
+      delete priv.privateMap[cleanId];
+      saveJuryPrivateData(priv);
+    }
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to delete jury member' });
+  }
+});
+
 app.post('/api/admin/judge-evaluation', (req, res) => {
   try {
-    const { filmId, filmTitle, judgeEmail, judgeName, scores, notes } = req.body || {};
+    const {
+      id: requestedId,
+      filmId,
+      filmTitle,
+      juryMemberId,
+      evalKey,
+      judgeEmail,
+      judgeName,
+      enteredByAdminEmail,
+      year,
+      scores,
+      notes
+    } = req.body || {};
     if (!filmId) return res.status(400).json({ error: 'filmId is required' });
 
     const s = scores || {};
@@ -4101,15 +4225,29 @@ app.post('/api/admin/judge-evaluation', (req, res) => {
 
     const callerEmail = String(judgeEmail || PRIMARY_SUPERADMIN_EMAIL).trim().toLowerCase();
     const cleanJudgeName = String(judgeName || callerEmail.split('@')[0]).trim();
+    const cleanMemberId = String(juryMemberId || '').trim();
+    const cleanEvalKey = String(evalKey || cleanMemberId || '').trim();
 
-    const existingIdx = data.evaluations.findIndex(e => e.filmId === filmId && e.judgeEmail.toLowerCase() === callerEmail);
+    const existingIdx = data.evaluations.findIndex(e => {
+      if (e.filmId !== filmId) return false;
+      if (requestedId && e.id === requestedId) return true;
+      if (cleanMemberId && e.juryMemberId === cleanMemberId) return true;
+      if (cleanEvalKey && e.evalKey === cleanEvalKey) return true;
+      return !cleanMemberId && !cleanEvalKey && !e.juryMemberId && String(e.judgeEmail || '').toLowerCase() === callerEmail;
+    });
 
     const evalRecord = {
-      id: existingIdx >= 0 ? data.evaluations[existingIdx].id : ("eval_" + Date.now() + "_" + Math.random().toString(36).substring(2, 6)),
+      id: existingIdx >= 0
+        ? data.evaluations[existingIdx].id
+        : (requestedId || (cleanEvalKey ? `${filmId}__${cleanEvalKey}` : `eval_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`)),
       filmId,
       filmTitle: String(filmTitle || filmId).trim(),
+      juryMemberId: cleanMemberId,
+      evalKey: cleanEvalKey,
       judgeEmail: callerEmail,
       judgeName: cleanJudgeName,
+      enteredByAdminEmail: String(enteredByAdminEmail || callerEmail).trim().toLowerCase(),
+      year: String(year || '').trim(),
       scores: { creativity, directing, cinematography, sound, impact },
       averageScore,
       notes: String(notes || '').trim(),
@@ -4135,6 +4273,18 @@ app.post('/api/admin/judge-evaluation', (req, res) => {
     res.json({ success: true, evaluation: evalRecord });
   } catch (err) {
     res.status(500).json({ error: 'Failed to save judge evaluation' });
+  }
+});
+
+app.delete('/api/admin/judge-evaluation/:id', (req, res) => {
+  try {
+    const cleanId = String(req.params.id || '').trim();
+    const data = loadJudgeEvalsData();
+    data.evaluations = (data.evaluations || []).filter(e => e.id !== cleanId);
+    saveJudgeEvalsData(data);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to delete evaluation' });
   }
 });
 

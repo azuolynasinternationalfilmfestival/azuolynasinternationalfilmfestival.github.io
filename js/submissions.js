@@ -370,7 +370,7 @@ async function handleQuickTestVote(filmId, filmTitle, btn) {
         if (badge) {
           badge.textContent = data.currentVotes;
           badge.style.transition = "transform 0.25s ease, color 0.25s ease";
-          badge.style.color = "#4ade80";
+          badge.style.color = "#7FA67E";
           badge.style.transform = "scale(1.3)";
           setTimeout(() => {
             badge.style.color = "var(--accent-light)";
