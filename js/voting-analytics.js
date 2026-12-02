@@ -1,21 +1,22 @@
 /**
  * voting-analytics.js
- * Real-Time Voting Management, Per-Member Jury Evaluation Console & Live Laureates Editor
+ * Real-Time Voting Management, Joint Jury Evaluation Console, Age-Group Podiums & Live Laureates Editor
  * Ąžuolynas International Students Film Festival
  */
 
 import { db } from "./firebase-init.js";
 import { showToast } from "./ui-feedback.js";
 import { getSubmissionsList, getSubmissionYear } from "./submissions.js";
-import { getJuryMembersList, getJuryPrivateMap } from "./jury-members.js";
 
 let evaluationsData = [];
 let serverAnalyticsSummary = null;
 let liveVotesDocsCount = 0;
 let currentJudgeFilm = null;
 let currentLoadedEvalId = null;
+let currentResultsPublished = false;
 let unsubscribeEvalsListener = null;
 let unsubscribeVotesListener = null;
+let unsubscribeSettingsListener = null;
 let listenersBound = false;
 
 const STAGE_LABELS = {
@@ -26,6 +27,23 @@ const STAGE_LABELS = {
   winner: { label: "Laureatas", className: "status-winner" },
   rejected: { label: "Atmesta", className: "status-rejected" }
 };
+
+const SCORE_INPUT_IDS = [
+  { inputId: "scoreCreativity", badgeId: "valCreativity", key: "creativity" },
+  { inputId: "scoreDirecting", badgeId: "valDirecting", key: "directing" },
+  { inputId: "scoreCamera", badgeId: "valCamera", key: "cinematography" },
+  { inputId: "scoreSound", badgeId: "valSound", key: "sound" },
+  { inputId: "scoreImpact", badgeId: "valImpact", key: "impact" }
+];
+
+const PODIUM_SLOTS = [
+  { selectId: "podiumCat1Place1", cat: "cat1", place: 1 },
+  { selectId: "podiumCat1Place2", cat: "cat1", place: 2 },
+  { selectId: "podiumCat1Place3", cat: "cat1", place: 3 },
+  { selectId: "podiumCat2Place1", cat: "cat2", place: 1 },
+  { selectId: "podiumCat2Place2", cat: "cat2", place: 2 },
+  { selectId: "podiumCat2Place3", cat: "cat2", place: 3 }
+];
 
 async function hasBackendServer() {
   if (window.FestivalApi && typeof window.FestivalApi.hasServer === "function") {
@@ -45,63 +63,60 @@ function slugKey(str) {
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9]+/gi, "_")
-    .replace(/^_+|_+$/g, "") || "member";
+    .replace(/^_+|_+$/g, "") || "joint";
 }
 
-function isJudgeOnlySession() {
-  return (sessionStorage.getItem("admin_user_role") || "").toLowerCase() === "judge";
+function isSuperAdminSession() {
+  const role = (sessionStorage.getItem("admin_user_role") || "").toLowerCase();
+  return role === "admin" || role === "" || !role;
+}
+
+function isCategoryOne(film) {
+  const cat = String(film?.category || "");
+  return cat.includes("I") && !cat.includes("II");
+}
+
+function isCategoryTwo(film) {
+  return String(film?.category || "").includes("II");
 }
 
 export function resolveEvaluatorKey({ memberId = "", judgeName = "", judgeEmail = "" } = {}) {
-  if (memberId && memberId !== "__custom__") {
-    return slugKey(memberId);
-  }
+  if (!memberId && !judgeName && !judgeEmail) return "joint";
+  if (memberId === "joint") return "joint";
+  if (memberId && memberId !== "__custom__") return slugKey(memberId);
   const cleanName = String(judgeName || "").trim();
-  if (cleanName) {
-    return `custom_${slugKey(cleanName)}`;
-  }
+  if (cleanName) return `custom_${slugKey(cleanName)}`;
   const cleanEmail = String(judgeEmail || "").trim().toLowerCase();
-  if (cleanEmail) {
-    return `email_${slugKey(cleanEmail)}`;
-  }
-  return "member";
+  if (cleanEmail) return `email_${slugKey(cleanEmail)}`;
+  return "joint";
 }
 
-export function findMemberEvaluation(filmId, identity) {
-  if (!filmId || !identity) return null;
+export function findJointEvaluation(filmId) {
+  if (!filmId) return null;
   const list = (evaluationsData || []).filter((e) => e && e.filmId === filmId);
   if (list.length === 0) return null;
 
-  if (identity.juryMemberId) {
-    const byMember = list.find((e) => e.juryMemberId === identity.juryMemberId);
-    if (byMember) return byMember;
-  }
+  const jointDoc = list.find(
+    (e) => e.id === `${filmId}__joint` || e.evalKey === "joint" || e.isJointDecision === true
+  );
+  if (jointDoc) return jointDoc;
 
+  // Backward compatibility fallback to any legacy evaluation doc
+  return list[0] || null;
+}
+
+export function findMemberEvaluation(filmId, identity) {
+  if (!filmId) return null;
+  if (!identity || identity.evalKey === "joint" || identity.juryMemberId === "joint") {
+    return findJointEvaluation(filmId);
+  }
+  const list = (evaluationsData || []).filter((e) => e && e.filmId === filmId);
+  if (list.length === 0) return null;
   if (identity.evalKey) {
-    const byEvalKey = list.find(
-      (e) => e.evalKey === identity.evalKey || e.id === `${filmId}__${identity.evalKey}`
-    );
-    if (byEvalKey) return byEvalKey;
+    const byKey = list.find((e) => e.evalKey === identity.evalKey || e.id === `${filmId}__${identity.evalKey}`);
+    if (byKey) return byKey;
   }
-
-  if (identity.matchEmailLower) {
-    const byEmail = list.find(
-      (e) =>
-        !e.juryMemberId &&
-        String(e.judgeEmail || "").trim().toLowerCase() === identity.matchEmailLower
-    );
-    if (byEmail) return byEmail;
-  }
-
-  if (identity.judgeName) {
-    const targetName = String(identity.judgeName).trim().toLowerCase();
-    const byName = list.find(
-      (e) => String(e.judgeName || "").trim().toLowerCase() === targetName
-    );
-    if (byName) return byName;
-  }
-
-  return null;
+  return findJointEvaluation(filmId);
 }
 
 function computeJudgeSummaries() {
@@ -115,10 +130,25 @@ function computeJudgeSummaries() {
   const summaries = {};
   Object.keys(grouped).forEach((filmId) => {
     const list = grouped[filmId];
-    const total = list.reduce((sum, item) => sum + Number(item.averageScore || 0), 0);
+    const joint = list.find((e) => e.id === `${filmId}__joint` || e.evalKey === "joint" || e.isJointDecision === true);
+    const numericScores = list
+      .map((item) => (item.averageScore !== null && item.averageScore !== undefined ? Number(item.averageScore) : NaN))
+      .filter((val) => Number.isFinite(val) && val > 0);
+
+    let averageJudgeScore = null;
+    if (joint && joint.averageScore !== null && joint.averageScore !== undefined && Number.isFinite(Number(joint.averageScore)) && Number(joint.averageScore) > 0) {
+      averageJudgeScore = Number(Number(joint.averageScore).toFixed(1));
+    } else if (numericScores.length > 0) {
+      const total = numericScores.reduce((sum, v) => sum + v, 0);
+      averageJudgeScore = Number((total / numericScores.length).toFixed(1));
+    }
+
+    const hasNotes = list.some((e) => Boolean(e.notes && String(e.notes).trim()));
     summaries[filmId] = {
       judgeCount: list.length,
-      averageJudgeScore: Number((total / list.length).toFixed(1)),
+      averageJudgeScore,
+      hasNotes,
+      isJointDecision: Boolean(joint),
       evaluations: list
     };
   });
@@ -156,28 +186,8 @@ export function initVotingAnalytics() {
     cancelJudgeModalBtn.addEventListener("click", () => judgeModal.classList.add("d-none"));
   }
 
-  const memberSelect = document.getElementById("judgeEvalMemberSelect");
-  if (memberSelect) {
-    memberSelect.addEventListener("change", () => {
-      if (!currentJudgeFilm) return;
-      syncEvaluatorInputsFromSelect();
-      loadSelectedEvaluatorScoresIntoForm();
-    });
-  }
-
-  const nameInput = document.getElementById("judgeEvalNameInput");
-  if (nameInput) {
-    nameInput.addEventListener("input", () => {
-      if (!currentJudgeFilm) return;
-      const sel = document.getElementById("judgeEvalMemberSelect");
-      if (!sel || sel.value === "__custom__") {
-        loadSelectedEvaluatorScoresIntoForm();
-      }
-    });
-  }
-
-  ["scoreCreativity", "scoreDirecting", "scoreCamera", "scoreSound", "scoreImpact"].forEach((id) => {
-    const input = document.getElementById(id);
+  SCORE_INPUT_IDS.forEach(({ inputId }) => {
+    const input = document.getElementById(inputId);
     if (input) {
       input.addEventListener("input", updateEvalCalculations);
     }
@@ -190,7 +200,12 @@ export function initVotingAnalytics() {
     "filterVotingRankMode"
   ].forEach((id) => {
     const el = document.getElementById(id);
-    if (el) el.addEventListener("change", renderVotingLeaderboard);
+    if (el) {
+      el.addEventListener("change", () => {
+        renderVotingLeaderboard();
+        populateCategoryPodiumSelects();
+      });
+    }
   });
 
   const refreshBtn = document.getElementById("btnRefreshVotingAnalytics");
@@ -201,6 +216,16 @@ export function initVotingAnalytics() {
     });
   }
 
+  const savePodiumsBtn = document.getElementById("saveCategoryPodiumsBtn");
+  if (savePodiumsBtn) {
+    savePodiumsBtn.addEventListener("click", handleSaveCategoryPodiums);
+  }
+
+  const publishResultsBtn = document.getElementById("publishResultsToggleBtn");
+  if (publishResultsBtn) {
+    publishResultsBtn.addEventListener("click", handleTogglePublishResults);
+  }
+
   initWinnerEditModal();
 
   if (!listenersBound) {
@@ -208,15 +233,7 @@ export function initVotingAnalytics() {
     window.addEventListener("submissions-updated", () => {
       renderVotingMetrics();
       renderVotingLeaderboard();
-    });
-    window.addEventListener("jury-members-updated", () => {
-      if (currentJudgeFilm) {
-        const modal = document.getElementById("judgeEvalModal");
-        if (modal && !modal.classList.contains("d-none")) {
-          populateJudgeMemberSelect(document.getElementById("judgeEvalMemberSelect")?.value);
-        }
-      }
-      renderVotingLeaderboard();
+      populateCategoryPodiumSelects();
     });
   }
 
@@ -257,6 +274,19 @@ export function subscribeVotingAnalytics() {
   } catch {
     // Silent fallback
   }
+
+  try {
+    unsubscribeSettingsListener = db.collection("settings").doc("global").onSnapshot(
+      (doc) => {
+        const d = doc.exists ? (doc.data() || {}) : {};
+        currentResultsPublished = d.showResults === true || d.publicWinners === true;
+        updatePublishResultsButton();
+      },
+      () => {}
+    );
+  } catch {
+    // Silent fallback
+  }
 }
 
 export function unsubscribeVotingAnalyticsListener() {
@@ -267,6 +297,10 @@ export function unsubscribeVotingAnalyticsListener() {
   if (unsubscribeVotesListener) {
     unsubscribeVotesListener();
     unsubscribeVotesListener = null;
+  }
+  if (unsubscribeSettingsListener) {
+    unsubscribeSettingsListener();
+    unsubscribeSettingsListener = null;
   }
 }
 
@@ -283,12 +317,24 @@ export async function loadVotingAnalytics() {
       } catch (fsErr) {
         console.warn("Firestore judge_evaluations read notice:", fsErr.message);
       }
+
+      try {
+        const cfgDoc = await db.collection("settings").doc("global").get();
+        if (cfgDoc.exists) {
+          const d = cfgDoc.data() || {};
+          currentResultsPublished = d.showResults === true || d.publicWinners === true;
+          updatePublishResultsButton();
+        }
+      } catch {
+        // ignore
+      }
     }
 
     if (await hasBackendServer()) {
-      const [evalsRes, analyticsRes] = await Promise.all([
+      const [evalsRes, analyticsRes, settingsRes] = await Promise.all([
         fetch("/api/admin/judge-evaluations").catch(() => null),
-        fetch("/api/admin/voting-analytics").catch(() => null)
+        fetch("/api/admin/voting-analytics").catch(() => null),
+        fetch("/api/settings").catch(() => null)
       ]);
 
       if (evalsRes && evalsRes.ok) {
@@ -301,12 +347,244 @@ export async function loadVotingAnalytics() {
       if (analyticsRes && analyticsRes.ok) {
         serverAnalyticsSummary = await analyticsRes.json().catch(() => null);
       }
+
+      if (settingsRes && settingsRes.ok) {
+        const sd = await settingsRes.json().catch(() => null);
+        if (sd && sd.settings) {
+          currentResultsPublished = sd.settings.showResults === true || sd.settings.publicWinners === true;
+          updatePublishResultsButton();
+        }
+      }
     }
 
     renderVotingMetrics();
     renderVotingLeaderboard();
+    populateCategoryPodiumSelects();
   } catch (err) {
     console.warn("Error loading voting analytics:", err);
+  }
+}
+
+function updatePublishResultsButton() {
+  const btn = document.getElementById("publishResultsToggleBtn");
+  if (!btn) return;
+  if (currentResultsPublished) {
+    btn.textContent = "Rezultatai svetainėje: Paskelbti";
+    btn.className = "btn-solid btn-xs";
+  } else {
+    btn.textContent = "Rezultatai svetainėje: Paslėpti";
+    btn.className = "btn-outline btn-xs";
+  }
+}
+
+async function handleTogglePublishResults() {
+  const btn = document.getElementById("publishResultsToggleBtn");
+  const nextVal = !currentResultsPublished;
+  if (btn) btn.disabled = true;
+
+  try {
+    let saved = false;
+    if (db && typeof db.collection === "function") {
+      await db.collection("settings").doc("global").set({
+        showResults: nextVal,
+        publicWinners: nextVal,
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+      saved = true;
+    }
+
+    if (await hasBackendServer()) {
+      const callerEmail = sessionStorage.getItem("admin_user_email") || "azuolynasfilmfestival@gmail.com";
+      const res = await fetch("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          settings: { showResults: nextVal, publicWinners: nextVal },
+          adminEmail: callerEmail
+        })
+      }).catch(() => null);
+      if (res && res.ok) saved = true;
+    }
+
+    if (!saved) throw new Error("Nepavyko atnaujinti rezultatų matomumo");
+    currentResultsPublished = nextVal;
+    updatePublishResultsButton();
+    showToast(nextVal ? "Laureatų rezultatai dabar paskelbti svetainėje!" : "Laureatų rezultatai paslėpti svetainėje.", "success");
+  } catch (err) {
+    showToast("Klaida keičiant rezultatų matomumą: " + (err?.message || err), "error");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function populateCategoryPodiumSelects() {
+  const submissions = getSubmissionsList();
+  const yearFilter = document.getElementById("filterVotingYear")?.value || document.getElementById("filterYear")?.value || "all";
+
+  const scoped = submissions.filter((s) => {
+    if (yearFilter !== "all" && String(getSubmissionYear(s) || "") !== yearFilter) return false;
+    return s.status !== "rejected";
+  });
+
+  const cat1Films = scoped.filter(isCategoryOne);
+  const cat2Films = scoped.filter(isCategoryTwo);
+
+  PODIUM_SLOTS.forEach((slot) => {
+    const sel = document.getElementById(slot.selectId);
+    if (!sel) return;
+    const pool = slot.cat === "cat1" ? cat1Films : cat2Films;
+
+    const existingWinner = pool.find(
+      (f) => (f.isWinner === true || f.status === "winner") && Number(f.juryPlace) === slot.place
+    );
+
+    let html = '<option value="">— Nepaskirta —</option>';
+    pool.forEach((f) => {
+      const author = getParticipantName(f) || "Be autoriaus";
+      const title = f.filmTitle || f.title || "Be pavadinimo";
+      const votes = Number(f.votesCount ?? f.votes ?? 0);
+      html += `<option value="${escapeHtml(f.id)}">${escapeHtml(title)} — ${escapeHtml(author)} (${votes} bals.)</option>`;
+    });
+
+    sel.innerHTML = html;
+    sel.value = existingWinner ? existingWinner.id : "";
+  });
+}
+
+async function handleSaveCategoryPodiums() {
+  if (!isSuperAdminSession()) {
+    showToast("Tik administratorius gali paskelbti podiumo vietas.", "error");
+    return;
+  }
+
+  const saveBtn = document.getElementById("saveCategoryPodiumsBtn");
+  if (saveBtn) saveBtn.disabled = true;
+
+  try {
+    const submissions = getSubmissionsList();
+    const callerEmail = sessionStorage.getItem("admin_user_email") || "azuolynasfilmfestival@gmail.com";
+    const yearFilter = document.getElementById("filterVotingYear")?.value || document.getElementById("filterYear")?.value || "all";
+    const fv = (typeof firebase !== "undefined" && firebase.firestore && firebase.firestore.FieldValue)
+      ? firebase.firestore.FieldValue
+      : null;
+
+    // Validate no duplicate film across multiple slots in the same category
+    const chosenByCat = { cat1: new Set(), cat2: new Set() };
+    const assignments = [];
+
+    for (const slot of PODIUM_SLOTS) {
+      const sel = document.getElementById(slot.selectId);
+      const filmId = sel ? sel.value.trim() : "";
+      if (filmId) {
+        if (chosenByCat[slot.cat].has(filmId)) {
+          throw new Error("Tas pats filmas negali užimti kelių podiumo vietų toje pačioje kategorijoje.");
+        }
+        chosenByCat[slot.cat].add(filmId);
+      }
+      assignments.push({ ...slot, filmId });
+    }
+
+    const placeLabels = { 1: "1-oji vieta", 2: "2-oji vieta", 3: "3-ioji vieta" };
+    let changesCount = 0;
+
+    for (const slot of assignments) {
+      const pool = submissions.filter((s) => {
+        if (yearFilter !== "all" && String(getSubmissionYear(s) || "") !== yearFilter) return false;
+        return slot.cat === "cat1" ? isCategoryOne(s) : isCategoryTwo(s);
+      });
+
+      // Clear previous holders of this specific place if replaced
+      const prevHolders = pool.filter(
+        (f) => (f.isWinner === true || f.status === "winner") && Number(f.juryPlace) === slot.place && f.id !== slot.filmId
+      );
+
+      for (const prev of prevHolders) {
+        if (db && typeof db.collection === "function") {
+          const clearData = { isWinner: false, status: "final" };
+          if (fv && typeof fv.delete === "function") {
+            clearData.awardTitle = fv.delete();
+            clearData.juryPlace = fv.delete();
+          }
+          await db.collection("submissions").doc(prev.id).update(clearData);
+        }
+        if (await hasBackendServer()) {
+          await fetch("/api/admin/revoke-winner", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ filmId: prev.id, adminEmail: callerEmail })
+          }).catch(() => null);
+        }
+        prev.isWinner = false;
+        prev.status = "final";
+        delete prev.awardTitle;
+        delete prev.juryPlace;
+        changesCount += 1;
+      }
+
+      if (slot.filmId) {
+        const target = submissions.find((s) => s.id === slot.filmId);
+        if (target) {
+          const awardYear = (yearFilter !== "all" ? yearFilter : getSubmissionYear(target)) || "2027";
+          const awardTitle = placeLabels[slot.place];
+
+          if (
+            target.isWinner !== true ||
+            target.status !== "winner" ||
+            Number(target.juryPlace) !== slot.place ||
+            target.awardTitle !== awardTitle
+          ) {
+            if (db && typeof db.collection === "function") {
+              const payload = {
+                isWinner: true,
+                status: "winner",
+                juryPlace: slot.place,
+                awardTitle,
+                awardYear
+              };
+              if (fv && typeof fv.serverTimestamp === "function") {
+                payload.lastUpdated = fv.serverTimestamp();
+              }
+              await db.collection("submissions").doc(target.id).update(payload);
+            }
+            if (await hasBackendServer()) {
+              await fetch("/api/admin/declare-winner", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  filmId: target.id,
+                  awardTitle,
+                  juryPlace: slot.place,
+                  year: awardYear,
+                  adminEmail: callerEmail
+                })
+              }).catch(() => null);
+            }
+            target.isWinner = true;
+            target.status = "winner";
+            target.juryPlace = slot.place;
+            target.awardTitle = awardTitle;
+            target.awardYear = awardYear;
+            changesCount += 1;
+          }
+        }
+      }
+    }
+
+    renderVotingMetrics();
+    renderVotingLeaderboard();
+    populateCategoryPodiumSelects();
+    window.dispatchEvent(new CustomEvent("submissions-updated", { detail: submissions }));
+    window.dispatchEvent(new CustomEvent("refresh-notifications"));
+    showToast(
+      changesCount > 0
+        ? "Komisijos podiumo vietos pagal amžiaus grupes išsaugotos!"
+        : "Podiumo vietos išsaugotos (pakeitimų nereikėjo).",
+      "success"
+    );
+  } catch (err) {
+    showToast("Klaida saugant podiumo vietas: " + (err?.message || err), "error");
+  } finally {
+    if (saveBtn) saveBtn.disabled = false;
   }
 }
 
@@ -325,8 +603,12 @@ function renderVotingMetrics() {
   if (statAudienceVotes) statAudienceVotes.textContent = totalAudience;
   if (statJudgeEvals) statJudgeEvals.textContent = totalEvals;
 
-  if (evaluationsData.length > 0) {
-    const avg = evaluationsData.reduce((acc, e) => acc + Number(e.averageScore || 0), 0) / evaluationsData.length;
+  const numericEvals = (evaluationsData || []).filter(
+    (e) => e && e.averageScore !== null && e.averageScore !== undefined && Number.isFinite(Number(e.averageScore)) && Number(e.averageScore) > 0
+  );
+
+  if (numericEvals.length > 0) {
+    const avg = numericEvals.reduce((acc, e) => acc + Number(e.averageScore), 0) / numericEvals.length;
     if (statAvgScore) statAvgScore.textContent = avg.toFixed(1) + " / 10";
   } else if (statAvgScore) {
     statAvgScore.textContent = "—";
@@ -353,7 +635,7 @@ export function renderVotingLeaderboard() {
   const yearFilter = document.getElementById("filterVotingYear")?.value || "all";
   const rankMode = document.getElementById("filterVotingRankMode")?.value || "jury";
 
-  let list = submissions.filter((s) => {
+  const list = submissions.filter((s) => {
     const status = s.status || "submitted";
     const isWinner = s.isWinner === true || status === "winner";
     const isSelectedStage = ["accepted", "semifinal", "final", "winner"].includes(status) || s.inVoting === true || isWinner;
@@ -375,15 +657,6 @@ export function renderVotingLeaderboard() {
   const audienceRankMap = new Map();
   audienceSorted.forEach((f, idx) => audienceRankMap.set(f.id, idx + 1));
 
-  const jurySorted = [...list].sort((a, b) => {
-    const aJudge = judgeSummaries[a.id]?.averageJudgeScore ?? -1;
-    const bJudge = judgeSummaries[b.id]?.averageJudgeScore ?? -1;
-    if (bJudge !== aJudge) return bJudge - aJudge;
-    return Number(b.votesCount ?? b.votes ?? 0) - Number(a.votesCount ?? a.votes ?? 0);
-  });
-  const juryRankMap = new Map();
-  jurySorted.forEach((f, idx) => juryRankMap.set(f.id, idx + 1));
-
   list.sort((a, b) => {
     if (rankMode === "audience") {
       const aVotes = Number(a.votesCount ?? a.votes ?? 0);
@@ -401,7 +674,10 @@ export function renderVotingLeaderboard() {
       if (aPlace !== bPlace) return aPlace - bPlace;
     }
 
-    // Default: pure Jury score ranking (independent of audience votes; votes only tie-break)
+    const aPlace = Number(a.juryPlace || 99);
+    const bPlace = Number(b.juryPlace || 99);
+    if (aPlace !== bPlace) return aPlace - bPlace;
+
     const aJudge = judgeSummaries[a.id]?.averageJudgeScore ?? -1;
     const bJudge = judgeSummaries[b.id]?.averageJudgeScore ?? -1;
     if (bJudge !== aJudge) return bJudge - aJudge;
@@ -428,29 +704,30 @@ export function renderVotingLeaderboard() {
   tbody.innerHTML = list.map((film, index) => {
     const jSummary = judgeSummaries[film.id];
     const jScore = jSummary ? jSummary.averageJudgeScore : null;
-    const jCount = jSummary ? jSummary.judgeCount : 0;
-    const evals = jSummary?.evaluations || [];
     const isWinner = film.status === "winner" || film.isWinner === true;
     const participantName = getParticipantName(film) || "Nenurodyta";
     const stageMeta = STAGE_LABELS[film.status || "submitted"] || { label: film.status || "Pateikta", className: "status-submitted" };
     const audienceRank = audienceRankMap.get(film.id);
-    const juryRank = juryRankMap.get(film.id);
 
     const juryPlaceBadge = film.juryPlace
       ? `<span class="badge" style="background:rgba(194,170,126,0.16); border:1px solid #8C6E49; color:#C2AA7E; font-size:0.68rem; font-family:var(--font-ui); font-variant-numeric:tabular-nums;">#${escapeHtml(film.juryPlace)} vieta</span>`
       : "";
 
-    const memberBreakdownHtml = evals.length > 0
-      ? `<div style="display:flex; flex-wrap:wrap; gap:4px; justify-content:center; margin-top:6px;">
-          ${evals.map((ev) => {
-            const mKey = escapeHtml(ev.juryMemberId || ev.evalKey || ev.judgeName || "");
-            const shortName = escapeHtml((ev.judgeName || ev.judgeEmail || "Teisėjas").split(" ")[0]);
-            return `<button type="button" class="btn-judge-member-chip" data-film-id="${escapeHtml(film.id)}" data-member-key="${mKey}" data-judge-name="${escapeHtml(ev.judgeName || "")}" title="${escapeHtml(ev.judgeName || "Komisijos narys")}: ${ev.averageScore}/10 — spustelėkite redaguoti" style="background:var(--surface-light); border:1px solid var(--border-color); color:var(--paper); border-radius:4px; padding:2px 6px; font-size:0.68rem; cursor:pointer; font-variant-numeric:tabular-nums;">
-              ${shortName}: <strong>${Number(ev.averageScore || 0).toFixed(1)}</strong>
-            </button>`;
-          }).join("")}
-        </div>`
-      : "";
+    let juryCellHtml = `<span style="font-size:0.75rem; color:var(--text-subtle);">Neįrašyta</span>`;
+    if (jScore !== null) {
+      juryCellHtml = `
+        <span class="badge" style="background:rgba(194,170,126,0.14); border:1px solid #8C6E49; color:#C2AA7E; font-weight:700; font-size:0.84rem; border-radius:4px;">
+          ${jScore} / 10
+        </span>
+        <span style="font-size:0.68rem; color:var(--text-muted); display:block;">Bendras balas</span>
+      `;
+    } else if (jSummary && (jSummary.hasNotes || jSummary.judgeCount > 0)) {
+      juryCellHtml = `
+        <span class="badge" style="background:var(--surface-light); border:1px solid var(--border-color); color:var(--sage); font-size:0.74rem; border-radius:4px;">
+          Pastabos įrašytos
+        </span>
+      `;
+    }
 
     return `
       <tr data-film-row="${escapeHtml(film.id)}">
@@ -477,15 +754,7 @@ export function renderVotingLeaderboard() {
           <span style="font-size:0.68rem; color:var(--text-muted); display:block;">balsai (#${audienceRank})</span>
         </td>
         <td style="text-align:center; font-family:var(--font-ui); font-variant-numeric:tabular-nums;">
-          ${jScore !== null ? `
-            <span class="badge" style="background:rgba(194,170,126,0.14); border:1px solid #8C6E49; color:#C2AA7E; font-weight:700; font-size:0.84rem; border-radius:4px;">
-              ${jScore} / 10
-            </span>
-            <span style="font-size:0.68rem; color:var(--text-muted); display:block;">#${juryRank} komisijoje (${jCount} nar.)</span>
-            ${memberBreakdownHtml}
-          ` : `
-            <span style="font-size:0.75rem; color:var(--text-subtle);">Neįvertinta</span>
-          `}
+          ${juryCellHtml}
         </td>
         <td>
           <div style="display:flex; flex-direction:column; gap:5px; align-items:flex-start;">
@@ -512,7 +781,7 @@ export function renderVotingLeaderboard() {
         <td style="text-align:right;">
           <div style="display:inline-flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
             <button type="button" class="btn-solid btn-xs btn-judge-eval" data-film-id="${escapeHtml(film.id)}">
-              Vertinti (Komisija)
+              Komisijos sprendimas
             </button>
             <button type="button" class="btn-outline btn-xs btn-edit-winner" data-film-id="${escapeHtml(film.id)}" style="${isWinner ? "color:#C2AA7E; border-color:#8C6E49;" : ""} border-radius:4px;">
               ${isWinner ? "Keisti laureatą" : "Laureatas / Statusas"}
@@ -527,18 +796,6 @@ export function renderVotingLeaderboard() {
     btn.addEventListener("click", () => {
       const targetFilm = submissions.find((s) => s.id === btn.dataset.filmId);
       if (targetFilm) openJudgeEvalModal(targetFilm);
-    });
-  });
-
-  tbody.querySelectorAll(".btn-judge-member-chip").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const targetFilm = submissions.find((s) => s.id === btn.dataset.filmId);
-      if (targetFilm) {
-        openJudgeEvalModal(targetFilm, {
-          memberKey: btn.dataset.memberKey,
-          judgeName: btn.dataset.judgeName
-        });
-      }
     });
   });
 
@@ -598,135 +855,44 @@ async function toggleLiveVotingStatus(filmId, nextVoting, btn) {
   }
 }
 
-function populateJudgeMemberSelect(preferredKey = "") {
-  const select = document.getElementById("judgeEvalMemberSelect");
-  if (!select) return;
-
-  const members = getJuryMembersList();
-  const privMap = getJuryPrivateMap();
-  const currentUserEmail = (sessionStorage.getItem("admin_user_email") || "").trim().toLowerCase();
-  const judgeOnly = isJudgeOnlySession();
-
-  let optionsHtml = "";
-  let linkedMemberId = "";
-
-  members.forEach((m) => {
-    const privEmail = (privMap[m.id]?.email || "").toLowerCase();
-    if (judgeOnly && privEmail && privEmail === currentUserEmail) {
-      linkedMemberId = m.id;
-    }
-    const label = m.role ? `${m.name} (${m.role})` : m.name;
-    optionsHtml += `<option value="${escapeHtml(m.id)}">${escapeHtml(label)}</option>`;
-  });
-
-  optionsHtml += `<option value="__custom__">+ Kitas vertintojas (įvesti ranka)</option>`;
-  select.innerHTML = optionsHtml;
-
-  if (judgeOnly && linkedMemberId) {
-    select.value = linkedMemberId;
-    select.disabled = true;
-  } else {
-    select.disabled = false;
-    if (preferredKey && members.some((m) => m.id === preferredKey)) {
-      select.value = preferredKey;
-    } else if (members.length > 0 && preferredKey !== "__custom__") {
-      select.value = members[0].id;
-    } else {
-      select.value = "__custom__";
-    }
-  }
-}
-
-function syncEvaluatorInputsFromSelect() {
-  const select = document.getElementById("judgeEvalMemberSelect");
-  const nameInput = document.getElementById("judgeEvalNameInput");
-  const customWrap = document.getElementById("judgeEvalCustomNameWrap");
-  const members = getJuryMembersList();
-
-  if (!select) return;
-  const val = select.value;
-
-  if (val && val !== "__custom__") {
-    const m = members.find((x) => x.id === val);
-    if (nameInput && m) {
-      nameInput.value = m.name;
-    }
-    if (customWrap) customWrap.classList.add("d-none");
-  } else {
-    if (customWrap) customWrap.classList.remove("d-none");
-    if (nameInput) {
-      const currentDefault = sessionStorage.getItem("admin_user_name") || "";
-      if (!nameInput.value || members.some((m) => m.name === nameInput.value)) {
-        nameInput.value = currentDefault;
-      }
-    }
-  }
-}
-
-function getCurrentSelectedEvaluatorIdentity() {
-  const select = document.getElementById("judgeEvalMemberSelect");
-  const nameInput = document.getElementById("judgeEvalNameInput");
-  const members = getJuryMembersList();
-  const privMap = getJuryPrivateMap();
-  const sessionEmail = (sessionStorage.getItem("admin_user_email") || "azuolynasfilmfestival@gmail.com").trim().toLowerCase();
-
-  const selectedId = select ? select.value : "__custom__";
-  if (selectedId && selectedId !== "__custom__") {
-    const member = members.find((m) => m.id === selectedId);
-    const priv = privMap[selectedId] || {};
-    const judgeEmail = (priv.email || "").trim().toLowerCase();
-    const judgeName = member ? member.name : (nameInput?.value || "Komisijos narys").trim();
-    const evalKey = resolveEvaluatorKey({ memberId: selectedId, judgeName, judgeEmail });
-    return {
-      juryMemberId: selectedId,
-      judgeName,
-      judgeEmail: judgeEmail || sessionEmail,
-      matchEmailLower: judgeEmail,
-      evalKey
-    };
-  }
-
-  const judgeName = (nameInput?.value || sessionStorage.getItem("admin_user_name") || "Komisijos narys").trim();
-  const evalKey = resolveEvaluatorKey({ memberId: "", judgeName, judgeEmail: sessionEmail });
-  return {
-    juryMemberId: "",
-    judgeName,
-    judgeEmail: sessionEmail,
-    matchEmailLower: sessionEmail,
-    evalKey
-  };
-}
-
-function loadSelectedEvaluatorScoresIntoForm() {
+function loadJointEvaluationIntoForm() {
   if (!currentJudgeFilm) return;
-  const identity = getCurrentSelectedEvaluatorIdentity();
-  const existing = findMemberEvaluation(currentJudgeFilm.id, identity);
+  const existing = findJointEvaluation(currentJudgeFilm.id);
   const statusBadge = document.getElementById("judgeEvalStatusBadge");
   const deleteBtn = document.getElementById("deleteJudgeEvalBtn");
 
-  if (existing && existing.scores) {
+  if (existing) {
     currentLoadedEvalId = existing.id;
-    document.getElementById("scoreCreativity").value = existing.scores.creativity || 5;
-    document.getElementById("scoreDirecting").value = existing.scores.directing || 5;
-    document.getElementById("scoreCamera").value = existing.scores.cinematography || 5;
-    document.getElementById("scoreSound").value = existing.scores.sound || 5;
-    document.getElementById("scoreImpact").value = existing.scores.impact || 5;
-    document.getElementById("judgeEvalNotes").value = existing.notes || "";
+    SCORE_INPUT_IDS.forEach(({ inputId, key }) => {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      const val = existing.scores && existing.scores[key] !== undefined && existing.scores[key] !== null
+        ? Number(existing.scores[key])
+        : NaN;
+      el.value = Number.isFinite(val) && val >= 1 && val <= 10 ? String(val) : "";
+    });
+    const notesEl = document.getElementById("judgeEvalNotes");
+    if (notesEl) notesEl.value = existing.notes || "";
+
     if (statusBadge) {
-      statusBadge.textContent = `Įvertinta (${Number(existing.averageScore || 0).toFixed(1)} / 10)`;
+      const hasAvg = existing.averageScore !== null && existing.averageScore !== undefined && Number.isFinite(Number(existing.averageScore)) && Number(existing.averageScore) > 0;
+      statusBadge.textContent = hasAvg
+        ? `Įrašyta (${Number(existing.averageScore).toFixed(1)} / 10)`
+        : "Įrašyta (pastabos)";
       statusBadge.className = "badge badge-accepted";
     }
-    if (deleteBtn) deleteBtn.classList.toggle("d-none", isJudgeOnlySession());
+    if (deleteBtn) deleteBtn.classList.toggle("d-none", !isSuperAdminSession());
   } else {
     currentLoadedEvalId = null;
-    document.getElementById("scoreCreativity").value = 5;
-    document.getElementById("scoreDirecting").value = 5;
-    document.getElementById("scoreCamera").value = 5;
-    document.getElementById("scoreSound").value = 5;
-    document.getElementById("scoreImpact").value = 5;
-    document.getElementById("judgeEvalNotes").value = "";
+    SCORE_INPUT_IDS.forEach(({ inputId }) => {
+      const el = document.getElementById(inputId);
+      if (el) el.value = "";
+    });
+    const notesEl = document.getElementById("judgeEvalNotes");
+    if (notesEl) notesEl.value = "";
+
     if (statusBadge) {
-      statusBadge.textContent = "Dar neįvertinta";
+      statusBadge.textContent = "Dar neįrašyta";
       statusBadge.className = "badge";
     }
     if (deleteBtn) deleteBtn.classList.add("d-none");
@@ -735,7 +901,7 @@ function loadSelectedEvaluatorScoresIntoForm() {
   updateEvalCalculations();
 }
 
-export function openJudgeEvalModal(film, opts = {}) {
+export function openJudgeEvalModal(film) {
   currentJudgeFilm = film;
   const modal = document.getElementById("judgeEvalModal");
   if (!modal) return;
@@ -744,78 +910,77 @@ export function openJudgeEvalModal(film, opts = {}) {
   document.getElementById("judgeEvalFilmTitle").textContent = film.filmTitle || film.title || "Filmo vertinimas";
   document.getElementById("judgeEvalAuthorMeta").textContent = `${participant}${film.category ? ` (${film.category})` : ""}`;
 
-  populateJudgeMemberSelect(opts.memberKey || "");
-  if (opts.memberKey === "__custom__" || (!opts.memberKey && getJuryMembersList().length === 0)) {
-    const nameInput = document.getElementById("judgeEvalNameInput");
-    if (nameInput && opts.judgeName) nameInput.value = opts.judgeName;
-  } else if (opts.judgeName && document.getElementById("judgeEvalMemberSelect")?.value === "__custom__") {
-    const nameInput = document.getElementById("judgeEvalNameInput");
-    if (nameInput) nameInput.value = opts.judgeName;
-  }
-
-  syncEvaluatorInputsFromSelect();
-  loadSelectedEvaluatorScoresIntoForm();
+  loadJointEvaluationIntoForm();
   modal.classList.remove("d-none");
 }
 
+function readOptionalScoresFromForm() {
+  const numericValues = [];
+  const scores = {};
+
+  SCORE_INPUT_IDS.forEach(({ inputId, badgeId, key }) => {
+    const el = document.getElementById(inputId);
+    const badge = document.getElementById(badgeId);
+    const raw = el ? String(el.value || "").trim() : "";
+    const num = raw !== "" ? Number(raw) : NaN;
+    if (Number.isFinite(num) && num >= 1 && num <= 10) {
+      const rounded = Math.round(num * 10) / 10;
+      scores[key] = rounded;
+      numericValues.push(rounded);
+      if (badge) badge.textContent = String(rounded);
+    } else {
+      scores[key] = null;
+      if (badge) badge.textContent = "—";
+    }
+  });
+
+  if (numericValues.length === 0) {
+    return { scores: null, averageScore: null };
+  }
+
+  const avg = Number((numericValues.reduce((sum, v) => sum + v, 0) / numericValues.length).toFixed(1));
+  return { scores, averageScore: avg };
+}
+
 function updateEvalCalculations() {
-  const c = Number(document.getElementById("scoreCreativity")?.value || 5);
-  const d = Number(document.getElementById("scoreDirecting")?.value || 5);
-  const cam = Number(document.getElementById("scoreCamera")?.value || 5);
-  const s = Number(document.getElementById("scoreSound")?.value || 5);
-  const imp = Number(document.getElementById("scoreImpact")?.value || 5);
-
-  document.getElementById("valCreativity").textContent = c;
-  document.getElementById("valDirecting").textContent = d;
-  document.getElementById("valCamera").textContent = cam;
-  document.getElementById("valSound").textContent = s;
-  document.getElementById("valImpact").textContent = imp;
-
-  const avg = ((c + d + cam + s + imp) / 5).toFixed(1);
+  const { averageScore } = readOptionalScoresFromForm();
   const avgElem = document.getElementById("judgeEvalAverageDisplay");
   if (avgElem) {
-    avgElem.textContent = avg + " / 10";
+    avgElem.textContent = averageScore !== null ? `${averageScore.toFixed(1)} / 10` : "—";
   }
 }
 
 async function handleSaveJudgeEvaluation() {
   if (!currentJudgeFilm) return;
+  if (!isSuperAdminSession()) {
+    showToast("Tik administratorius gali įrašyti bendrą komisijos sprendimą.", "error");
+    return;
+  }
 
-  const identity = getCurrentSelectedEvaluatorIdentity();
-  if (!identity.judgeName) {
-    showToast("Pasirinkite komisijos narį arba įveskite vertintojo vardą.", "error");
+  const { scores, averageScore } = readOptionalScoresFromForm();
+  const notes = (document.getElementById("judgeEvalNotes")?.value || "").trim();
+
+  if (averageScore === null && !notes) {
+    showToast("Įveskite bendras komisijos pastabas arba bent vieną neprivalomą balą (1–10).", "error");
     return;
   }
 
   const saveBtn = document.getElementById("saveJudgeEvalBtn");
   if (saveBtn) saveBtn.disabled = true;
 
-  const scores = {
-    creativity: Number(document.getElementById("scoreCreativity").value),
-    directing: Number(document.getElementById("scoreDirecting").value),
-    cinematography: Number(document.getElementById("scoreCamera").value),
-    sound: Number(document.getElementById("scoreSound").value),
-    impact: Number(document.getElementById("scoreImpact").value)
-  };
-
-  const averageScore = Number(
-    ((scores.creativity + scores.directing + scores.cinematography + scores.sound + scores.impact) / 5).toFixed(1)
-  );
-  const notes = (document.getElementById("judgeEvalNotes")?.value || "").trim();
   const filmTitleVal = currentJudgeFilm.filmTitle || currentJudgeFilm.title || "Filmas";
   const enteredByAdminEmail = (sessionStorage.getItem("admin_user_email") || "azuolynasfilmfestival@gmail.com").trim().toLowerCase();
-
-  const existing = findMemberEvaluation(currentJudgeFilm.id, identity);
-  const docId = existing?.id || `${currentJudgeFilm.id}__${identity.evalKey}`;
+  const docId = `${currentJudgeFilm.id}__joint`;
 
   const evalRecord = {
     id: docId,
     filmId: currentJudgeFilm.id,
     filmTitle: filmTitleVal,
-    juryMemberId: identity.juryMemberId,
-    evalKey: identity.evalKey,
-    judgeEmail: identity.judgeEmail,
-    judgeName: identity.judgeName,
+    juryMemberId: "joint",
+    evalKey: "joint",
+    isJointDecision: true,
+    judgeEmail: enteredByAdminEmail,
+    judgeName: "Vertinimo komisija (bendras sprendimas)",
     enteredByAdminEmail,
     year: getSubmissionYear(currentJudgeFilm) || "2027",
     scores,
@@ -846,7 +1011,7 @@ async function handleSaveJudgeEvaluation() {
     }
 
     if (!fsSucceeded && !apiSucceeded) {
-      throw new Error("Nepavyko išsaugoti vertinimo duomenų bazėje");
+      throw new Error("Nepavyko išsaugoti komisijos įrašo duomenų bazėje");
     }
 
     const idx = evaluationsData.findIndex((e) => e.id === docId);
@@ -856,20 +1021,25 @@ async function handleSaveJudgeEvaluation() {
       evaluationsData.push(evalRecord);
     }
 
-    showToast(`Komisijos nario „${identity.judgeName}“ įvertinimas filmui „${filmTitleVal}“ (${averageScore}/10) išsaugotas!`, "success");
+    showToast(
+      averageScore !== null
+        ? `Bendras komisijos įrašas filmui „${filmTitleVal}“ (${averageScore}/10) išsaugotas!`
+        : `Bendras komisijos įrašas filmui „${filmTitleVal}“ išsaugotas!`,
+      "success"
+    );
     document.getElementById("judgeEvalModal")?.classList.add("d-none");
     renderVotingMetrics();
     renderVotingLeaderboard();
     window.dispatchEvent(new CustomEvent("refresh-notifications"));
   } catch (err) {
-    showToast("Klaida saugant įvertinimą: " + err.message, "error");
+    showToast("Klaida saugant komisijos įrašą: " + err.message, "error");
   } finally {
     if (saveBtn) saveBtn.disabled = false;
   }
 }
 
 async function handleDeleteJudgeEvaluation() {
-  if (!currentJudgeFilm || !currentLoadedEvalId || isJudgeOnlySession()) return;
+  if (!currentJudgeFilm || !currentLoadedEvalId || !isSuperAdminSession()) return;
   const deleteBtn = document.getElementById("deleteJudgeEvalBtn");
   if (deleteBtn) deleteBtn.disabled = true;
 
@@ -884,12 +1054,12 @@ async function handleDeleteJudgeEvaluation() {
     }
     evaluationsData = evaluationsData.filter((e) => e.id !== currentLoadedEvalId);
     currentLoadedEvalId = null;
-    showToast("Šio komisijos nario vertinimas pašalintas.", "success");
-    loadSelectedEvaluatorScoresIntoForm();
+    showToast("Komisijos įrašas pašalintas.", "success");
+    loadJointEvaluationIntoForm();
     renderVotingMetrics();
     renderVotingLeaderboard();
   } catch (err) {
-    showToast("Nepavyko pašalinti vertinimo: " + (err?.message || err), "error");
+    showToast("Nepavyko pašalinti įrašo: " + (err?.message || err), "error");
   } finally {
     if (deleteBtn) deleteBtn.disabled = false;
   }
@@ -946,14 +1116,16 @@ export function openWinnerEditModal(filmId) {
   const participant = getParticipantName(film) || "Nenurodyta";
   const summaries = computeJudgeSummaries();
   const jSummary = summaries[film.id];
-  const jText = jSummary ? `${jSummary.averageJudgeScore} / 10 (${jSummary.judgeCount} vert.)` : "Neįvertinta";
+  const jText = jSummary && jSummary.averageJudgeScore !== null
+    ? `${jSummary.averageJudgeScore} / 10`
+    : (jSummary ? "Įrašytos pastabos" : "Neįrašyta");
   const isWinner = film.isWinner === true || film.status === "winner";
 
   document.getElementById("winnerEditFilmId").value = film.id;
   document.getElementById("winnerEditFilmTitle").textContent = film.filmTitle || film.title || "Be pavadinimo";
   document.getElementById("winnerEditAuthorMeta").textContent = `${participant}${film.category ? ` • ${film.category}` : ""}`;
   document.getElementById("winnerEditMetricsBadge").textContent =
-    `Žiūrovų balsai: ${Number(film.votesCount ?? film.votes ?? 0)} • Komisijos balas: ${jText}`;
+    `Žiūrovų balsai: ${Number(film.votesCount ?? film.votes ?? 0)} • Komisija: ${jText}`;
 
   document.getElementById("winnerEditStatus").value = isWinner ? "winner" : (film.status || "final");
   document.getElementById("winnerEditYear").value = film.awardYear || getSubmissionYear(film) || "2027";
@@ -987,7 +1159,7 @@ async function saveWinnerEditModal() {
   const awardYear = document.getElementById("winnerEditYear")?.value || "2027";
 
   if (isWinner && !awardTitle) {
-    showToast("Įveskite laureato nominaciją (pvz. „1-oji vieta“ arba „Grand Prix“).", "error");
+    showToast("Įveskite laureato vietą (pvz. „1-oji vieta“ arba „Žiūrovų simpatijų prizas“).", "error");
     return;
   }
 
@@ -1056,6 +1228,7 @@ async function saveWinnerEditModal() {
     modal?.classList.add("d-none");
     renderVotingMetrics();
     renderVotingLeaderboard();
+    populateCategoryPodiumSelects();
     window.dispatchEvent(new CustomEvent("submissions-updated", { detail: submissions }));
     window.dispatchEvent(new CustomEvent("refresh-notifications"));
     showToast(isWinner ? `Laureatas atnaujintas gyvai: „${awardTitle}“!` : "Filmo statusas atnaujintas gyvai!", "success");
@@ -1117,6 +1290,7 @@ async function revokeWinnerFromModal() {
     modal?.classList.add("d-none");
     renderVotingMetrics();
     renderVotingLeaderboard();
+    populateCategoryPodiumSelects();
     window.dispatchEvent(new CustomEvent("submissions-updated", { detail: submissions }));
     window.dispatchEvent(new CustomEvent("refresh-notifications"));
     showToast("Laureato statusas nuimtas (filmas liko finale).", "success");

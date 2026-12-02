@@ -103,7 +103,7 @@ const DEFAULT_CONTENT_MAP = {
       },
       {
         id: "alb_2027_2",
-        url: "https://firebasestorage.googleapis.com/v0/b/azuolynas-film-fest.firebasestorage.app/o/IMG_3462.jpeg?alt=media&token=f03ee32c-74f8-450f-a39e-26f50b9ebfd7",
+        url: "https://firebasestorage.googleapis.com/v0/b/azuolynas-film-fest.firebasestorage.app/o/IMG_3459.jpeg?alt=media&token=dfdda212-9ea6-433f-af80-8c5b57f361",
         caption: "Tarptautinė žiuri ir renginio vedėjai scenoje",
         captionEn: "International jury and ceremony hosts on stage",
         album: "laureates"

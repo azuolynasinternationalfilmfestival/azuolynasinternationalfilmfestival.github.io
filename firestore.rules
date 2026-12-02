@@ -256,11 +256,10 @@ service cloud.firestore {
       );
     }
 
-    // 10. Judge Evaluations: Dedicated evaluation permissions for Judges & Super Admin
+    // 10. Judge Evaluations: Joint jury decisions entered by Super Admin, readable by Judges & Super Admin
     match /judge_evaluations/{evaluationId} {
       allow get, list: if isSuperAdmin() || isJudge();
-      allow create, update: if isJudge() || isSuperAdmin();
-      allow delete: if isSuperAdmin();
+      allow create, update, delete: if isSuperAdmin();
     }
 
     // 10b. Jury Members (Public showcase profiles) & Private Jury Metadata

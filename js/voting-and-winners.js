@@ -196,37 +196,37 @@
             </h3>
             <p class="winner-deliberation-text">
               ${isLt
-                ? "Tarptautinė vertinimo komisija vertina konkursinius darbus. Oficialūs festivalio nugalėtojai, Grand Prix laureatai ir nominacijų nugalėtojai bus paskelbti iškilmingos apdovanojimų ceremonijos metu Kauno tarptautinėje gimnazijoje 2027 m. balandžio 27 d."
-                : "The international festival jury evaluates all competing entries. Official festival laureates, the Grand Prix winner, and special jury mentions will be unveiled during the award gala at Kaunas International Gymnasium on April 27, 2027."}
+                ? "Tarptautinė vertinimo komisija kartu renka 1-osios, 2-osios ir 3-iosios vietų laureatus abiejose amžiaus grupėse. Oficialūs nugalėtojai bus paskelbti apdovanojimų ceremonijoje Kauno tarptautinėje gimnazijoje 2027 m. balandžio 27 d."
+                : "The international festival jury jointly selects 1st, 2nd, and 3rd place laureates in both age categories. Official winners will be unveiled during the award ceremony at Kaunas International Gymnasium on April 27, 2027."}
             </p>
             <div class="winner-deliberation-pills">
-              <span class="chip">Grand Prix</span>
-              <span class="chip">${isLt ? "I Kategorija (10–13)" : "Category I (10–13)"}</span>
-              <span class="chip">${isLt ? "II Kategorija (14–18)" : "Category II (14–18)"}</span>
+              <span class="chip">${isLt ? "I Kategorija (10–13): 1–3 vietos" : "Category I (10–13): 1st–3rd"}</span>
+              <span class="chip">${isLt ? "II Kategorija (14–18): 1–3 vietos" : "Category II (14–18): 1st–3rd"}</span>
               <span class="chip">${isLt ? "Žiūrovų Simpatijų Prizas" : "Audience Choice Award"}</span>
-              <span class="chip">${isLt ? "Už Vaizdo Meistriškumą" : "Best Cinematography"}</span>
             </div>
           </div>
         `;
         return;
       }
 
-      // Filter by category
+      // Filter by category (no special awards filter)
       let filtered = winners;
       if (this.currentCategory === "top") {
         filtered = winners.filter((w) => {
           const award = (w.awardTitle || "").toLowerCase();
-          return award.includes("grand") || award.includes("1-oji") || award.includes("1st") || award.includes("pirmoji") || award.includes("best film");
+          return (
+            Number(w.juryPlace) === 1 ||
+            award.includes("1-oji") ||
+            award.includes("1st") ||
+            award.includes("pirmoji") ||
+            award.includes("simpatij") ||
+            award.includes("audience")
+          );
         });
       } else if (this.currentCategory === "cat1") {
         filtered = winners.filter((w) => (w.category || "").includes("I") && !(w.category || "").includes("II"));
       } else if (this.currentCategory === "cat2") {
         filtered = winners.filter((w) => (w.category || "").includes("II"));
-      } else if (this.currentCategory === "special") {
-        filtered = winners.filter((w) => {
-          const award = (w.awardTitle || "").toLowerCase();
-          return award.includes("simpatij") || award.includes("audience") || award.includes("special") || award.includes("nominac");
-        });
       }
 
       if (filtered.length === 0) {
@@ -250,7 +250,6 @@
         const placeLabel = w.juryPlace ? `${w.juryPlace}${isLt ? " vieta" : (w.juryPlace === 1 ? "st" : w.juryPlace === 2 ? "nd" : "rd")} • ` : "";
         const isTop =
           Number(w.juryPlace) === 1 ||
-          award.toLowerCase().includes("grand") ||
           award.toLowerCase().includes("1-oji") ||
           award.toLowerCase().includes("1st") ||
           award.toLowerCase().includes("pirmoji");

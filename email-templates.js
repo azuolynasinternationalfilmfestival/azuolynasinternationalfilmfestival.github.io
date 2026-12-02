@@ -22,18 +22,22 @@ function escapeHtml(str) {
 
 // Visual theme palette
 const EMAIL_THEME = {
-  bgDark: "#09140E",
-  cardBg: "#102218",
-  boxBg: "#0D1B13",
-  accent: "#7FA67E",
+  outerBg: "#F4F1E6",
+  cardBg: "#FFFFFF",
+  boxBg: "#F7F5EE",
+  headerBg: "#09140E",
+  headerBorder: "#234632",
+  accent: "#234632",
+  accentSage: "#7FA67E",
   accentLight: "#AEBD9F",
   accentGold: "#C2AA7E",
-  textLight: "#DDE3D0",
-  textMuted: "#9FB09D",
+  textDark: "#1A261E",
+  textMuted: "#4A5D50",
+  textHeader: "#DDE3D0",
   textDim: "#8C6E49",
-  borderDark: "#234632",
-  borderAccent: "rgba(127, 166, 126, 0.28)",
-  logoUrl: "https://i.postimg.cc/hvpFrJvr/azuolynas-logo-tamsesnis-tamsiam-fonui.jpg",
+  borderLight: "#D6D1BC",
+  borderAccent: "#C2AA7E",
+  logoUrl: "https://www.azuolynasfilmfestival.lt/assets/azuolynas-logo-tamsiam-fonui.png",
   siteUrl: "https://www.azuolynasfilmfestival.lt/",
   adminUrl: "https://www.azuolynasfilmfestival.lt/admin.html",
   liveStreamUrl: "https://www.azuolynasfilmfestival.lt/live.html",
@@ -318,7 +322,7 @@ const emailTexts = {
       sub: "AISFF | You have reached the FINALS!",
       preheader: "Outstanding achievement! Your film has reached the finals and is in contention for awards.",
       heading: "Tremendous achievement, {{name}}!",
-      body: "Warmest congratulations! Your film has officially reached the FINALS of AISFF (theme “MY PURPOSE”) and is in direct contention for the Grand Prix, handmade oak statuettes, and the Audience Choice Award.",
+      body: "Warmest congratulations! Your film has officially reached the FINALS of AISFF (theme “MY PURPOSE”) and is in direct contention for handmade oak statuettes, 1st–3rd place awards, and the Audience Choice Award.",
       detailsTitle: "Finalist Dossier",
       note: "Award winners will be officially unveiled during the ceremony at Kaunas International Gymnasium and live stream on April 27th, 2027. Follow Instagram: @azuolynas.iff.",
       ctaText: "View Finalist Showcase"
@@ -525,7 +529,7 @@ function buildCrewRowsHtml(data, isLt, opts = {}) {
       : (isLt ? "Režisierius / Autorius" : "Director / Author");
     html += buildMetaRow(
       isLt ? "Autorius ir kūryba" : "Author & Credits",
-      `<strong style="color:#DDE3D0;">${escapeHtml(g.name)}</strong><br /><span style="font-size:12px; color:#AEBD9F;">${escapeHtml(roleSummary)}</span>`
+      `<strong style="color:#1A261E;">${escapeHtml(g.name)}</strong><br /><span style="font-size:12px; color:#4A5D50;">${escapeHtml(roleSummary)}</span>`
     );
     return html;
   }
@@ -535,7 +539,7 @@ function buildCrewRowsHtml(data, isLt, opts = {}) {
       ? (isLt ? "Dalyvis / Režisierius" : "Director / Author")
       : g.labels.join(" · ");
     const nameHtml = idx === 0
-      ? `<strong style="color:#DDE3D0;">${escapeHtml(g.name)}</strong>`
+      ? `<strong style="color:#1A261E;">${escapeHtml(g.name)}</strong>`
       : escapeHtml(g.name);
     html += buildMetaRow(label, nameHtml);
   });
@@ -544,15 +548,13 @@ function buildCrewRowsHtml(data, isLt, opts = {}) {
 
 /**
  * Builds the top-level HTML email wrapper with fluid responsive table architecture,
- * Outlook mso conditions, dark-theme styling, and zero-width preheader.
+ * Outlook mso conditions, light paper body, dark matte header, and zero-width preheader.
  */
 function buildEmailDocument({ lang, preheader, statusKey, statusKicker, isAdminMail, childrenHtml }) {
   const badge = STATUS_BADGES[statusKey] || STATUS_BADGES.submissionReceived;
   const isLt = lang === "lt";
   const kickerText = statusKicker || (isLt ? badge.labelLt : badge.labelEn);
-  const topBorderColor = statusKey === "remoteLivePass" || statusKey === "submissionReceived"
-    ? "#C2AA7E"
-    : (badge.color || "#C2AA7E");
+  const topBorderColor = "#C2AA7E";
   const homeUrl = isLt ? `${EMAIL_THEME.siteUrl}lt/` : `${EMAIL_THEME.siteUrl}en/`;
 
   return `<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
@@ -561,8 +563,8 @@ function buildEmailDocument({ lang, preheader, statusKey, statusKicker, isAdminM
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="format-detection" content="telephone=no, date=no, address=no, email=no" />
-  <meta name="color-scheme" content="dark light" />
-  <meta name="supported-color-schemes" content="dark light" />
+  <meta name="color-scheme" content="light" />
+  <meta name="supported-color-schemes" content="light" />
   <title>AISFF · Ąžuolynas Film Festival</title>
   <!--[if mso]>
   <noscript>
@@ -577,15 +579,16 @@ function buildEmailDocument({ lang, preheader, statusKey, statusKicker, isAdminM
     body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
     table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
     img { -ms-interpolation-mode: bicubic; border: 0; outline: none; text-decoration: none; }
-    body { margin: 0 !important; padding: 0 !important; width: 100% !important; min-width: 100% !important; background-color: #09140E; font-family: 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; color: #DDE3D0; }
-    a { color: #C2AA7E; text-decoration: none; }
+    body { margin: 0 !important; padding: 0 !important; width: 100% !important; min-width: 100% !important; background-color: #F4F1E6; font-family: Arial, Helvetica, sans-serif; color: #1A261E; }
+    a { color: #234632; text-decoration: none; }
     a:hover { text-decoration: underline !important; }
-    .btn-primary:hover { background-color: #8C6E49 !important; color: #09140E !important; }
+    .btn-primary:hover { background-color: #8C6E49 !important; color: #FFFFFF !important; }
     @media screen and (max-width: 600px) {
       .email-shell { width: 100% !important; max-width: 100% !important; }
-      .outer-pad { padding: 16px 10px 28px 10px !important; }
+      .outer-pad { padding: 14px 8px 28px 8px !important; }
+      .header-pad { padding: 20px 18px !important; }
       .card-pad { padding: 24px 18px !important; }
-      .section-pad { padding: 16px 16px !important; }
+      .section-pad { padding: 16px 14px !important; }
       .meta-grid-label, .meta-grid-value { display: block !important; width: 100% !important; text-align: left !important; }
       .meta-grid-label { padding: 10px 0 2px 0 !important; border-bottom: none !important; font-size: 11px !important; }
       .meta-grid-value { padding: 0 0 10px 0 !important; }
@@ -594,38 +597,38 @@ function buildEmailDocument({ lang, preheader, statusKey, statusKicker, isAdminM
     }
   </style>
 </head>
-<body style="margin: 0; padding: 0; background-color: #09140E; color: #DDE3D0;">
+<body style="margin: 0; padding: 0; background-color: #F4F1E6; color: #1A261E; font-family: Arial, Helvetica, sans-serif;">
 
   <!-- Preheader -->
-  <div style="display: none; font-size: 1px; color: #09140E; line-height: 1px; max-height: 0px; max-width: 0px; opacity: 0; overflow: hidden; mso-hide: all;">
+  <div style="display: none; font-size: 1px; color: #F4F1E6; line-height: 1px; max-height: 0px; max-width: 0px; opacity: 0; overflow: hidden; mso-hide: all;">
     ${escapeHtml(preheader || "Ąžuolynas International Students Film Festival")}
     &#847; &zwnj; &nbsp; &#8199; &#847; &zwnj; &nbsp; &#8199;
   </div>
 
-  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #09140E; table-layout: fixed;">
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #F4F1E6; table-layout: fixed;">
     <tr>
       <td align="center" class="outer-pad" style="padding: 28px 12px 40px 12px;">
         <!--[if (gte mso 9)|(IE)]>
         <table role="presentation" align="center" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td>
         <![endif]-->
 
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="email-shell" style="max-width: 600px; margin: 0 auto;">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="email-shell" style="max-width: 600px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #D6D1BC; border-radius: 6px; overflow: hidden;">
 
-          <!-- BRAND HEADER -->
+          <!-- DARK MATTE BRAND HEADER -->
           <tr>
-            <td style="padding: 0 4px 20px 4px;">
+            <td class="header-pad" style="background-color: #09140E; padding: 22px 28px; border-bottom: 3px solid ${topBorderColor};">
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
                 <tr>
-                  <td width="52" valign="middle" style="padding-right: 14px;">
+                  <td width="58" valign="middle" style="padding-right: 14px;">
                     <a href="${homeUrl}" target="_blank" style="text-decoration: none;">
-                      <img src="${EMAIL_THEME.logoUrl}" alt="AISFF" width="48" height="48" style="display: block; width: 48px; height: 48px; border-radius: 4px; background-color: #102218; border: 1px solid #234632;" />
+                      <img src="${EMAIL_THEME.logoUrl}" alt="AISFF" width="50" height="44" style="display: block; width: 50px; height: auto; border: 0;" />
                     </a>
                   </td>
                   <td valign="middle">
-                    <p style="margin: 0; font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif; font-size: 16px; font-weight: 700; color: #DDE3D0; letter-spacing: -0.01em; line-height: 1.25;">
+                    <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 17px; font-weight: 700; color: #DDE3D0; letter-spacing: 0.01em; line-height: 1.25;">
                       Ąžuolynas Film Festival
                     </p>
-                    <p style="margin: 3px 0 0 0; font-size: 12px; color: #AEBD9F; line-height: 1.3;">
+                    <p style="margin: 4px 0 0 0; font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #AEBD9F; line-height: 1.35;">
                       ${isAdminMail
                         ? (isLt ? "Organizatorių pranešimas &middot; " : "Organizers Notice &middot; ")
                         : "AISFF 2027 &middot; "}${isLt ? "Tema: " : "Theme: "}<strong style="color: #C2AA7E;">${isLt ? "„Mano pašaukimas“" : "“MY PURPOSE”"}</strong>
@@ -636,44 +639,38 @@ function buildEmailDocument({ lang, preheader, statusKey, statusKicker, isAdminM
             </td>
           </tr>
 
-          <!-- MAIN CARD -->
+          <!-- MAIN LIGHT CARD BODY -->
           <tr>
-            <td style="background-color: #102218; border: 1px solid #234632; border-top: 3px solid ${topBorderColor}; border-radius: 6px;">
-              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-                <tr>
-                  <td class="card-pad" style="padding: 30px 28px;">
+            <td class="card-pad" style="padding: 30px 28px; background-color: #FFFFFF; font-family: Arial, Helvetica, sans-serif; color: #1A261E;">
 
-                    <!-- Unboxed Status Kicker -->
-                    <p style="margin: 0 0 10px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: ${topBorderColor};">
-                      ${escapeHtml(kickerText)}
-                    </p>
+              <!-- Unboxed Status Kicker -->
+              <p style="margin: 0 0 10px 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #234632;">
+                ${escapeHtml(kickerText)}
+              </p>
 
-                    ${childrenHtml}
+              ${childrenHtml}
 
-                  </td>
-                </tr>
-              </table>
             </td>
           </tr>
 
           <!-- FOOTER -->
           <tr>
-            <td style="padding: 20px 8px 0 8px; text-align: center;">
-              <p style="margin: 0 0 6px 0; font-size: 12px; font-weight: 600; color: #9FB09D;">
+            <td style="padding: 20px 24px 24px 24px; background-color: #F7F5EE; border-top: 1px solid #D6D1BC; text-align: center; font-family: Arial, Helvetica, sans-serif;">
+              <p style="margin: 0 0 6px 0; font-size: 12px; font-weight: 700; color: #1A261E;">
                 ${isLt
                   ? "AISFF &middot; Kauno tarptautinė gimnazija &middot; Vytauto pr. 50, Kaunas"
                   : "AISFF &middot; Kaunas International Gymnasium &middot; Vytauto pr. 50, Kaunas"}
               </p>
-              <p style="margin: 0 0 10px 0; font-size: 12px; line-height: 1.6; color: #9FB09D;">
-                <a href="${homeUrl}" target="_blank" style="color: #AEBD9F;">${isLt ? "Svetainė" : "Website"}</a>
+              <p style="margin: 0 0 8px 0; font-size: 12px; line-height: 1.6; color: #4A5D50;">
+                <a href="${homeUrl}" target="_blank" style="color: #234632; font-weight: 700;">${isLt ? "Svetainė" : "Website"}</a>
                 &nbsp;&middot;&nbsp;
-                <a href="${EMAIL_THEME.liveStreamUrl}" target="_blank" style="color: #C2AA7E;">${isLt ? "Transliacija" : "Live Stream"}</a>
+                <a href="${EMAIL_THEME.liveStreamUrl}" target="_blank" style="color: #8C6E49; font-weight: 700;">${isLt ? "Transliacija" : "Live Stream"}</a>
                 &nbsp;&middot;&nbsp;
-                <a href="${EMAIL_THEME.instagramUrl}" target="_blank" style="color: #AEBD9F;">${EMAIL_THEME.instagramHandle}</a>
+                <a href="${EMAIL_THEME.instagramUrl}" target="_blank" style="color: #234632;">${EMAIL_THEME.instagramHandle}</a>
                 &nbsp;&middot;&nbsp;
-                <a href="mailto:${EMAIL_THEME.contactEmail}" style="color: #AEBD9F;">${EMAIL_THEME.contactEmail}</a>
+                <a href="mailto:${EMAIL_THEME.contactEmail}" style="color: #234632;">${EMAIL_THEME.contactEmail}</a>
               </p>
-              <p style="margin: 0; font-size: 11px; color: #7FA67E;">
+              <p style="margin: 0; font-size: 11px; color: #4A5D50;">
                 ${isLt
                   ? "2027 m. balandžio 27 d. &middot; Šis pranešimas išsiųstas remiantis jūsų dalyvavimu festivalyje. BDAR / GDPR atitiktis užtikrinama."
                   : "April 27, 2027 &middot; Sent regarding your festival participation or submission. GDPR compliant."}
@@ -698,14 +695,14 @@ function buildEmailDocument({ lang, preheader, statusKey, statusKicker, isAdminM
  * Builds a styled metadata row for tables inside the unified dossier surface.
  */
 function buildMetaRow(label, valueHtml, isLast) {
-  const borderStyle = isLast ? "" : " border-bottom: 1px solid #234632;";
+  const borderStyle = isLast ? "" : " border-bottom: 1px solid #DED9C5;";
   const padBottom = isLast ? "0" : "9px";
   return `
     <tr>
-      <td valign="top" class="meta-grid-label" style="padding: 9px 12px ${padBottom} 0; color: #9FB09D; font-size: 12px; width: 38%;${borderStyle}">
+      <td valign="top" class="meta-grid-label" style="padding: 9px 12px ${padBottom} 0; color: #4A5D50; font-family: Arial, Helvetica, sans-serif; font-size: 12px; font-weight: 700; width: 38%;${borderStyle}">
         ${escapeHtml(label)}
       </td>
-      <td valign="top" class="meta-grid-value" style="padding: 9px 0 ${padBottom} 0; color: #DDE3D0; font-size: 13px; font-weight: 500;${borderStyle}">
+      <td valign="top" class="meta-grid-value" style="padding: 9px 0 ${padBottom} 0; color: #1A261E; font-family: Arial, Helvetica, sans-serif; font-size: 13px; font-weight: 500;${borderStyle}">
         ${valueHtml}
       </td>
     </tr>
@@ -740,19 +737,19 @@ function generateEmailHtml(p1, p2, p3) {
     : "";
 
   let metaRows = "";
-  metaRows += buildMetaRow(isLt ? "Filmo pavadinimas" : "Film Title", `<span style="color:#C2AA7E; font-weight:700;">„${escapeHtml(filmTitle)}“</span>`);
+  metaRows += buildMetaRow(isLt ? "Filmo pavadinimas" : "Film Title", `<span style="color:#234632; font-weight:700;">„${escapeHtml(filmTitle)}“</span>`);
   metaRows += buildCrewRowsHtml({ ...data, directorName: applicantName }, isLt);
 
   if (data.awardTitle) {
     metaRows += buildMetaRow(
       isLt ? "Apdovanojimas" : "Award",
-      `<strong style="color:#C2AA7E; font-weight:700;">${escapeHtml(data.awardTitle)}</strong>`
+      `<strong style="color:#8C6E49; font-weight:700;">${escapeHtml(data.awardTitle)}</strong>`
     );
   }
   if (juryPlaceLabel) {
     metaRows += buildMetaRow(
       isLt ? "Komisijos įvertinimas" : "Jury Ranking",
-      `<strong style="color:#DDE3D0;">${escapeHtml(juryPlaceLabel)}</strong>`
+      `<strong style="color:#1A261E;">${escapeHtml(juryPlaceLabel)}</strong>`
     );
   }
   if (data.email) {
@@ -783,41 +780,41 @@ function generateEmailHtml(p1, p2, p3) {
     metaRows += buildMetaRow(isLt ? "Vaizdo failas" : "Video File", `${escapeHtml(data.videoFileName)}${escapeHtml(sizeText)}`);
   }
   if (data.videoUrl) {
-    metaRows += buildMetaRow(isLt ? "Vaizdo nuoroda" : "Video Link", `<a href="${escapeHtml(data.videoUrl)}" style="color:#C2AA7E;word-break:break-all;" target="_blank">${escapeHtml(data.videoUrl)}</a>`);
+    metaRows += buildMetaRow(isLt ? "Vaizdo nuoroda" : "Video Link", `<a href="${escapeHtml(data.videoUrl)}" style="color:#234632; font-weight:600; word-break:break-all;" target="_blank">${escapeHtml(data.videoUrl)}</a>`);
   }
   if (data.submittedAt) {
     metaRows += buildMetaRow(isLt ? "Pateikimo laikas" : "Submitted At", escapeHtml(new Date(data.submittedAt).toLocaleString(isLt ? "lt-LT" : "en-US")));
   }
   if (templateKey === "submissionReceived" || templateKey === "remoteLivePass") {
-    metaRows += buildMetaRow(isLt ? "Atsakymo terminas" : "Response Window", `<strong style="color:#AEBD9F;">${escapeHtml(responseTimeDisplay)}</strong>`);
+    metaRows += buildMetaRow(isLt ? "Atsakymo terminas" : "Response Window", `<strong style="color:#234632;">${escapeHtml(responseTimeDisplay)}</strong>`);
   }
   if (data.attendanceType) {
     const isRemote = data.attendanceType === "remote";
     const rsvpLabel = isRemote
       ? (isLt ? "Nuotolinis stebėtojas (su balsavimo žetonu)" : "Remote participant (live stream & vote)")
       : (isLt ? "Dalyvausiu gyvai Kaune (Vytauto pr. 50)" : "Attending in person (Vytauto pr. 50, Kaunas)");
-    metaRows += buildMetaRow(isLt ? "Dalyvavimas (RSVP)" : "Attendance (RSVP)", `<strong style="color:${isRemote ? "#C2AA7E" : "#DDE3D0"};">${rsvpLabel}</strong>`);
+    metaRows += buildMetaRow(isLt ? "Dalyvavimas (RSVP)" : "Attendance (RSVP)", `<strong style="color:${isRemote ? "#8C6E49" : "#1A261E"};">${rsvpLabel}</strong>`);
   } else if (templateKey === "remoteLivePass" || templateKey === "winner" || templateKey === "finalist") {
     metaRows += buildMetaRow(isLt ? "Ceremonijos vieta" : "Ceremony Venue", isLt ? EMAIL_THEME.venueLt : EMAIL_THEME.venueEn);
   }
   if (data.synopsis) {
-    metaRows += buildMetaRow(isLt ? "Sinopsis" : "Synopsis", `<span style="color:#9FB09D; line-height:1.55;">„${escapeHtml(data.synopsis)}“</span>`, true);
+    metaRows += buildMetaRow(isLt ? "Sinopsis" : "Synopsis", `<span style="color:#4A5D50; line-height:1.55;">„${escapeHtml(data.synopsis)}“</span>`, true);
   }
 
   let tokenSpotlightHtml = "";
   if (data.liveToken) {
     const streamUrl = data.liveStreamUrl || `${EMAIL_THEME.liveStreamUrl}?t=${encodeURIComponent(data.liveToken)}`;
     tokenSpotlightHtml = `
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #0D1B13; border: 1px solid #8C6E49; border-radius: 6px; margin-bottom: 20px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #09140E; border: 1px solid #C2AA7E; border-radius: 6px; margin-bottom: 20px;">
         <tr>
           <td style="padding: 20px; text-align: center;">
-            <p style="margin: 0 0 6px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #AEBD9F;">
+            <p style="margin: 0 0 6px 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #AEBD9F;">
               ${isLt ? "Jūsų transliacijos žetonas" : "Your Live Stream Pass Token"}
             </p>
-            <p style="margin: 0 0 8px 0; font-family: 'Schibsted Grotesk', Arial, sans-serif; font-variant-numeric: tabular-nums; font-size: 24px; font-weight: 700; letter-spacing: 2px; color: #C2AA7E;">
+            <p style="margin: 0 0 8px 0; font-family: Arial, Helvetica, sans-serif; font-variant-numeric: tabular-nums; font-size: 24px; font-weight: 700; letter-spacing: 2px; color: #C2AA7E;">
               ${escapeHtml(data.liveToken)}
             </p>
-            <p style="margin: 0; font-size: 12px; color: #9FB09D;">
+            <p style="margin: 0; font-size: 12px; color: #DDE3D0;">
               <a href="${escapeHtml(streamUrl)}" target="_blank" style="color: #AEBD9F; text-decoration: underline;">${escapeHtml(streamUrl)}</a>
             </p>
           </td>
@@ -830,16 +827,16 @@ function generateEmailHtml(p1, p2, p3) {
   if (templateKey === "winner" || data.awardTitle) {
     const awardHeadline = data.awardTitle || (isLt ? "Oficialus Festivalio Laureatas" : "Official Festival Laureate");
     awardHighlightBlock = `
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #0D1B13; border: 1px solid #8C6E49; border-radius: 6px; margin: 0 0 20px 0;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #09140E; border: 1px solid #C2AA7E; border-radius: 6px; margin: 0 0 20px 0;">
         <tr>
           <td style="padding: 18px 20px; text-align: center;">
-            <p style="margin: 0 0 4px 0; font-size: 11px; color: #C2AA7E; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;">
+            <p style="margin: 0 0 4px 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #C2AA7E; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;">
               ${isLt ? "APDOVANOJIMAS / NOMINACIJA" : "OFFICIAL AWARD / NOMINATION"}
             </p>
-            <p style="margin: 0 0 4px 0; font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif; font-size: 18px; font-weight: 700; color: #DDE3D0;">
+            <p style="margin: 0 0 4px 0; font-family: Arial, Helvetica, sans-serif; font-size: 18px; font-weight: 700; color: #DDE3D0;">
               ${escapeHtml(awardHeadline)}${juryPlaceLabel ? ` &middot; ${escapeHtml(juryPlaceLabel)}` : ""}
             </p>
-            <p style="margin: 0; font-size: 13px; color: #9FB09D;">
+            <p style="margin: 0; font-size: 13px; color: #AEBD9F;">
               „${escapeHtml(filmTitle)}“ &mdash; ${escapeHtml(applicantName)}
             </p>
           </td>
@@ -851,13 +848,13 @@ function generateEmailHtml(p1, p2, p3) {
   let customMessageBlock = "";
   if (data.customMessage) {
     customMessageBlock = `
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #0D1B13; border: 1px solid #234632; border-radius: 6px; margin: 0 0 20px 0;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #F7F5EE; border: 1px solid #D6D1BC; border-left: 3px solid #234632; border-radius: 6px; margin: 0 0 20px 0;">
         <tr>
           <td style="padding: 16px 20px;">
-            <p style="margin: 0 0 6px 0; font-size: 11px; font-weight: 700; color: #AEBD9F; text-transform: uppercase; letter-spacing: 0.08em;">
+            <p style="margin: 0 0 6px 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; color: #234632; text-transform: uppercase; letter-spacing: 0.08em;">
               ${isLt ? "Komisijos pastaba" : "Note from the Committee"}
             </p>
-            <p style="margin: 0; font-size: 13px; color: #DDE3D0; line-height: 1.6;">
+            <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 13px; color: #1A261E; line-height: 1.6;">
               ${escapeHtml(data.customMessage)}
             </p>
           </td>
@@ -871,8 +868,8 @@ function generateEmailHtml(p1, p2, p3) {
   const ctaButtonHtml = `
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" class="cta-table" style="margin: 4px auto 18px auto;">
       <tr>
-        <td align="center" style="border-radius: 4px; background-color: #C2AA7E; border: 1px solid #C2AA7E;">
-          <a href="${escapeHtml(ctaUrl)}" target="_blank" class="btn-primary" style="display: inline-block; padding: 13px 28px; font-size: 14px; font-weight: 700; color: #09140E; text-decoration: none; border-radius: 4px;">
+        <td align="center" style="border-radius: 4px; background-color: #C2AA7E; border: 1px solid #8C6E49;">
+          <a href="${escapeHtml(ctaUrl)}" target="_blank" class="btn-primary" style="display: inline-block; padding: 13px 28px; font-family: Arial, Helvetica, sans-serif; font-size: 14px; font-weight: 700; color: #09140E; text-decoration: none; border-radius: 4px;">
             ${escapeHtml(t.ctaText)} &rarr;
           </a>
         </td>
@@ -881,20 +878,20 @@ function generateEmailHtml(p1, p2, p3) {
   `;
 
   const childrenHtml = `
-    <h1 style="margin: 0 0 12px 0; font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif; font-size: 24px; font-weight: 700; color: #DDE3D0; line-height: 1.25; letter-spacing: -0.02em;">
+    <h1 style="margin: 0 0 12px 0; font-family: Arial, Helvetica, sans-serif; font-size: 24px; font-weight: 700; color: #1A261E; line-height: 1.25;">
       ${headingText}
     </h1>
-    <p style="margin: 0 0 22px 0; font-size: 15px; color: #9FB09D; line-height: 1.65;">
+    <p style="margin: 0 0 22px 0; font-family: Arial, Helvetica, sans-serif; font-size: 15px; color: #4A5D50; line-height: 1.65;">
       ${bodyText}
     </p>
 
     ${awardHighlightBlock}
     ${tokenSpotlightHtml}
 
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #0D1B13; border: 1px solid #234632; border-radius: 6px; margin-bottom: 24px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #F7F5EE; border: 1px solid #D6D1BC; border-radius: 6px; margin-bottom: 24px;">
       <tr>
         <td class="section-pad" style="padding: 18px 20px;">
-          <p style="margin: 0 0 8px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #AEBD9F;">
+          <p style="margin: 0 0 8px 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #234632;">
             ${escapeHtml(t.detailsTitle)}
           </p>
           <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
@@ -908,7 +905,7 @@ function generateEmailHtml(p1, p2, p3) {
 
     ${ctaButtonHtml}
 
-    <p style="margin: 0; font-size: 12px; color: #9FB09D; line-height: 1.6; text-align: center;">
+    <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #4A5D50; line-height: 1.6; text-align: center;">
       ${escapeHtml(t.note || "")}
     </p>
   `;
@@ -940,7 +937,7 @@ function generateAdminNotificationHtml(p1, p2, p3) {
   const duration = data.videoDurationSeconds ? `${data.videoDurationSeconds} s` : "-";
 
   let teamRows = buildCrewRowsHtml({ ...data, directorName: authorName }, isLt);
-  teamRows += buildMetaRow(isLt ? "El. paštas" : "Email", `<a href="mailto:${escapeHtml(applicantEmail)}" style="color:#C2AA7E;">${escapeHtml(applicantEmail)}</a>`);
+  teamRows += buildMetaRow(isLt ? "El. paštas" : "Email", `<a href="mailto:${escapeHtml(applicantEmail)}" style="color:#234632; font-weight:600;">${escapeHtml(applicantEmail)}</a>`);
   teamRows += buildMetaRow(
     isLt ? "Kategorija ir įstaiga" : "Category & School",
     `${escapeHtml(data.category || "-")} (${escapeHtml(data.age || "-")} ${isLt ? "m." : "yrs"}) · ${escapeHtml(data.institution || "-")} · ${escapeHtml(data.location || data.countryCity || "-")}`,
@@ -962,37 +959,37 @@ function generateAdminNotificationHtml(p1, p2, p3) {
     const rsvpText = isRemote
       ? (isLt ? `Nuotolinis stebėtojas${data.liveToken ? ` · ${data.liveToken}` : ""}` : `Remote participant${data.liveToken ? ` · ${data.liveToken}` : ""}`)
       : (isLt ? "Dalyvaus gyvai Kaune" : "Attending in person (Kaunas)");
-    videoRows += buildMetaRow(isLt ? "RSVP ir žetonas" : "RSVP & Token", `<strong style="color:${isRemote ? "#C2AA7E" : "#DDE3D0"};">${escapeHtml(rsvpText)}</strong>`);
+    videoRows += buildMetaRow(isLt ? "RSVP ir žetonas" : "RSVP & Token", `<strong style="color:${isRemote ? "#8C6E49" : "#1A261E"};">${escapeHtml(rsvpText)}</strong>`);
   }
   if (data.storagePath) {
-    videoRows += buildMetaRow(isLt ? "Saugyklos kelias" : "Storage Path", `<code style="font-size:11px; color:#9FB09D;">${escapeHtml(data.storagePath)}</code>`);
+    videoRows += buildMetaRow(isLt ? "Saugyklos kelias" : "Storage Path", `<code style="font-size:11px; color:#4A5D50;">${escapeHtml(data.storagePath)}</code>`);
   }
   if (data.videoUrl) {
-    videoRows += buildMetaRow(isLt ? "Vaizdo nuoroda" : "Video URL", `<a href="${escapeHtml(data.videoUrl)}" target="_blank" style="color:#C2AA7E; word-break:break-all;">${escapeHtml(data.videoUrl)}</a>`, !data.synopsis);
+    videoRows += buildMetaRow(isLt ? "Vaizdo nuoroda" : "Video URL", `<a href="${escapeHtml(data.videoUrl)}" target="_blank" style="color:#234632; font-weight:600; word-break:break-all;">${escapeHtml(data.videoUrl)}</a>`, !data.synopsis);
   }
   if (data.synopsis) {
-    videoRows += buildMetaRow(isLt ? "Sinopsis" : "Synopsis", `<span style="color:#9FB09D; line-height:1.55;">${escapeHtml(data.synopsis)}</span>`, true);
+    videoRows += buildMetaRow(isLt ? "Sinopsis" : "Synopsis", `<span style="color:#4A5D50; line-height:1.55;">${escapeHtml(data.synopsis)}</span>`, true);
   }
 
   const childrenHtml = `
-    <h1 style="margin: 0 0 10px 0; font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif; font-size: 23px; font-weight: 700; color: #DDE3D0; line-height: 1.25;">
+    <h1 style="margin: 0 0 10px 0; font-family: Arial, Helvetica, sans-serif; font-size: 23px; font-weight: 700; color: #1A261E; line-height: 1.25;">
       „${escapeHtml(filmTitle)}“
     </h1>
-    <p style="margin: 0 0 22px 0; font-size: 14px; color: #9FB09D; line-height: 1.65;">
+    <p style="margin: 0 0 22px 0; font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #4A5D50; line-height: 1.65;">
       ${escapeHtml(t.body)}
     </p>
 
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #0D1B13; border: 1px solid #234632; border-radius: 6px; margin-bottom: 22px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #F7F5EE; border: 1px solid #D6D1BC; border-radius: 6px; margin-bottom: 22px;">
       <tr>
         <td class="section-pad" style="padding: 18px 20px;">
-          <p style="margin: 0 0 8px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #AEBD9F;">
+          <p style="margin: 0 0 8px 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #234632;">
             ${isLt ? "Kūrybinė komanda ir kontaktai" : "Creative Team & Contacts"}
           </p>
           <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-bottom: 18px;">
             ${teamRows}
           </table>
 
-          <p style="margin: 0 0 8px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #AEBD9F;">
+          <p style="margin: 0 0 8px 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #234632;">
             ${isLt ? "Vaizdo įrašas ir dalyvavimas" : "Video & Attendance"}
           </p>
           <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
@@ -1004,8 +1001,8 @@ function generateAdminNotificationHtml(p1, p2, p3) {
 
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" class="cta-table" style="margin: 4px auto 8px auto;">
       <tr>
-        <td align="center" style="border-radius: 4px; background-color: #C2AA7E; border: 1px solid #C2AA7E;">
-          <a href="${adminUrl}" target="_blank" class="btn-primary" style="display: inline-block; padding: 13px 28px; font-size: 14px; font-weight: 700; color: #09140E; text-decoration: none; border-radius: 4px;">
+        <td align="center" style="border-radius: 4px; background-color: #C2AA7E; border: 1px solid #8C6E49;">
+          <a href="${adminUrl}" target="_blank" class="btn-primary" style="display: inline-block; padding: 13px 28px; font-family: Arial, Helvetica, sans-serif; font-size: 14px; font-weight: 700; color: #09140E; text-decoration: none; border-radius: 4px;">
             ${escapeHtml(t.ctaText)} &rarr;
           </a>
         </td>
@@ -1051,41 +1048,41 @@ function generateInviteEmailHtml(p1, p2, p3) {
   const roleDisplay = roleLabels[role] || role;
 
   let metaRows = "";
-  metaRows += buildMetaRow(isLt ? "Gavėjas" : "Invitee", `<strong>${escapeHtml(inviteeName)}</strong> (<a href="mailto:${escapeHtml(email)}" style="color:#C2AA7E;">${escapeHtml(email)}</a>)`);
-  metaRows += buildMetaRow(isLt ? "Priskirta rolė" : "Assigned Role", `<strong style="color:#C2AA7E;">${escapeHtml(roleDisplay)}</strong>`);
+  metaRows += buildMetaRow(isLt ? "Gavėjas" : "Invitee", `<strong>${escapeHtml(inviteeName)}</strong> (<a href="mailto:${escapeHtml(email)}" style="color:#234632;">${escapeHtml(email)}</a>)`);
+  metaRows += buildMetaRow(isLt ? "Priskirta rolė" : "Assigned Role", `<strong style="color:#234632;">${escapeHtml(roleDisplay)}</strong>`);
   if (data.invitedBy) {
     metaRows += buildMetaRow(isLt ? "Pakvietė" : "Invited By", escapeHtml(data.invitedBy));
   }
   metaRows += buildMetaRow(isLt ? "Galiojimas" : "Valid For", isLt ? "7 dienas nuo išsiuntimo" : "7 days from dispatch", true);
 
   const childrenHtml = `
-    <h1 style="margin: 0 0 12px 0; font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif; font-size: 24px; font-weight: 700; color: #DDE3D0; line-height: 1.25;">
+    <h1 style="margin: 0 0 12px 0; font-family: Arial, Helvetica, sans-serif; font-size: 24px; font-weight: 700; color: #1A261E; line-height: 1.25;">
       ${t.heading.replace("{{name}}", escapeHtml(inviteeName))}
     </h1>
-    <p style="margin: 0 0 20px 0; font-size: 15px; color: #9FB09D; line-height: 1.65;">
+    <p style="margin: 0 0 20px 0; font-family: Arial, Helvetica, sans-serif; font-size: 15px; color: #4A5D50; line-height: 1.65;">
       ${escapeHtml(t.body)}
     </p>
 
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #0D1B13; border: 1px solid #8C6E49; border-radius: 6px; margin-bottom: 20px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #09140E; border: 1px solid #C2AA7E; border-radius: 6px; margin-bottom: 20px;">
       <tr>
         <td style="padding: 20px; text-align: center;">
-          <p style="margin: 0 0 6px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #AEBD9F;">
+          <p style="margin: 0 0 6px 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #AEBD9F;">
             ${isLt ? "Patvirtinimo kodas" : "Verification Code"}
           </p>
-          <p style="margin: 0 0 8px 0; font-family: 'Schibsted Grotesk', Arial, sans-serif; font-variant-numeric: tabular-nums; font-size: 26px; font-weight: 700; letter-spacing: 6px; color: #C2AA7E;">
+          <p style="margin: 0 0 8px 0; font-family: Arial, Helvetica, sans-serif; font-variant-numeric: tabular-nums; font-size: 26px; font-weight: 700; letter-spacing: 6px; color: #C2AA7E;">
             ${escapeHtml(code)}
           </p>
-          <p style="margin: 0; font-size: 12px; color: #9FB09D;">
+          <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #DDE3D0;">
             ${isLt ? "Įveskite šį kodą arba spauskite aktyvavimo mygtuką žemiau" : "Enter this code or click the activation button below"}
           </p>
         </td>
       </tr>
     </table>
 
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #0D1B13; border: 1px solid #234632; border-radius: 6px; margin-bottom: 24px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #F7F5EE; border: 1px solid #D6D1BC; border-radius: 6px; margin-bottom: 24px;">
       <tr>
         <td class="section-pad" style="padding: 18px 20px;">
-          <p style="margin: 0 0 8px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #AEBD9F;">
+          <p style="margin: 0 0 8px 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #234632;">
             ${escapeHtml(t.detailsTitle)}
           </p>
           <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
@@ -1097,15 +1094,15 @@ function generateInviteEmailHtml(p1, p2, p3) {
 
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" class="cta-table" style="margin: 4px auto 18px auto;">
       <tr>
-        <td align="center" style="border-radius: 4px; background-color: #C2AA7E; border: 1px solid #C2AA7E;">
-          <a href="${escapeHtml(inviteUrl)}" target="_blank" class="btn-primary" style="display: inline-block; padding: 13px 28px; font-size: 14px; font-weight: 700; color: #09140E; text-decoration: none; border-radius: 4px;">
+        <td align="center" style="border-radius: 4px; background-color: #C2AA7E; border: 1px solid #8C6E49;">
+          <a href="${escapeHtml(inviteUrl)}" target="_blank" class="btn-primary" style="display: inline-block; padding: 13px 28px; font-family: Arial, Helvetica, sans-serif; font-size: 14px; font-weight: 700; color: #09140E; text-decoration: none; border-radius: 4px;">
             ${escapeHtml(t.ctaText)} &rarr;
           </a>
         </td>
       </tr>
     </table>
 
-    <p style="margin: 0; font-size: 12px; color: #9FB09D; line-height: 1.6; text-align: center;">
+    <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #4A5D50; line-height: 1.6; text-align: center;">
       ${escapeHtml(t.note)}
     </p>
   `;
@@ -1138,22 +1135,22 @@ function generateAccessRequestEmailHtml(p1, p2, p3) {
 
   let metaRows = "";
   metaRows += buildMetaRow(isLt ? "Pareiškėjas" : "Applicant", `<strong>${escapeHtml(applicantName)}</strong>`);
-  metaRows += buildMetaRow(isLt ? "El. paštas" : "Email", `<a href="mailto:${escapeHtml(email)}" style="color:#C2AA7E;">${escapeHtml(email)}</a>`);
+  metaRows += buildMetaRow(isLt ? "El. paštas" : "Email", `<a href="mailto:${escapeHtml(email)}" style="color:#234632;">${escapeHtml(email)}</a>`);
   metaRows += buildMetaRow(isLt ? "Pateikimo laikas" : "Submitted At", escapeHtml(submittedAt));
-  metaRows += buildMetaRow(isLt ? "Nurodyta priežastis" : "Stated Reason", `<span style="color:#DDE3D0;">${escapeHtml(reason)}</span>`, true);
+  metaRows += buildMetaRow(isLt ? "Nurodyta priežastis" : "Stated Reason", `<span style="color:#1A261E;">${escapeHtml(reason)}</span>`, true);
 
   const childrenHtml = `
-    <h1 style="margin: 0 0 12px 0; font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif; font-size: 24px; font-weight: 700; color: #DDE3D0; line-height: 1.25;">
+    <h1 style="margin: 0 0 12px 0; font-family: Arial, Helvetica, sans-serif; font-size: 24px; font-weight: 700; color: #1A261E; line-height: 1.25;">
       ${escapeHtml(t.heading)}
     </h1>
-    <p style="margin: 0 0 22px 0; font-size: 15px; color: #9FB09D; line-height: 1.65;">
+    <p style="margin: 0 0 22px 0; font-family: Arial, Helvetica, sans-serif; font-size: 15px; color: #4A5D50; line-height: 1.65;">
       ${escapeHtml(t.body)}
     </p>
 
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #0D1B13; border: 1px solid #234632; border-radius: 6px; margin-bottom: 24px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #F7F5EE; border: 1px solid #D6D1BC; border-radius: 6px; margin-bottom: 24px;">
       <tr>
         <td class="section-pad" style="padding: 18px 20px;">
-          <p style="margin: 0 0 8px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #AEBD9F;">
+          <p style="margin: 0 0 8px 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #234632;">
             ${escapeHtml(t.detailsTitle)}
           </p>
           <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
@@ -1165,15 +1162,15 @@ function generateAccessRequestEmailHtml(p1, p2, p3) {
 
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" class="cta-table" style="margin: 4px auto 18px auto;">
       <tr>
-        <td align="center" style="border-radius: 4px; background-color: #C2AA7E; border: 1px solid #C2AA7E;">
-          <a href="${escapeHtml(adminUrl)}" target="_blank" class="btn-primary" style="display: inline-block; padding: 13px 28px; font-size: 14px; font-weight: 700; color: #09140E; text-decoration: none; border-radius: 4px;">
+        <td align="center" style="border-radius: 4px; background-color: #C2AA7E; border: 1px solid #8C6E49;">
+          <a href="${escapeHtml(adminUrl)}" target="_blank" class="btn-primary" style="display: inline-block; padding: 13px 28px; font-family: Arial, Helvetica, sans-serif; font-size: 14px; font-weight: 700; color: #09140E; text-decoration: none; border-radius: 4px;">
             ${escapeHtml(t.ctaText)} &rarr;
           </a>
         </td>
       </tr>
     </table>
 
-    <p style="margin: 0; font-size: 12px; color: #9FB09D; line-height: 1.6; text-align: center;">
+    <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #4A5D50; line-height: 1.6; text-align: center;">
       ${escapeHtml(t.note)}
     </p>
   `;
@@ -1206,22 +1203,22 @@ function generateAccessGrantedEmailHtml(p1, p2, p3) {
 
   let metaRows = "";
   metaRows += buildMetaRow(isLt ? "Vartotojas" : "User", `<strong>${escapeHtml(userName)}</strong>`);
-  metaRows += buildMetaRow(isLt ? "Paskyros el. paštas" : "Account Email", `<a href="mailto:${escapeHtml(email)}" style="color:#C2AA7E;">${escapeHtml(email)}</a>`);
-  metaRows += buildMetaRow(isLt ? "Suteikta rolė" : "Assigned Role", `<strong style="color:#C2AA7E;">${escapeHtml(role)}</strong>`);
+  metaRows += buildMetaRow(isLt ? "Paskyros el. paštas" : "Account Email", `<a href="mailto:${escapeHtml(email)}" style="color:#234632;">${escapeHtml(email)}</a>`);
+  metaRows += buildMetaRow(isLt ? "Suteikta rolė" : "Assigned Role", `<strong style="color:#234632;">${escapeHtml(role)}</strong>`);
   metaRows += buildMetaRow(isLt ? "Patvirtino" : "Approved By", escapeHtml(grantedBy), true);
 
   const childrenHtml = `
-    <h1 style="margin: 0 0 12px 0; font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif; font-size: 24px; font-weight: 700; color: #DDE3D0; line-height: 1.25;">
+    <h1 style="margin: 0 0 12px 0; font-family: Arial, Helvetica, sans-serif; font-size: 24px; font-weight: 700; color: #1A261E; line-height: 1.25;">
       ${t.heading.replace("{{name}}", escapeHtml(userName))}
     </h1>
-    <p style="margin: 0 0 22px 0; font-size: 15px; color: #9FB09D; line-height: 1.65;">
+    <p style="margin: 0 0 22px 0; font-family: Arial, Helvetica, sans-serif; font-size: 15px; color: #4A5D50; line-height: 1.65;">
       ${escapeHtml(t.body)}
     </p>
 
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #0D1B13; border: 1px solid #234632; border-radius: 6px; margin-bottom: 24px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #F7F5EE; border: 1px solid #D6D1BC; border-radius: 6px; margin-bottom: 24px;">
       <tr>
         <td class="section-pad" style="padding: 18px 20px;">
-          <p style="margin: 0 0 8px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #AEBD9F;">
+          <p style="margin: 0 0 8px 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #234632;">
             ${escapeHtml(t.detailsTitle)}
           </p>
           <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
@@ -1233,15 +1230,15 @@ function generateAccessGrantedEmailHtml(p1, p2, p3) {
 
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" class="cta-table" style="margin: 4px auto 18px auto;">
       <tr>
-        <td align="center" style="border-radius: 4px; background-color: #C2AA7E; border: 1px solid #C2AA7E;">
-          <a href="${escapeHtml(adminUrl)}" target="_blank" class="btn-primary" style="display: inline-block; padding: 13px 28px; font-size: 14px; font-weight: 700; color: #09140E; text-decoration: none; border-radius: 4px;">
+        <td align="center" style="border-radius: 4px; background-color: #C2AA7E; border: 1px solid #8C6E49;">
+          <a href="${escapeHtml(adminUrl)}" target="_blank" class="btn-primary" style="display: inline-block; padding: 13px 28px; font-family: Arial, Helvetica, sans-serif; font-size: 14px; font-weight: 700; color: #09140E; text-decoration: none; border-radius: 4px;">
             ${escapeHtml(t.ctaText)} &rarr;
           </a>
         </td>
       </tr>
     </table>
 
-    <p style="margin: 0; font-size: 12px; color: #9FB09D; line-height: 1.6; text-align: center;">
+    <p style="margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #4A5D50; line-height: 1.6; text-align: center;">
       ${escapeHtml(t.note)}
     </p>
   `;

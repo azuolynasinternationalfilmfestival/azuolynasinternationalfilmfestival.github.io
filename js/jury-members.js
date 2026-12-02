@@ -346,6 +346,50 @@ async function deleteJuryMember(memberId) {
   const target = juryMembersList.find((m) => m.id === memberId);
   if (!target || !isSuperAdminSession()) return;
   try {
+    let hasHistoricalEvals = false;
+    const priv = juryPrivateById[memberId] || {};
+    const targetEmail = String(priv.email || target.email || "").trim().toLowerCase();
+
+    if (db && typeof db.collection === "function") {
+      try {
+        const evalSnap = await db.collection("judge_evaluations").get();
+        evalSnap.forEach((doc) => {
+          const ev = doc.data() || {};
+          if (
+            ev.juryMemberId === memberId ||
+            (targetEmail && String(ev.judgeEmail || "").trim().toLowerCase() === targetEmail)
+          ) {
+            hasHistoricalEvals = true;
+          }
+        });
+      } catch {
+        // ignore check failure and proceed safely
+      }
+    }
+
+    if (hasHistoricalEvals) {
+      const nowIso = new Date().toISOString();
+      if (db && typeof db.collection === "function") {
+        await db.collection("jury_members").doc(memberId).set({
+          active: false,
+          showOnSite: false,
+          updatedAt: nowIso
+        }, { merge: true });
+      }
+      if (await hasBackendServer()) {
+        await fetch("/api/admin/jury-members", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ member: { ...target, active: false, showOnSite: false, updatedAt: nowIso } })
+        }).catch(() => null);
+      }
+      target.active = false;
+      target.showOnSite = false;
+      notifyUpdated();
+      showToast(`Komisijos narys „${target.name}“ turi istorinių vertinimų, todėl buvo archyvuotas ir paslėptas nuo svetainės.`, "info");
+      return;
+    }
+
     if (db && typeof db.collection === "function") {
       await db.collection("jury_members").doc(memberId).delete();
       await db.collection("jury_private").doc(memberId).delete().catch(() => {});
@@ -380,8 +424,8 @@ export function renderJuryMembersManager() {
 
   if (sorted.length === 0) {
     listEl.innerHTML = `
-      <div style="padding:18px; border:1px dashed var(--border-color); border-radius:var(--site-radius); text-align:center; color:var(--text-muted); font-size:0.86rem;">
-        Komisijos narių dar nepridėta. Pridėkite tikrus komisijos narius, kad galėtumėte vesti atskirus vertinimus ir pasirinkti, ką rodyti viešoje svetainėje.
+      <div style="padding:18px; border:1px dashed var(--border-color); border-radius:4px; text-align:center; color:var(--text-muted); font-size:0.86rem;">
+        Komisijos narių dar nepridėta. Pridėkite tikrus komisijos narius ir pažymėkite, kuriuos rodyti viešoje svetainėje.
       </div>
     `;
     return;

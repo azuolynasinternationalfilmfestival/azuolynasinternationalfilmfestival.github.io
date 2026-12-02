@@ -210,21 +210,23 @@
     },
     "JudgeEvaluation": {
       "title": "JudgeEvaluation",
-      "description": "Per-member jury scorecard for a film submission",
+      "description": "Joint jury decision record for a film submission entered by an administrator (optional notes and optional criteria scores)",
       "type": "object",
       "properties": {
         "filmId": { "type": "string", "description": "Target submission ID" },
         "filmTitle": { "type": "string", "description": "Film title" },
-        "juryMemberId": { "type": "string", "description": "Jury member document ID or evaluator key" },
-        "judgeEmail": { "type": "string", "description": "Assigned jury member or evaluator email" },
-        "judgeName": { "type": "string", "description": "Jury member display name" },
-        "judgeUid": { "type": "string", "description": "Judge UID if linked to user account" },
-        "enteredByAdminEmail": { "type": "string", "description": "Admin email if entered on behalf of jury member" },
+        "juryMemberId": { "type": "string", "description": "Legacy jury member identifier (empty for joint decisions)" },
+        "evalKey": { "type": "string", "description": "Evaluation key ('joint' for unified jury decision)" },
+        "isJointDecision": { "type": "boolean", "description": "Whether record represents the joint jury decision" },
+        "judgeEmail": { "type": "string", "description": "Admin or evaluator email" },
+        "judgeName": { "type": "string", "description": "Joint jury label or display name" },
+        "judgeUid": { "type": "string", "description": "Admin/Judge UID if linked to user account" },
+        "enteredByAdminEmail": { "type": "string", "description": "Admin email who entered the joint jury record" },
         "year": { "type": "string", "description": "Festival edition year" },
-        "scores": { "type": "object", "description": "Detailed criteria scores (creativity, directing, cinematography, sound, impact)" },
-        "averageScore": { "type": "number", "description": "Mean score out of 10" },
-        "score": { "type": "number", "description": "Assigned total score" },
-        "notes": { "type": "string", "description": "Jury feedback notes" },
+        "scores": { "type": "object", "description": "Optional joint criteria scores (creativity, directing, cinematography, sound, impact)" },
+        "averageScore": { "type": "number", "description": "Optional mean score out of 10" },
+        "score": { "type": "number", "description": "Optional assigned total score" },
+        "notes": { "type": "string", "description": "Joint jury feedback notes" },
         "updatedAt": { "type": "string", "description": "ISO timestamp of last update" }
       },
       "required": ["filmId"]
@@ -382,7 +384,7 @@
     },
     "/judge_evaluations/{evaluationId}": {
       "schema": "JudgeEvaluation",
-      "description": "Per-member jury film evaluations"
+      "description": "Joint jury film decisions and optional notes (entered by admins)"
     },
     "/jury_members/{memberId}": {
       "schema": "JuryMember",

@@ -11,7 +11,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>Administravimo Portalas | AISFF</title>
-  <link rel="icon" type="image/jpeg" href="https://i.postimg.cc/hvpFrJvr/azuolynas-logo-tamsesnis-tamsiam-fonui.jpg">
+  <link rel="icon" type="image/svg+xml" href="assets/azuolynas-logo-tamsesnis.svg">
+  <link rel="alternate icon" type="image/png" href="assets/azuolynas-logo-baltas-fonas.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -30,7 +31,9 @@
        ========================================================================= -->
   <div id="loginSection" class="admin-auth-container">
     <div class="admin-auth-card">
-      <img src="https://i.postimg.cc/hvpFrJvr/azuolynas-logo-tamsesnis-tamsiam-fonui.jpg" alt="AISFF" width="56" height="56" class="admin-auth-logo">
+      <div class="logo-badge" style="width:64px; height:64px; margin:0 auto 14px auto; padding:6px;">
+        <img src="assets/azuolynas-logo-tamsesnis.svg" alt="AISFF" width="52" height="52" style="width:100%; height:100%; object-fit:contain; display:block;">
+      </div>
       <h2 class="admin-auth-title">Administravimo Portalas</h2>
       <p class="admin-auth-sub">Autorizuota prieiga &bull; Kauno Tarptautinė Gimnazija</p>
 
@@ -175,7 +178,9 @@
     <!-- LEFT SIDEBAR -->
     <aside id="adminSidebar" class="admin-sidebar">
       <div class="admin-sidebar-header">
-        <img src="https://i.postimg.cc/hvpFrJvr/azuolynas-logo-tamsesnis-tamsiam-fonui.jpg" alt="AISFF" width="36" height="36" class="admin-brand-logo">
+        <span class="logo-badge" style="width:38px; height:38px; padding:4px; flex-shrink:0;">
+          <img src="assets/azuolynas-logo-tamsesnis.svg" alt="AISFF" width="30" height="30" style="width:100%; height:100%; object-fit:contain; display:block;">
+        </span>
         <div style="display:flex; flex-direction:column; line-height:1.2;">
           <span class="admin-brand-title" style="font-size:1.05rem;">AISFF</span>
           <span style="font-size:0.72rem; color:var(--accent-light);">Administravimas</span>
@@ -250,7 +255,9 @@
       <!-- Top header bar (Compact 52-58px) -->
       <header class="admin-header-bar">
         <div class="admin-header-title-wrap">
-          <img src="https://i.postimg.cc/hvpFrJvr/azuolynas-logo-tamsesnis-tamsiam-fonui.jpg" alt="AISFF" width="24" height="24" class="admin-mobile-brand-dot">
+          <span class="logo-badge admin-mobile-brand-dot" style="width:28px; height:28px; padding:2px; flex-shrink:0;">
+            <img src="assets/azuolynas-logo-tamsesnis.svg" alt="AISFF" width="22" height="22" style="width:100%; height:100%; object-fit:contain; display:block;">
+          </span>
           <div>
             <span class="admin-header-kicker">AISFF</span>
             <h2 id="adminCurrentSectionTitle" class="admin-header-section-title">Apžvalga</h2>
@@ -579,9 +586,9 @@
           <div class="content-card" style="margin-bottom:24px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
               <div>
-                <h3 class="content-card-title" style="margin:0;">Turnyrinė Lentelė & Teisėjų Vertinimas</h3>
+                <h3 class="content-card-title" style="margin:0;">Turnyrinė Lentelė &amp; Bendras Komisijos Sprendimas</h3>
                 <p class="content-card-sub" style="margin:4px 0 0 0;">
-                  Realaus laiko žiūrovų balsai ir profesionalios vertinimo komisijos įvertinimai (1–10 balų) atskirai pagal narį.
+                  Realaus laiko žiūrovų balsai, bendras vertinimo komisijos sprendimas ir podiumo vietos pagal amžiaus grupes.
                 </p>
               </div>
               <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
@@ -641,27 +648,72 @@
                   Pasirinkite realų pateiktą / atrinktą filmą iš sąrašo, paskirkite nominaciją bei podiumo vietą ir redaguokite bet kada tiesioginiame eteryje.
                 </p>
               </div>
-              <span id="winnerPanelYearBadge" class="badge badge-accepted" style="font-family:monospace;">Visi metai</span>
+              <span id="winnerPanelYearBadge" class="badge badge-accepted" style="font-variant-numeric:tabular-nums;">Visi metai</span>
             </div>
 
             <datalist id="awardPresetsList">
-              <option value="Grand Prix">
               <option value="1-oji vieta">
               <option value="2-oji vieta">
               <option value="3-ioji vieta">
               <option value="Žiūrovų simpatijų prizas">
-              <option value="Už geriausią režisūrą">
-              <option value="Už geriausią kinematografiją">
             </datalist>
 
-            <div style="display:grid; grid-template-columns:minmax(220px, 2fr) minmax(180px, 1.4fr) minmax(140px, 1fr) auto; gap:10px; align-items:end; margin-bottom:16px;">
+            <!-- JOINT AGE-GROUP PODIUM ASSIGNMENTS (1st / 2nd / 3rd ONLY) -->
+            <div style="background:var(--surface-color); border:1px solid var(--border-color); border-radius:4px; padding:16px; margin-bottom:18px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+                <div>
+                  <h4 style="margin:0; font-family:var(--font-cinema); font-size:1rem; color:var(--text-color);">Bendras Komisijos Podiumas pagal Amžiaus Grupes</h4>
+                  <span style="font-size:0.78rem; color:var(--text-muted);">Komisija bendrai nusprendžia 1, 2 ir 3 vietas kiekvienoje amžiaus grupėje. Specialiųjų prizų nėra.</span>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <button type="button" id="publishResultsToggleBtn" class="btn-outline btn-xs" style="border-color:var(--oak); color:var(--oak);">Rezultatai svetainėje: Tikrinama...</button>
+                  <button type="button" id="saveCategoryPodiumsBtn" class="btn-solid btn-xs">Išsaugoti komisijos podiumą</button>
+                </div>
+              </div>
+
+              <div class="two-col-grid" style="gap:14px;">
+                <div style="background:var(--surface-light); border:1px solid var(--border-color); border-radius:4px; padding:12px;">
+                  <div style="font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--sage); margin-bottom:10px;">I Kategorija (10–13 m.)</div>
+                  <div class="input-cell" style="margin-bottom:8px;">
+                    <label for="podiumCat1Place1">1-oji vieta (10–13 m.)</label>
+                    <select id="podiumCat1Place1" class="field podium-select"></select>
+                  </div>
+                  <div class="input-cell" style="margin-bottom:8px;">
+                    <label for="podiumCat1Place2">2-oji vieta (10–13 m.)</label>
+                    <select id="podiumCat1Place2" class="field podium-select"></select>
+                  </div>
+                  <div class="input-cell" style="margin-bottom:0;">
+                    <label for="podiumCat1Place3">3-ioji vieta (10–13 m.)</label>
+                    <select id="podiumCat1Place3" class="field podium-select"></select>
+                  </div>
+                </div>
+
+                <div style="background:var(--surface-light); border:1px solid var(--border-color); border-radius:4px; padding:12px;">
+                  <div style="font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--oak); margin-bottom:10px;">II Kategorija (14–18 m.)</div>
+                  <div class="input-cell" style="margin-bottom:8px;">
+                    <label for="podiumCat2Place1">1-oji vieta (14–18 m.)</label>
+                    <select id="podiumCat2Place1" class="field podium-select"></select>
+                  </div>
+                  <div class="input-cell" style="margin-bottom:8px;">
+                    <label for="podiumCat2Place2">2-oji vieta (14–18 m.)</label>
+                    <select id="podiumCat2Place2" class="field podium-select"></select>
+                  </div>
+                  <div class="input-cell" style="margin-bottom:0;">
+                    <label for="podiumCat2Place3">3-ioji vieta (14–18 m.)</label>
+                    <select id="podiumCat2Place3" class="field podium-select"></select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="admin-winner-assign-grid" style="display:grid; grid-template-columns:minmax(220px, 2fr) minmax(180px, 1.4fr) minmax(140px, 1fr) auto; gap:10px; align-items:end; margin-bottom:16px;">
               <div class="input-cell" style="margin:0;">
                 <label for="adminSelectFilm">Dalyvio filmas (iš pateiktų darbų) *</label>
                 <select id="adminSelectFilm" class="field"></select>
               </div>
               <div class="input-cell" style="margin:0;">
-                <label for="adminAwardTitle">Nominacija / Apdovanojimas *</label>
-                <input type="text" id="adminAwardTitle" class="field" list="awardPresetsList" placeholder="pvz. Grand Prix arba 1-oji vieta">
+                <label for="adminAwardTitle">Vieta / Apdovanojimas *</label>
+                <input type="text" id="adminAwardTitle" class="field" list="awardPresetsList" placeholder="pvz. 1-oji vieta arba Žiūrovų simpatijų prizas">
               </div>
               <div class="input-cell" style="margin:0;">
                 <label for="adminJuryPlace">Podiumo vieta</label>
@@ -686,7 +738,7 @@
               <div>
                 <h3 class="content-card-title" style="margin:0;">Komisijos Nariai ir Rodymas Svetainėje</h3>
                 <p class="content-card-sub" style="margin:4px 0 0 0;">
-                  Sukurkite tikrus komisijos narius vertinimų įvedimui ir pažymėkite, kuriuos rodyti viešame svetainės puslapyje. El. paštas ir vidinės pastabos lieka tik administratoriui.
+                  Įveskite tikrus komisijos narius (vardus, pareigas, nuotraukas) ir pažymėkite, kuriuos rodyti viešame svetainės puslapyje. El. paštas ir vidinės pastabos lieka tik administratoriui.
                 </p>
               </div>
               <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -852,7 +904,7 @@
           </div>
 
           <!-- Cloudflare Stream Live Preview Window -->
-          <div class="content-card" style="margin-bottom:24px; border:1px solid rgba(111,165,138,0.35); background:rgba(8, 27, 23, 0.75);">
+          <div class="content-card" style="margin-bottom:24px; border:1px solid #234632; background:#102218;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
               <div style="display:flex; align-items:center; gap:10px;">
                 <h3 class="content-card-title" style="margin:0;">Tiesioginė Cloudflare Stream Transliacija (Live Preview)</h3>
@@ -948,7 +1000,7 @@
             </div>
 
             <!-- Stream State Switchers -->
-            <div style="background:rgba(12,38,32,0.45); border:1px solid var(--border-color); border-radius:var(--site-radius); padding:16px; margin-bottom:18px;">
+            <div style="background:#0D1B13; border:1px solid var(--border-color); border-radius:var(--site-radius); padding:16px; margin-bottom:18px;">
               <label style="font-size:0.85rem; font-weight:700; color:var(--text-color); display:block; margin-bottom:8px;">
                 Transliacijos Būsena (Realiu laiku matoma visiems žiūrovams):
               </label>
@@ -974,7 +1026,7 @@
                 <div class="input-cell">
                   <label for="obsServerUrlInput">OBS Server URL (RTMPS)</label>
                   <div style="display:flex; gap:6px;">
-                    <input type="text" id="obsServerUrlInput" class="field" value="rtmps://live.cloudflare.com:443/live/" style="font-family:monospace; font-size:0.85rem;">
+                    <input type="text" id="obsServerUrlInput" class="field" value="rtmps://live.cloudflare.com:443/live/" style="font-size:0.85rem; font-variant-numeric:tabular-nums;">
                     <button type="button" id="btnCopyObsServer" class="btn-outline btn-xs" style="white-space:nowrap; display:inline-flex; align-items:center; gap:4px;">
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                       <span>Kopijuoti</span>
@@ -984,7 +1036,7 @@
                 <div class="input-cell">
                   <label for="obsStreamKeyInput">OBS Stream Key</label>
                   <div style="display:flex; gap:6px;">
-                    <input type="text" id="obsStreamKeyInput" class="field" value="" placeholder="Įveskite OBS Stream Key" style="font-family:monospace; font-size:0.85rem;">
+                    <input type="text" id="obsStreamKeyInput" class="field" value="" placeholder="Įveskite OBS Stream Key" style="font-size:0.85rem; font-variant-numeric:tabular-nums;">
                     <button type="button" id="btnCopyObsKey" class="btn-outline btn-xs" style="white-space:nowrap; display:inline-flex; align-items:center; gap:4px;">
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                       <span>Kopijuoti</span>
@@ -1009,7 +1061,7 @@
           </div>
 
           <!-- Cloudflare Stream Authorized Viewers & Signed Tokens Card -->
-          <div class="content-card" style="margin-bottom:24px; border:1px solid rgba(111,165,138,0.35);">
+          <div class="content-card" style="margin-bottom:24px; border:1px solid #234632;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px; border-bottom:1px solid var(--border-color); padding-bottom:12px;">
               <div>
                 <h3 class="content-card-title" style="margin:0;">Žiūrovų Prieigos Valdymas & Cloudflare Signed Tokenai</h3>
@@ -1023,8 +1075,8 @@
             </div>
 
             <!-- Add Viewer / Generate Token Form -->
-            <form id="formAddStreamViewer" style="background:rgba(12, 38, 31, 0.5); border:1px solid var(--border-color); border-radius:var(--site-radius); padding:16px; margin-bottom:18px;">
-              <div style="background:rgba(52,211,153,0.08); border:1px solid rgba(52,211,153,0.25); border-radius:2px; padding:10px 14px; margin-bottom:14px; font-size:0.82rem; color:#A7F3D0; line-height:1.5; display:flex; align-items:center; gap:10px;">
+            <form id="formAddStreamViewer" style="background:#0D1B13; border:1px solid var(--border-color); border-radius:var(--site-radius); padding:16px; margin-bottom:18px;">
+              <div style="background:rgba(127,166,126,0.1); border:1px solid rgba(127,166,126,0.3); border-radius:2px; padding:10px 14px; margin-bottom:14px; font-size:0.82rem; color:#DDE3D0; line-height:1.5; display:flex; align-items:center; gap:10px;">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
                 <span><strong>Prieiga mokytojams:</strong> Tiesioginės transliacijos žetonai generuojami <strong>TIK mokytojams</strong>. Mokiniams atskirų nuorodų nereikia – mokytojas rodo transliaciją visai klasei per kabineto projektorių ar ekraną.</span>
               </div>
@@ -1123,7 +1175,7 @@
                 <label for="bulkClassroomInput" style="font-size:0.75rem; color:#9FB09D; display:block; margin-bottom:6px;">
                   Formatas: <code>Mokytojo Vardas, Klasė, mokytojas@mokykla.lt</code> (vienas įrašas eilutėje):
                 </label>
-                <textarea id="bulkClassroomInput" class="field" rows="4" style="font-family:monospace; font-size:0.8rem; margin-bottom:10px;" placeholder="Jonas Kazlauskas, 8B klasė (204 kab.), j.kazlauskas@mokykla.lt
+                <textarea id="bulkClassroomInput" class="field" rows="4" style="font-size:0.8rem; margin-bottom:10px;" placeholder="Jonas Kazlauskas, 8B klasė (204 kab.), j.kazlauskas@mokykla.lt
 Rasa Petrauskienė, 10A klasė (301 kab.), r.petrauskiene@mokykla.lt
 Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
                 <div style="display:flex; justify-content:flex-end; gap:8px;">
@@ -1664,7 +1716,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
 
         <!-- 8. SERVER DIAGNOSTICS & ERROR LOGS TAB -->
         <div id="diagnosticsTab" class="d-none">
-          <div class="content-card" style="margin-bottom:20px; border:1px solid rgba(111,165,138,0.35);">
+          <div class="content-card" style="margin-bottom:20px; border:1px solid #234632;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
               <div>
                 <h3 class="content-card-title" style="margin-bottom:4px;">Sistemos Debesijos Tarnybų Diagnostika & Verifikacija</h3>
@@ -1745,7 +1797,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
               </label>
 
               <!-- 2. Voting Active/Closed Tumbler -->
-              <label class="switch-label global-control-switch" id="lblVotingActive" style="border:1px solid rgba(111, 165, 138, 0.35);">
+              <label class="switch-label global-control-switch" id="lblVotingActive" style="border:1px solid #234632;">
                 <input type="checkbox" id="cfgVotingActive" class="switch-input">
                 <span class="switch-slider"></span>
                 <div class="switch-text">
@@ -1758,7 +1810,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
               </label>
 
               <!-- 3. Archive Visibility Tumbler -->
-              <label class="switch-label global-control-switch" id="lblArchiveVisibility" style="border:1px solid rgba(111, 165, 138, 0.35);">
+              <label class="switch-label global-control-switch" id="lblArchiveVisibility" style="border:1px solid #234632;">
                 <input type="checkbox" id="cfgArchiveVisibility" class="switch-input" checked>
                 <span class="switch-slider"></span>
                 <div class="switch-text">
@@ -1823,7 +1875,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
           </div>
 
           <!-- 10. EMAIL SENDER & SMTP SERVICE MODULE -->
-          <div class="content-card" style="border:1px solid rgba(111,165,138,0.4); margin-top:16px;">
+          <div class="content-card" style="border:1px solid #234632; margin-top:16px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px; border-bottom:1px solid var(--border-color); padding-bottom:12px;">
               <div>
                 <h3 class="content-card-title" style="margin:0; display:flex; align-items:center; gap:8px;">
@@ -1850,7 +1902,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
             <!-- Quick Test Email & Direct Sender Two-Column Section -->
             <div class="two-col-grid" style="margin-bottom:16px;">
               <!-- Left: Quick Test Dispatcher -->
-              <div style="background:rgba(8,27,23,0.65); border:1px solid rgba(111,165,138,0.22); border-radius:var(--site-radius); padding:16px;">
+              <div style="background:#0D1B13; border:1px solid #234632; border-radius:var(--site-radius); padding:16px;">
                 <h4 style="margin:0 0 8px 0; font-size:0.92rem; color:var(--text-color); display:flex; align-items:center; gap:6px;">
                   <span>Bandomojo Laiško Siuntimas</span>
                 </h4>
@@ -1868,7 +1920,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
               </div>
 
               <!-- Right: Direct Custom Message Dispatcher -->
-              <div style="background:rgba(8,27,23,0.65); border:1px solid rgba(111,165,138,0.22); border-radius:var(--site-radius); padding:16px;">
+              <div style="background:#0D1B13; border:1px solid #234632; border-radius:var(--site-radius); padding:16px;">
                 <h4 style="margin:0 0 8px 0; font-size:0.92rem; color:var(--text-color); display:flex; align-items:center; gap:6px;">
                   <span>Tiesioginis Laiškas Gavėjui</span>
                 </h4>
@@ -1916,7 +1968,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
             </div>
 
             <!-- SMTP Settings Config Drawer -->
-            <details id="smtpConfigDrawer" style="background:rgba(0,0,0,0.25); border:1px solid rgba(111,165,138,0.2); border-radius:var(--site-radius); padding:12px 14px;">
+            <details id="smtpConfigDrawer" style="background:#0D1B13; border:1px solid #234632; border-radius:var(--site-radius); padding:12px 14px;">
               <summary style="cursor:pointer; color:var(--accent-light); font-weight:600; font-size:0.85rem; user-select:none;">
                 Išplėstiniai SMTP Serverio Nustatymai (Nodemailer Configuration)
               </summary>
@@ -1966,13 +2018,13 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
        MODALS: JUDGE EVALUATION, TASK CREATION, USER INVITE, FILM ENTRY
        ========================================================================= -->
 
-  <!-- 1. JUDGE EVALUATION MODAL -->
+  <!-- 1. JOINT JURY DECISION & OPTIONAL EVALUATION MODAL -->
   <div id="judgeEvalModal" class="admin-modal-overlay d-none">
     <div class="admin-modal-card" style="max-width:580px;">
       <div class="admin-modal-header">
         <div>
-          <h3 class="admin-modal-title" style="margin:0;">Teisėjų Vertinimo Konsolė</h3>
-          <span style="font-size:0.75rem; color:var(--accent-light);" id="judgeEvalAuthorMeta">Komisijos vertinimas</span>
+          <h3 class="admin-modal-title" style="margin:0;">Bendras Komisijos Sprendimas</h3>
+          <span style="font-size:0.75rem; color:var(--accent-light);" id="judgeEvalAuthorMeta">Bendras komisijos vertinimas</span>
         </div>
         <button type="button" id="closeJudgeEvalModalBtn" style="background:transparent; border:none; color:var(--text-muted); font-size:1.5rem; cursor:pointer;">&times;</button>
       </div>
@@ -1980,62 +2032,55 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
       <div style="margin-bottom:14px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px; flex-wrap:wrap;">
           <h4 id="judgeEvalFilmTitle" style="color:var(--text-color); margin:0; font-family:var(--font-cinema); font-size:1.2rem;">Filmas</h4>
-          <span id="judgeEvalStatusBadge" class="badge">Dar neįvertinta</span>
+          <span id="judgeEvalStatusBadge" class="badge">Dar neįrašyta</span>
         </div>
-        <div style="display:flex; align-items:center; justify-content:space-between; background:var(--surface-light); padding:10px 14px; border-radius:var(--site-radius); border:1px solid var(--border-color);">
-          <span style="font-size:0.85rem; color:var(--text-muted);">Vidutinis balas:</span>
-          <span id="judgeEvalAverageDisplay" style="font-size:1.2rem; font-weight:700; color:var(--oak);">5.0 / 10</span>
+        <div style="display:flex; align-items:center; justify-content:space-between; background:var(--surface-light); padding:10px 14px; border-radius:4px; border:1px solid var(--border-color);">
+          <span style="font-size:0.85rem; color:var(--text-muted);">Bendras vidurkis (nebūtina):</span>
+          <span id="judgeEvalAverageDisplay" style="font-size:1.15rem; font-weight:700; color:var(--oak);">—</span>
         </div>
       </div>
 
-      <div class="input-cell" style="margin-bottom:12px;">
-        <label for="judgeEvalMemberSelect">Komisijos narys (atskiras vertinimas kiekvienam nariui)</label>
-        <select id="judgeEvalMemberSelect" class="field"></select>
-      </div>
-
-      <div id="judgeEvalCustomNameWrap" class="input-cell d-none" style="margin-bottom:14px;">
-        <label for="judgeEvalNameInput">Vertintojo vardas ir pavardė</label>
-        <input type="text" id="judgeEvalNameInput" class="field" placeholder="Įveskite vertintojo vardą ir pavardę">
-      </div>
-
-      <div style="background:var(--surface-color); border:1px solid var(--border-color); border-radius:var(--site-radius); padding:14px; margin-bottom:14px;">
-        <div class="judge-score-slider-row">
-          <label for="scoreCreativity">1. Originalumas & Kūrybiškumas:</label>
-          <input type="range" id="scoreCreativity" min="1" max="10" value="5">
-          <span class="judge-score-val-badge" id="valCreativity">5</span>
+      <div style="background:var(--surface-color); border:1px solid var(--border-color); border-radius:4px; padding:14px; margin-bottom:14px;">
+        <div style="font-size:0.76rem; color:var(--text-muted); margin-bottom:10px;">
+          Neprivalomi kriterijai (1–10): palikite tuščius, jei įrašote tik bendrą pastabą arba skiriate vietą podiume.
         </div>
         <div class="judge-score-slider-row">
-          <label for="scoreDirecting">2. Režisūra & Scenarijus:</label>
-          <input type="range" id="scoreDirecting" min="1" max="10" value="5">
-          <span class="judge-score-val-badge" id="valDirecting">5</span>
+          <label for="scoreCreativity">1. Originalumas &amp; Kūrybiškumas:</label>
+          <input type="number" id="scoreCreativity" class="field" min="1" max="10" step="1" value="" placeholder="—" style="width:76px; text-align:center;">
+          <span class="judge-score-val-badge" id="valCreativity">—</span>
         </div>
         <div class="judge-score-slider-row">
-          <label for="scoreCamera">3. Kinematografija & Vaizdas:</label>
-          <input type="range" id="scoreCamera" min="1" max="10" value="5">
-          <span class="judge-score-val-badge" id="valCamera">5</span>
+          <label for="scoreDirecting">2. Režisūra &amp; Scenarijus:</label>
+          <input type="number" id="scoreDirecting" class="field" min="1" max="10" step="1" value="" placeholder="—" style="width:76px; text-align:center;">
+          <span class="judge-score-val-badge" id="valDirecting">—</span>
         </div>
         <div class="judge-score-slider-row">
-          <label for="scoreSound">4. Garso takelis & Montažas:</label>
-          <input type="range" id="scoreSound" min="1" max="10" value="5">
-          <span class="judge-score-val-badge" id="valSound">5</span>
+          <label for="scoreCamera">3. Kinematografija &amp; Vaizdas:</label>
+          <input type="number" id="scoreCamera" class="field" min="1" max="10" step="1" value="" placeholder="—" style="width:76px; text-align:center;">
+          <span class="judge-score-val-badge" id="valCamera">—</span>
+        </div>
+        <div class="judge-score-slider-row">
+          <label for="scoreSound">4. Garso takelis &amp; Montažas:</label>
+          <input type="number" id="scoreSound" class="field" min="1" max="10" step="1" value="" placeholder="—" style="width:76px; text-align:center;">
+          <span class="judge-score-val-badge" id="valSound">—</span>
         </div>
         <div class="judge-score-slider-row">
           <label for="scoreImpact">5. Bendras emocinis įspūdis:</label>
-          <input type="range" id="scoreImpact" min="1" max="10" value="5">
-          <span class="judge-score-val-badge" id="valImpact">5</span>
+          <input type="number" id="scoreImpact" class="field" min="1" max="10" step="1" value="" placeholder="—" style="width:76px; text-align:center;">
+          <span class="judge-score-val-badge" id="valImpact">—</span>
         </div>
       </div>
 
       <div class="input-cell" style="margin-bottom:16px;">
-        <label for="judgeEvalNotes">Teisėjo komentaras / Rekomendacija (nebūtina):</label>
-        <textarea id="judgeEvalNotes" class="field" style="min-height:70px;" placeholder="Išskirtiniai kadrai, idėjos stiprumas, pastabos..."></textarea>
+        <label for="judgeEvalNotes">Bendras komisijos komentaras / pastabos (nebūtina):</label>
+        <textarea id="judgeEvalNotes" class="field" style="min-height:70px;" placeholder="Išskirtiniai kadrai, idėjos stiprumas, bendro posėdžio pastabos..."></textarea>
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn-delete btn-sm d-none" id="deleteJudgeEvalBtn">Pašalinti vertinimą</button>
+        <button type="button" class="btn-delete btn-sm d-none" id="deleteJudgeEvalBtn">Pašalinti įrašą</button>
         <div style="display:flex; justify-content:flex-end; gap:8px; margin-left:auto;">
           <button type="button" class="btn-outline btn-sm" id="cancelJudgeEvalModalBtn">Atšaukti</button>
-          <button type="button" class="btn-solid btn-sm" id="saveJudgeEvalBtn">Išsaugoti Įvertinimą</button>
+          <button type="button" class="btn-solid btn-sm" id="saveJudgeEvalBtn">Išsaugoti Komisijos Įrašą</button>
         </div>
       </div>
     </div>
@@ -2054,9 +2099,9 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
 
       <input type="hidden" id="winnerEditFilmId">
 
-      <div style="margin-bottom:14px; background:rgba(8,27,23,0.75); border:1px solid var(--border-color); border-radius:var(--site-radius); padding:12px 14px;">
+      <div style="margin-bottom:14px; background:#0D1B13; border:1px solid var(--border-color); border-radius:4px; padding:12px 14px;">
         <h4 id="winnerEditFilmTitle" style="color:var(--text-color); margin:0 0 6px 0; font-family:var(--font-cinema); font-size:1.15rem;">Filmas</h4>
-        <div id="winnerEditMetricsBadge" style="font-family:monospace; font-size:0.78rem; color:var(--text-muted);">
+        <div id="winnerEditMetricsBadge" style="font-family:var(--font-ui); font-variant-numeric:tabular-nums; font-size:0.78rem; color:var(--text-muted);">
           Balsai: 0 • Komisija: —
         </div>
       </div>
@@ -2085,8 +2130,8 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
 
       <div class="two-col-grid" style="margin-bottom:12px;">
         <div class="input-cell">
-          <label for="winnerEditAwardTitle">Nominacija / Apdovanojimas</label>
-          <input type="text" id="winnerEditAwardTitle" class="field" list="awardPresetsList" placeholder="pvz. Grand Prix arba 1-oji vieta">
+          <label for="winnerEditAwardTitle">Vieta / Apdovanojimas</label>
+          <input type="text" id="winnerEditAwardTitle" class="field" list="awardPresetsList" placeholder="pvz. 1-oji vieta arba Žiūrovų simpatijų prizas">
         </div>
         <div class="input-cell">
           <label for="winnerEditJuryPlace">Podiumo vieta (voting.html)</label>
@@ -2298,7 +2343,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
     <div class="admin-modal-card" style="max-width:540px;">
       <div class="admin-modal-header">
         <div style="display:flex; align-items:center; gap:10px;">
-          <div style="width:34px; height:34px; border-radius:2px; background:rgba(111,165,138,0.2); border:1px solid var(--accent-color); display:flex; align-items:center; justify-content:center; color:var(--accent-light);">
+          <div style="width:34px; height:34px; border-radius:2px; background:rgba(127,166,126,0.16); border:1px solid var(--accent-color); display:flex; align-items:center; justify-content:center; color:var(--accent-light);">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
           </div>
           <div>
@@ -2351,7 +2396,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
           </div>
         </div>
 
-        <div id="inviteCanManageUsersWrap" style="background:rgba(12, 36, 31, 0.6); border:1px solid rgba(111,165,138,0.3); border-radius:var(--site-radius); padding:10px 14px; margin-bottom:16px;">
+        <div id="inviteCanManageUsersWrap" style="background:#0D1B13; border:1px solid #234632; border-radius:var(--site-radius); padding:10px 14px; margin-bottom:16px;">
           <label style="cursor:pointer; display:flex; align-items:center; gap:10px; margin:0;">
             <input type="checkbox" id="inviteCanManageUsers" style="width:16px; height:16px; accent-color:var(--accent-color); cursor:pointer;">
             <span style="font-size:0.84rem; color:var(--text-color); font-weight:500;">Suteikti prieigą prie skilties <strong>„Vartotojai & Prieiga“</strong> (Tik autorizuotiems)</span>
@@ -2377,7 +2422,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
         <p style="color:var(--text-color); font-size:0.92rem; margin-bottom:10px;">
           Ar tikrai norite visam laikui pašalinti vartotojo paskyrą iš sistemos?
         </p>
-        <div style="background:var(--surface-color); border:1px solid var(--border-color); border-radius:var(--site-radius); padding:10px 14px; font-family:monospace; font-size:0.85rem; color:var(--accent-light);" id="deleteUserTargetLabel">
+        <div style="background:var(--surface-color); border:1px solid var(--border-color); border-radius:var(--site-radius); padding:10px 14px; font-variant-numeric:tabular-nums; font-size:0.85rem; color:var(--accent-light);" id="deleteUserTargetLabel">
           —
         </div>
       </div>
@@ -2559,7 +2604,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
           </div>
 
           <!-- Special System Permissions -->
-          <div style="margin-top:14px; padding-top:10px; border-top:1px solid rgba(111,165,138,0.2); display:flex; gap:16px; flex-wrap:wrap;">
+          <div style="margin-top:14px; padding-top:10px; border-top:1px solid #234632; display:flex; gap:16px; flex-wrap:wrap;">
             <label class="rbac-check-item" style="color:var(--text-color); font-weight:600;">
               <input type="checkbox" id="perm_manage_stream"> Valdyti Cloudflare transliacijos parametrus (OBS & RTMPS)
             </label>
@@ -2617,7 +2662,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
             Sugeneruotas Vienkartinis Linkas (Galioja 24 val.):
           </label>
           <div style="display:flex; gap:8px;">
-            <input type="text" id="pwdResetDirectLinkInput" class="field" readonly style="font-family:monospace; font-size:0.8rem;">
+            <input type="text" id="pwdResetDirectLinkInput" class="field" readonly style="font-size:0.8rem; font-variant-numeric:tabular-nums;">
             <button type="button" id="btnCopyDirectResetLink" class="btn-solid btn-sm" style="white-space:nowrap;">Kopijuoti Linką</button>
           </div>
         </div>
@@ -2670,7 +2715,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
             Tiesioginė Prieigos Nuoroda (automatiškai aktyvuoja žetoną ir paslepia jį iš adreso):
           </label>
           <div style="display:flex; gap:8px;">
-            <input type="text" id="tokenQrDirectLinkInput" class="field" readonly style="font-family:monospace; font-size:0.8rem; background:rgba(0,0,0,0.4);">
+            <input type="text" id="tokenQrDirectLinkInput" class="field" readonly style="font-size:0.8rem; font-variant-numeric:tabular-nums; background:#09140E;">
             <button type="button" id="btnCopyTokenQrLink" class="btn-solid btn-sm" style="white-space:nowrap; font-weight:700;">
               Kopijuoti Nuorodą
             </button>

@@ -270,20 +270,42 @@ export async function generateClientSubmissionPdf(submissionData = {}, options =
   const PAD_X = 96;
   const CONTENT_W = W - PAD_X * 2;
   const BOTTOM_LIMIT = H - 108;
-  const FONT_STACK = '"Schibsted Grotesk", "DejaVu Sans", "Segoe UI", Arial, sans-serif';
+  const FONT_STACK = 'Arial, "DejaVu Sans", "Segoe UI", sans-serif';
 
   const palette = {
     emeraldDark: "#09140E",
-    emeraldAccent: "#102218",
+    emeraldAccent: "#234632",
     mintAccent: "#7FA67E",
-    tintLight: "#F4F6F1",
-    rowAlt: "#F8FAF6",
-    border: "#CBD5C8",
-    textDark: "#09140E",
-    textMuted: "#3E5245",
+    oakGold: "#C2AA7E",
+    tintLight: "#F4F1E6",
+    rowAlt: "#F8F6EE",
+    border: "#D6D1BC",
+    textDark: "#1A261E",
+    textMuted: "#4A5D50",
     textFaint: "#5C7163",
     passText: "#234632"
   };
+
+  async function loadBannerLogoImage() {
+    if (typeof Image === "undefined") return null;
+    const candidates = ["assets/azuolynas-logo-tamsiam-fonui.png", "/assets/azuolynas-logo-tamsiam-fonui.png", "../assets/azuolynas-logo-tamsiam-fonui.png"];
+    for (const src of candidates) {
+      try {
+        const img = await new Promise((resolve) => {
+          const el = new Image();
+          el.crossOrigin = "anonymous";
+          el.onload = () => resolve(el);
+          el.onerror = () => resolve(null);
+          el.src = src;
+          setTimeout(() => resolve(null), 900);
+        });
+        if (img && img.naturalWidth > 0) return img;
+      } catch {
+        // ignore logo fallback error
+      }
+    }
+    return null;
+  }
 
   const renderedCanvases = [];
   let canvas = null;
@@ -314,6 +336,7 @@ export async function generateClientSubmissionPdf(submissionData = {}, options =
     }
   };
 
+  const bannerLogoImg = await loadBannerLogoImage();
   createPage();
 
   const subId = String(submissionData.id || "—");
@@ -330,26 +353,41 @@ export async function generateClientSubmissionPdf(submissionData = {}, options =
   const bannerH = 162;
   ctx.fillStyle = palette.emeraldDark;
   ctx.fillRect(PAD_X, bannerTop, CONTENT_W, bannerH);
-  ctx.fillStyle = palette.mintAccent;
+  ctx.fillStyle = palette.oakGold;
   ctx.fillRect(PAD_X, bannerTop + bannerH - 6, CONTENT_W, 6);
 
-  ctx.fillStyle = palette.mintAccent;
-  ctx.font = `700 18px ${FONT_STACK}`;
-  ctx.fillText("AISFF 2027  •  MANO PAŠAUKIMAS / MY PURPOSE", PAD_X + 34, bannerTop + 26, CONTENT_W - 350);
+  let headerTextX = PAD_X + 34;
+  if (bannerLogoImg) {
+    try {
+      const boxH = 92;
+      const aspect = bannerLogoImg.naturalWidth / Math.max(1, bannerLogoImg.naturalHeight);
+      const drawW = Math.min(104, boxH * aspect);
+      const drawH = drawW / aspect;
+      ctx.drawImage(bannerLogoImg, PAD_X + 26, bannerTop + (bannerH - drawH) / 2 - 2, drawW, drawH);
+      headerTextX = PAD_X + 34 + drawW + 14;
+    } catch {
+      // keep text-only offset
+    }
+  }
+  const maxHeaderTextW = Math.max(260, CONTENT_W - 350 - (headerTextX - (PAD_X + 34)));
 
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = `700 32px ${FONT_STACK}`;
-  ctx.fillText(isLt ? "OFICIALI FILMO PARAIŠKOS BYLA" : "OFFICIAL FILM SUBMISSION DOSSIER", PAD_X + 34, bannerTop + 56, CONTENT_W - 350);
+  ctx.fillStyle = palette.oakGold;
+  ctx.font = `700 17px ${FONT_STACK}`;
+  ctx.fillText("AISFF 2027  •  MANO PAŠAUKIMAS / MY PURPOSE", headerTextX, bannerTop + 26, maxHeaderTextW);
+
+  ctx.fillStyle = "#DDE3D0";
+  ctx.font = `700 30px ${FONT_STACK}`;
+  ctx.fillText(isLt ? "OFICIALI FILMO PARAIŠKOS BYLA" : "OFFICIAL FILM SUBMISSION DOSSIER", headerTextX, bannerTop + 56, maxHeaderTextW);
 
   const filmSubtitle = String(submissionData.filmTitle || (isLt ? "Konkursinis filmas" : "Competition Film"));
-  ctx.fillStyle = "#CBD5E1";
+  ctx.fillStyle = "#AEBD9F";
   ctx.font = `400 20px ${FONT_STACK}`;
-  ctx.fillText(`${filmSubtitle}  •  ${pupilFullName}`, PAD_X + 34, bannerTop + 106, CONTENT_W - 350);
+  ctx.fillText(`${filmSubtitle}  •  ${pupilFullName}`, headerTextX, bannerTop + 106, maxHeaderTextW);
 
   // Right badge
   const badgeW = 286;
   const badgeX = PAD_X + CONTENT_W - badgeW - 28;
-  ctx.fillStyle = "#162D20";
+  ctx.fillStyle = "#102218";
   ctx.fillRect(badgeX, bannerTop + 28, badgeW, 100);
   ctx.fillStyle = palette.mintAccent;
   ctx.font = `700 15px ${FONT_STACK}`;

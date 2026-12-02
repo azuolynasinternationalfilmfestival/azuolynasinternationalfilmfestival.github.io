@@ -1,8 +1,10 @@
 import PDFDocument from 'pdfkit';
 import fs from 'node:fs';
+import path from 'node:path';
 
 const FONT_REGULAR_PATH = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';
 const FONT_BOLD_PATH = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf';
+const LOGO_DARK_BG_PATH = path.resolve(process.cwd(), 'assets/azuolynas-logo-tamsiam-fonui.png');
 
 const TRANSLIT_MAP = {
   'ą': 'a', 'Ą': 'A',
@@ -142,17 +144,18 @@ export async function generateSubmissionPdf(submissionData = {}) {
   const maxY = doc.page.height - doc.page.margins.bottom - 18;
 
   const palette = {
-    emeraldDark: '#09211B',
-    emeraldAccent: '#113939',
-    mintAccent: '#6FA58A',
-    tintLight: '#F3F7F5',
-    rowAlt: '#F8FAFC',
-    border: '#CBD5E1',
-    textDark: '#0F172A',
-    textMuted: '#475569',
-    textFaint: '#64748B',
-    passBg: '#ECFDF5',
-    passText: '#065F46'
+    emeraldDark: '#09140E',
+    emeraldAccent: '#234632',
+    mintAccent: '#7FA67E',
+    oakGold: '#C2AA7E',
+    tintLight: '#F4F1E6',
+    rowAlt: '#F8F6EE',
+    border: '#D6D1BC',
+    textDark: '#1A261E',
+    textMuted: '#4A5D50',
+    textFaint: '#5C7163',
+    passBg: '#EFF4EC',
+    passText: '#234632'
   };
 
   const ensureSpace = (neededHeight) => {
@@ -174,27 +177,38 @@ export async function generateSubmissionPdf(submissionData = {}) {
   const bannerTop = 34;
   const bannerHeight = 78;
   doc.rect(startX, bannerTop, pageWidth, bannerHeight).fill(palette.emeraldDark);
-  doc.rect(startX, bannerTop + bannerHeight - 3, pageWidth, 3).fill(palette.mintAccent);
+  doc.rect(startX, bannerTop + bannerHeight - 3, pageWidth, 3).fill(palette.oakGold);
 
-  doc.fillColor(palette.mintAccent).font(fBold).fontSize(8.5)
-    .text('AISFF  •  ĄŽUOLYNAS INTERNATIONAL STUDENTS FILM FESTIVAL', startX + 16, bannerTop + 13, { width: pageWidth - 165 });
+  let textOffsetX = startX + 16;
+  if (fs.existsSync(LOGO_DARK_BG_PATH)) {
+    try {
+      doc.image(LOGO_DARK_BG_PATH, startX + 14, bannerTop + 14, { fit: [48, 48], align: 'center', valign: 'center' });
+      textOffsetX = startX + 70;
+    } catch {
+      // Fallback to text-only banner if logo image cannot be decoded
+    }
+  }
+  const titleWidth = Math.max(180, pageWidth - 165 - (textOffsetX - (startX + 16)));
 
-  doc.fillColor('#FFFFFF').font(fBold).fontSize(15.5)
-    .text(isLt ? 'OFICIALI FILMO PARAIŠKOS BYLA' : 'OFFICIAL FILM SUBMISSION DOSSIER', startX + 16, bannerTop + 28, { width: pageWidth - 165 });
+  doc.fillColor(palette.oakGold).font(fBold).fontSize(8.2)
+    .text('AISFF  •  ĄŽUOLYNAS INTERNATIONAL STUDENTS FILM FESTIVAL', textOffsetX, bannerTop + 13, { width: titleWidth });
+
+  doc.fillColor('#DDE3D0').font(fBold).fontSize(14.5)
+    .text(isLt ? 'OFICIALI FILMO PARAIŠKOS BYLA' : 'OFFICIAL FILM SUBMISSION DOSSIER', textOffsetX, bannerTop + 28, { width: titleWidth });
 
   const filmSubtitle = String(submissionData.filmTitle || (isLt ? 'Konkursinis filmas' : 'Competition Film'));
-  doc.fillColor('#CBD5E1').font(fRegular).fontSize(9.5)
-    .text(`${filmSubtitle}  •  ${pupilFullName}`, startX + 16, bannerTop + 51, { width: pageWidth - 165, ellipsis: true });
+  doc.fillColor('#AEBD9F').font(fRegular).fontSize(9.2)
+    .text(`${filmSubtitle}  •  ${pupilFullName}`, textOffsetX, bannerTop + 51, { width: titleWidth, ellipsis: true });
 
   // Right ID / Status box inside header
   const badgeW = 138;
   const badgeX = startX + pageWidth - badgeW - 14;
-  doc.roundedRect(badgeX, bannerTop + 14, badgeW, 48, 3).fill('#103128');
+  doc.roundedRect(badgeX, bannerTop + 14, badgeW, 48, 3).fill('#102218');
   doc.fillColor(palette.mintAccent).font(fBold).fontSize(7.5)
     .text(isLt ? 'PARAIŠKOS ID' : 'SUBMISSION ID', badgeX + 10, bannerTop + 21, { width: badgeW - 20 });
-  doc.fillColor('#FFFFFF').font(fBold).fontSize(8.5)
+  doc.fillColor('#DDE3D0').font(fBold).fontSize(8.5)
     .text(subId.length > 20 ? subId.slice(0, 20) + '…' : subId, badgeX + 10, bannerTop + 33, { width: badgeW - 20 });
-  doc.fillColor('#A7F3D0').font(fRegular).fontSize(7.5)
+  doc.fillColor(palette.oakGold).font(fRegular).fontSize(7.5)
     .text(isLt ? 'Kalba: LT' : 'Language: EN', badgeX + 10, bannerTop + 47, { width: badgeW - 20 });
 
   doc.y = bannerTop + bannerHeight + 14;
