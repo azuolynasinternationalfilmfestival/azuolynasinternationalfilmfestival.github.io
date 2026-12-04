@@ -636,7 +636,7 @@ test('Hardened firestore.rules and storage.rules close /submissions read, judge 
   assert.match(fsRules, /\!\('hasEnglishSubtitles' in incoming\(\)\) \|\| incoming\(\)\.hasEnglishSubtitles is bool/);
   assert.match(fsRules, /request\.auth\.token\.email_verified == true &&[\s\S]*resource\.data\.email == request\.auth\.token\.email\.lower\(\)/);
   assert.match(fsRules, /existing\(\)\.email\.lower\(\) == request\.auth\.token\.email\.lower\(\) &&[\s\S]*incoming\(\)\.uid == request\.auth\.uid/);
-  assert.match(fsRules, /match \/judge_evaluations\/\{evaluationId\}[\s\S]*allow create, update: if isJudge\(\) \|\| isSuperAdmin\(\);[\s\S]*allow delete: if isSuperAdmin\(\);/);
+  assert.match(fsRules, /match \/judge_evaluations\/\{evaluationId\}[\s\S]*allow get, list: if isSuperAdmin\(\) \|\| isJudge\(\);[\s\S]*allow create, update, delete: if isSuperAdmin\(\);/);
 
   // Storage rules policy checks: NO allow read: if true on /submissions, NO || isSignedIn() on content/archive/default
   const submissionsBlock = stRules.match(/match \/submissions\/\{fileName\}\s*\{[\s\S]*?\}/)?.[0] || '';
@@ -732,10 +732,10 @@ test('Firebase App Check is prepared in monitoring mode with zero secrets across
 });
 
 // ============================================================================
-// 6. PER-MEMBER JURY EVALUATIONS, INDEPENDENT RANKINGS & PUBLIC JURY SHOWCASE
+// 6. JOINT JURY DECISIONS, AGE-GROUP PODIUMS & PUBLIC JURY SHOWCASE
 // ============================================================================
 
-test('Jury system supports independent per-member scores, separate jury/audience ranks, and showOnSite showcase rules', async () => {
+test('Jury system supports joint jury notes/scores, separate jury/audience ranks, age-group podiums, and showOnSite showcase rules', async () => {
   const { database, store } = makeFirestoreFixture({
     'submissions/film_1': { id: 'film_1', filmTitle: 'Geriausias Žiūrovams', category: 'Category II (14-18)', status: 'final', votesCount: 40, inVoting: true },
     'submissions/film_2': { id: 'film_2', filmTitle: 'Komisijos Favoritas', category: 'Category II (14-18)', status: 'final', votesCount: 5, inVoting: true },
@@ -785,10 +785,10 @@ test('Jury system supports independent per-member scores, separate jury/audience
   ];
 
   const vaCode = stripModules(read('js/voting-analytics.js')) +
-    '\nreturn { initVotingAnalytics, openJudgeEvalModal, handleSaveJudgeEvaluation, loadVotingAnalytics, renderVotingLeaderboard, resolveEvaluatorKey, findMemberEvaluation };';
+    '\nreturn { initVotingAnalytics, openJudgeEvalModal, handleSaveJudgeEvaluation, handleSaveCategoryPodiums, renderVotingLeaderboard, findJointEvaluation };';
 
   const va = new Function(
-    'db', 'showToast', 'getSubmissionsList', 'getSubmissionYear', 'getJuryMembersList', 'getJuryPrivateMap',
+    'db', 'showToast', 'getSubmissionsList', 'getSubmissionYear',
     'document', 'window', 'sessionStorage', 'firebase', 'fetch',
     vaCode
   )(
@@ -796,8 +796,6 @@ test('Jury system supports independent per-member scores, separate jury/audience
     () => {},
     () => submissionsList,
     () => '2027',
-    () => juryList,
-    () => ({ j_a: { email: 'aiste@example.lt' }, j_b: { email: 'tomas@example.lt' } }),
     docMock,
     { addEventListener() {}, dispatchEvent() {}, FestivalApi: { hasServer: async () => false } },
     sessionMock,
@@ -805,41 +803,40 @@ test('Jury system supports independent per-member scores, separate jury/audience
     async () => ({ ok: false })
   );
 
-  // Neutral sliders when no evaluation exists yet
-  va.openJudgeEvalModal(submissionsList[1], { memberKey: 'j_a' });
-  assert.equal(makeEl('judgeEvalStatusBadge').textContent, 'Dar neįvertinta');
-  assert.equal(String(makeEl('scoreCreativity').value), '5');
+  // Opening joint evaluation modal with no record starts clean
+  va.openJudgeEvalModal(submissionsList[1]);
+  assert.equal(makeEl('judgeEvalStatusBadge').textContent, 'Dar neįrašyta');
+  assert.equal(makeEl('scoreCreativity').value, '');
 
-  // Save evaluation for Jury Member A (avg 9.0)
+  // Save joint jury notes + optional score for film_2 (avg 8.0)
   ['scoreCreativity', 'scoreDirecting', 'scoreCamera', 'scoreSound', 'scoreImpact'].forEach((id) => {
-    makeEl(id).value = '9';
+    makeEl(id).value = '8';
   });
+  makeEl('judgeEvalNotes').value = 'Puiki režisūra ir tempas.';
   await va.handleSaveJudgeEvaluation();
-  assert.ok(store.has('judge_evaluations/film_2__j_a'), 'Evaluation doc ID must scope by filmId and member evalKey');
+  assert.ok(store.has('judge_evaluations/film_2__joint'), 'Joint jury doc ID must use __joint suffix');
+  assert.equal(store.get('judge_evaluations/film_2__joint').averageScore, 8);
+  assert.equal(store.get('judge_evaluations/film_2__joint').isJointDecision, true);
 
-  // Switch to Jury Member B on same film -> must still start unevaluated (5), NOT prefilled with Member A's 9s
-  makeEl('judgeEvalMemberSelect').value = 'j_b';
-  va.openJudgeEvalModal(submissionsList[1], { memberKey: 'j_b' });
-  assert.equal(makeEl('judgeEvalStatusBadge').textContent, 'Dar neįvertinta');
-  assert.equal(String(makeEl('scoreCreativity').value), '5');
-
-  // Save evaluation for Jury Member B (avg 7.0) -> overall jury average for film_2 = 8.0
+  // Save notes-only joint jury record for film_1 (scores left blank, optional)
+  va.openJudgeEvalModal(submissionsList[0]);
   ['scoreCreativity', 'scoreDirecting', 'scoreCamera', 'scoreSound', 'scoreImpact'].forEach((id) => {
-    makeEl(id).value = '7';
+    makeEl(id).value = '';
   });
+  makeEl('judgeEvalNotes').value = 'Stiprus žiūrovų favoritas.';
   await va.handleSaveJudgeEvaluation();
-  assert.ok(store.has('judge_evaluations/film_2__j_b'));
-  assert.equal(store.get('judge_evaluations/film_2__j_a').averageScore, 9);
-  assert.equal(store.get('judge_evaluations/film_2__j_b').averageScore, 7);
+  assert.ok(store.has('judge_evaluations/film_1__joint'));
+  assert.equal(store.get('judge_evaluations/film_1__joint').averageScore, null);
+  assert.equal(store.get('judge_evaluations/film_1__joint').notes, 'Stiprus žiūrovų favoritas.');
 
-  // Save evaluation for film_1 (avg 6.0)
-  va.openJudgeEvalModal(submissionsList[0], { memberKey: 'j_a' });
-  ['scoreCreativity', 'scoreDirecting', 'scoreCamera', 'scoreSound', 'scoreImpact'].forEach((id) => {
-    makeEl(id).value = '6';
-  });
-  await va.handleSaveJudgeEvaluation();
+  // Assign Category II 1st place to Komisijos Favoritas (film_2) via podium manager
+  makeEl('podiumCat2Place1').value = 'film_2';
+  await va.handleSaveCategoryPodiums();
+  assert.equal(store.get('submissions/film_2').isWinner, true);
+  assert.equal(store.get('submissions/film_2').juryPlace, 1);
+  assert.equal(store.get('submissions/film_2').awardTitle, '1-oji vieta');
 
-  // Rank mode = 'jury' must place Komisijos Favoritas (film_2, 8.0/10) BEFORE Geriausias Žiūrovams (film_1, 6.0/10 even though it has 40 votes)
+  // Rank mode = 'jury' places Komisijos Favoritas (film_2, 1st place & 8.0/10) BEFORE Geriausias Žiūrovams (film_1, 40 votes)
   makeEl('filterVotingRankMode').value = 'jury';
   makeEl('filterVotingStage').value = 'selected';
   makeEl('filterVotingAnalyticsCategory').value = 'all';
@@ -849,7 +846,7 @@ test('Jury system supports independent per-member scores, separate jury/audience
   assert.ok(juryOrderHtml.indexOf('Komisijos Favoritas') < juryOrderHtml.indexOf('Geriausias Žiūrovams'));
   assert.match(juryOrderHtml, /8 \/ 10|8\.0 \/ 10/);
 
-  // Rank mode = 'audience' must place Geriausias Žiūrovams (40 votes) BEFORE Komisijos Favoritas (5 votes)
+  // Rank mode = 'audience' places Geriausias Žiūrovams (40 votes) BEFORE Komisijos Favoritas (5 votes)
   makeEl('filterVotingRankMode').value = 'audience';
   va.renderVotingLeaderboard();
   const audOrderHtml = makeEl('votingLeaderboardBody').innerHTML;
@@ -878,4 +875,5 @@ test('Jury system supports independent per-member scores, separate jury/audience
   assert.match(rules, /match \/jury_members\/\{memberId\}[\s\S]*allow get, list: if true;[\s\S]*allow create, update, delete: if isSuperAdmin\(\);/);
   assert.match(rules, /match \/jury_private\/\{memberId\}[\s\S]*allow get: if isSuperAdmin\(\)[\s\S]*allow list, create, update, delete: if isSuperAdmin\(\);/);
 });
+
 

@@ -1073,11 +1073,11 @@ test('Admin participant PDF download avoids static HTTP 405 and builds a valid c
   assert.ok(submissionsJs.indexOf('hasBackendServer()') < submissionsJs.indexOf('/api/admin/submissions/pdf'));
 });
 
-test('voting.html permits voting when inVoting films exist even if settings/festival.showVoting or settings/global.votingOpen is false', () => {
+test('voting.html keeps public voting gated explicitly by ceremony-day settings (votingActive === true)', () => {
   const votingHtml = fs.readFileSync(new URL('../voting.html', import.meta.url), 'utf8');
-  assert.match(votingHtml, /const hasInVotingFilms = moviesList\.some/);
-  assert.match(votingHtml, /globalSettings\.votingOpen = hasInVotingFilms \|\| settingsPermitVoting \|\| primary\.showVoting === true/);
-  assert.doesNotMatch(votingHtml, /data\.votingOpen !== false && data\.votingActive !== false && data\.showVoting !== false/);
+  assert.match(votingHtml, /const explicitVotingOpen = primary\.votingActive === true && primary\.votingOpen !== false && primary\.showVoting !== false;/);
+  assert.match(votingHtml, /globalSettings\.votingOpen = explicitVotingOpen;/);
+  assert.doesNotMatch(votingHtml, /const hasInVotingFilms = moviesList\.some/);
 });
 
 test('Admin Jury & Winners UI keeps winners clickable/editable live with Firestore-first sync and no raw prompts', () => {
@@ -1151,12 +1151,12 @@ test('Real finalist films & full participant names power admin graphics, stream 
     filmTitle: 'Šviesos šešėlyje',
     category: 'II Kategorija (14–18 m.)',
     institution: 'Kauno gimnazija',
-    awardTitle: 'Grand Prix — Geriausias filmas',
+    awardTitle: '1-oji vieta — Geriausias filmas',
     juryPlace: 1
   });
   assert.match(htmlLt, /Aistė Kazlauskaitė/);
   assert.match(htmlLt, /Šviesos šešėlyje/);
-  assert.match(htmlLt, /Grand Prix — Geriausias filmas/);
+  assert.match(htmlLt, /1-oji vieta — Geriausias filmas/);
   assert.match(htmlLt, /1-oji vieta/);
 
   const plainLt = generateSubmissionPlainText({
@@ -1166,10 +1166,10 @@ test('Real finalist films & full participant names power admin graphics, stream 
     email: 'aiste@example.lt',
     phone: '+37060000000',
     location: 'Kaunas, Lietuva',
-    awardTitle: 'Grand Prix',
+    awardTitle: '1-oji vieta',
     juryPlace: 1
   });
-  assert.match(plainLt, /Grand Prix/);
+  assert.match(plainLt, /1-oji vieta/);
   assert.match(plainLt, /Komisijos vieta:\s*1/);
 });
 

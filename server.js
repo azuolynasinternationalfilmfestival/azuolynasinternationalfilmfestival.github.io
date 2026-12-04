@@ -469,7 +469,7 @@ function loadSettingsData() {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
       return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
     }
-    return {
+    const merged = {
       ...DEFAULT_SETTINGS,
       ...raw,
       submissionResponseTime: {
@@ -489,6 +489,10 @@ function loadSettingsData() {
         ...(raw.en && typeof raw.en === 'object' ? raw.en : {})
       }
     };
+    if (raw.votingActive === true && raw.showVoting === undefined) {
+      merged.showVoting = true;
+    }
+    return merged;
   } catch (err) {
     console.warn('[Settings Load Warning]:', err.message);
     return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
@@ -1235,7 +1239,7 @@ app.use((req, res, next) => {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Profilaktikos Režimas &bull; Ąžuolynas Film Fest</title>
   <link rel="icon" type="image/svg+xml" href="/assets/azuolynas-logo-tamsesnis.svg">
-  <link rel="alternate icon" type="image/png" href="/assets/azuolynas-logo-baltas-fonas.png">
+  <link rel="alternate icon" type="image/png" href="/assets/azuolynas-logo-tamsiam-fonui.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">

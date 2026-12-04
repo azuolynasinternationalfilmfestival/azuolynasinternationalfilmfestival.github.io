@@ -629,6 +629,9 @@ body.menu-drawer-open {
     height: 64px;
     padding: 0;
   }
+  .wrap, .container {
+    padding: 0 14px;
+  }
   .nav-bar {
     gap: 8px;
     padding: 0;
@@ -637,20 +640,31 @@ body.menu-drawer-open {
   .logo-wrap {
     gap: 8px;
     min-width: 0;
-    flex-shrink: 1;
-    overflow: hidden;
+    flex-shrink: 0;
+    overflow: visible;
+  }
+  .logo-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px;
+    border-radius: 6px;
+    background: #F4F1E6;
+    border: 1px solid #C2AA7E;
+    flex-shrink: 0;
+    line-height: 0;
   }
   .logo-img {
-    width: 30px;
-    height: 30px;
+    width: 24px;
+    height: 24px;
     flex-shrink: 0;
   }
   .logo-text {
-    font-size: clamp(0.85rem, 3.6vw, 1.02rem);
+    font-size: clamp(16px, 4.4vw, 20px);
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 110px;
+    overflow: visible;
+    text-overflow: clip;
+    max-width: none;
   }
   .header-actions {
     display: inline-flex;
@@ -710,10 +724,13 @@ body.menu-drawer-open {
   }
 }
 
-@media (max-width: 400px) {
+@media (max-width: 420px) {
+  .logo-wrap {
+    gap: 6px;
+  }
   .logo-text {
-    font-size: 0.85rem;
-    max-width: 72px;
+    font-size: clamp(15px, 4.2vw, 18px);
+    max-width: none;
   }
   .btn-nav-cta {
     padding: 0 9px;
@@ -725,7 +742,6 @@ body.menu-drawer-open {
 }
 
 @media (max-width: 350px) {
-  .logo-text,
   .header-actions .btn-nav-cta {
     display: none !important;
   }
@@ -1521,9 +1537,9 @@ body.menu-drawer-open {
   min-height: clamp(270px, 34vw, 350px);
   display: flex;
   align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 64px 20px 44px 20px;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 64px 0 44px 0;
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -1541,8 +1557,11 @@ body.menu-drawer-open {
 .edition-hero-content {
   position: relative;
   z-index: 2;
-  max-width: 820px;
+  width: 100%;
+  max-width: var(--container-max);
   margin: 0 auto;
+  padding: 0 20px;
+  text-align: left;
 }
 
 .edition-hero-title {
@@ -1571,7 +1590,7 @@ body.menu-drawer-open {
   font-size: clamp(0.92rem, 1.15vw, 1.04rem);
   color: var(--text-color);
   max-width: 720px;
-  margin: 0 auto;
+  margin: 0;
   line-height: 1.55;
 }
 
@@ -9561,23 +9580,52 @@ header.oak-header .logo-wrap {
   flex-shrink: 0;
 }
 
+.logo-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  border-radius: 6px;
+  background: #F4F1E6;
+  border: 1px solid #C2AA7E;
+  flex-shrink: 0;
+  line-height: 0;
+}
+
 header.oak-header .logo-img {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   object-fit: contain;
-  border-radius: 5px;
-  border: 1px solid var(--moss);
-  background: var(--surf);
+  border-radius: 3px;
+  border: none;
+  background: transparent;
+  display: block;
+}
+
+.drawer-logo-wrap .logo-badge {
+  padding: 3px;
+  border-radius: 6px;
+}
+
+.drawer-logo-wrap .logo-badge .logo-img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  display: block;
 }
 
 header.oak-header .logo-text {
   font-family: 'Bricolage Grotesque', system-ui, sans-serif;
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 700;
   letter-spacing: 0.01em;
   text-transform: uppercase;
   color: var(--paper);
   line-height: 1;
+  white-space: nowrap;
 }
 
 header.oak-header .oak-top-nav {
@@ -9691,53 +9739,93 @@ header.oak-header .oak-menu-btn .burger-icon .bar-3 {
   top: 10px;
 }
 
-/* Hero Content & Animated Oak Tree */
+/* Hero Content & Animated Oak Tree (Mockup SVG & Intro Reveal) */
 body.oak-home .oak-top , body.lt-oak-home .oak-top {
   position: relative;
-  padding-top: 14px;
-  padding-bottom: 24px;
+  padding-top: 18px;
+  padding-bottom: 28px;
 }
 
-body.oak-home .oak-tree , body.lt-oak-home .oak-tree {
+body.oak-home .oak-top .tree , body.lt-oak-home .oak-top .tree {
+  width: 100%;
+  max-width: 370px;
+  height: auto;
+  margin: 6px auto 0;
   display: block;
-  width: 256px;
-  height: 212px;
-  margin: 6px -14px -32px auto;
-  pointer-events: none;
   position: relative;
   z-index: 1;
+  pointer-events: none;
 }
 
-body.oak-home .oak-tree path.br , body.lt-oak-home .oak-tree path.br {
-  stroke: var(--bark);
-  fill: none;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: oakBranchDraw 1.05s ease forwards;
+body.oak-home .oak-top .tree svg , body.lt-oak-home .oak-top .tree svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
 }
 
-body.oak-home .oak-tree .lf , body.lt-oak-home .oak-tree .lf {
-  opacity: 0;
-  animation: oakLeafReveal 0.45s ease forwards;
+body.oak-home .oak-top .ln , body.lt-oak-home .oak-top .ln {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.09em;
+  margin-bottom: -0.09em;
 }
 
-@keyframes oakBranchDraw {
-  to {
-    stroke-dashoffset: 0;
-  }
+body.oak-home .oak-top .ln > span , body.lt-oak-home .oak-top .ln > span {
+  display: block;
 }
 
-@keyframes oakLeafReveal {
-  to {
-    opacity: 1;
-  }
+html.intro .oak-top #kamienas {
+  animation: up 0.75s cubic-bezier(0.3, 0.7, 0.2, 1) both;
 }
 
-body.oak-home.done .oak-tree *, body.lt-oak-home.done .oak-tree * {
-  animation: none !important;
-  stroke-dashoffset: 0 !important;
-  opacity: 1 !important;
+html.intro .oak-top #laja {
+  transform-origin: 550px 660px;
+  animation: bloom 1s 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+html.intro .oak-top #juosta-gale,
+html.intro .oak-top #juosta-priekyje {
+  animation: roll 0.95s 0.95s cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+
+html.intro .oak-top .ln > span {
+  animation: rise 0.7s 1.05s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+html.intro .oak-top em.ln > span {
+  animation-delay: 1.17s;
+}
+
+html.intro .oak-top .oak-name,
+html.intro .oak-top .oak-lead,
+html.intro .oak-top .oak-btns {
+  animation: fade 0.5s 1.4s both;
+}
+
+@keyframes up {
+  from { clip-path: inset(100% -20% 0 -20%); }
+  to { clip-path: inset(-20%); }
+}
+
+@keyframes bloom {
+  from { opacity: 0; transform: scale(0.72); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes roll {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(-5%); }
+}
+
+@keyframes rise {
+  from { transform: translateY(135%); }
+  to { transform: none; }
+}
+
+@keyframes fade {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
 }
 
 body.oak-home .oak-name , body.lt-oak-home .oak-name {
@@ -9761,7 +9849,7 @@ body.oak-home .oak-top h1 , body.lt-oak-home .oak-top h1 {
   letter-spacing: -0.03em;
   text-transform: none;
   color: var(--paper);
-  margin: 14px 0 12px;
+  margin: 22px 0 12px;
 }
 
 body.oak-home .oak-top h1 em , body.lt-oak-home .oak-top h1 em {
@@ -10182,12 +10270,13 @@ body.lt-oak-home .submit-card {
     padding-bottom: 36px;
   }
 
-  body.oak-home .oak-tree , body.lt-oak-home .oak-tree {
+  body.oak-home .oak-top .tree , body.lt-oak-home .oak-top .tree {
     position: absolute;
     right: 0;
-    bottom: 0;
-    width: 520px;
-    height: 540px;
+    top: 60px;
+    width: 475px;
+    max-width: 475px;
+    height: auto;
     margin: 0;
   }
 
@@ -10239,7 +10328,10 @@ body.lt-oak-home .submit-card {
   }
 
   header.oak-header .logo-text {
-    font-size: 19px;
+    font-size: clamp(16px, 4.4vw, 20px);
+    max-width: none;
+    overflow: visible;
+    text-overflow: clip;
   }
 
   header.oak-header .header-edition-link {
@@ -10266,11 +10358,29 @@ body.lt-oak-home .submit-card {
   }
 }
 
+@media (max-width: 420px) {
+  header.oak-header .oak-header-inner {
+    gap: 8px;
+  }
+  header.oak-header .logo-wrap {
+    gap: 6px;
+  }
+  header.oak-header .logo-text {
+    font-size: clamp(15px, 4.1vw, 18px);
+  }
+  header.oak-header .oak-header-right {
+    gap: 6px;
+  }
+  header.oak-header .oak-lang-links {
+    font-size: 13px;
+    gap: 5px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  body.oak-home .oak-tree * , body.lt-oak-home .oak-tree * {
+  html.intro .oak-top *,
+  body.oak-home .oak-top .tree * , body.lt-oak-home .oak-top .tree * {
     animation: none !important;
-    stroke-dashoffset: 0 !important;
-    opacity: 1 !important;
   }
 }
 
@@ -10351,13 +10461,7 @@ footer,
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-body.oak-home .oak-tree #juosta-gale path,
-body.lt-oak-home .oak-tree #juosta-gale path,
-body.oak-home .oak-tree #juosta-priekyje path,
-body.lt-oak-home .oak-tree #juosta-priekyje path {
-  opacity: 0;
-  animation: oakLeafReveal 0.65s ease forwards;
-}
+/* Intro animation rules applied via html.intro above */
 
 /* Interactive 16:9 Photo Carousel inside .oak-frame */
 .oak-carousel {
