@@ -138,106 +138,69 @@
     },
 
     /**
-     * Helper to show Instagram highlight dialog with copied text
+     * Share highlight using Web Share API or copy link + caption to clipboard with toast feedback
      */
-    async openInstagramModal(highlightText, url, options = {}) {
+    async shareHighlight(highlightText, url, options = {}) {
       const isLt = document.documentElement.lang === "lt" || window.location.pathname.includes("/lt/");
-      const fullShareText = `${highlightText}\n\n${getAbsoluteUrl(url)}\n\n#AzuolynasFilmFest #YouthCinema #StudentsFilmFestival #ShortFilms #Kaunas`;
+      const targetUrl = getAbsoluteUrl(url);
+      const fullShareText = `${highlightText}\n\n${targetUrl}`;
 
-      // Copy highlight text to clipboard
-      const copied = await copyToClipboard(fullShareText);
-
-      if (copied) {
-        showToast(
-          isLt
-            ? "Instagram įrašo tekstas ir nuoroda nukopijuoti į iškarpinę!"
-            : "Instagram highlight caption & link copied to clipboard!"
-        );
-      }
-
-      // If mobile supports Web Share API, prompt native share sheet (which often includes Instagram Stories/Feed/Direct)
-      if (navigator.share && /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
         try {
           await navigator.share({
             title: options.title || "Ąžuolynas Film Festival",
             text: highlightText,
-            url: getAbsoluteUrl(url)
+            url: targetUrl
           });
           return;
         } catch (err) {
-          // If user cancels or share is dismissed, continue to open the modal
-          if (err.name !== "AbortError") {
-            console.log("Web Share fallback to modal", err);
-          }
+          if (err && err.name === "AbortError") return;
         }
       }
 
-      // Display the helper modal
-      const modal = document.getElementById("instagramShareModal");
-      if (modal) {
-        const pre = document.getElementById("igModalTextPreview");
-        if (pre) pre.textContent = fullShareText;
-
-        const heading = document.getElementById("igModalHeading");
-        if (heading && options.heading) heading.textContent = options.heading;
-
-        const sub = document.getElementById("igModalSub");
-        if (sub && options.sub) sub.textContent = options.sub;
-
-        modal.classList.add("active");
-      } else {
-        // Fallback: prompt to open Instagram directly
-        const openNow = confirm(
+      const copied = await copyToClipboard(fullShareText);
+      if (copied) {
+        showToast(
           isLt
-            ? "Nuoroda nukopijuota! Ar norite atidaryti „Instagram“ dabar?"
-            : "Highlight copied! Would you like to open Instagram now?"
+            ? "Nuoroda ir aprašymas nukopijuoti į iškarpinę."
+            : "Link and description copied to clipboard."
         );
-        if (openNow) {
-          window.open("https://www.instagram.com/azuolynas.iff", "_blank");
-        }
+      } else {
+        showToast(isLt ? "Nepavyko nukopijuoti nuorodos." : "Could not copy link.", "error");
       }
-    },
-
-    closeInstagramModal() {
-      const modal = document.getElementById("instagramShareModal");
-      if (modal) modal.classList.remove("active");
     },
 
     /**
-     * Share Edition to Instagram
+     * Share Edition highlight
      */
     shareEditionInstagram(year, title, pageUrl, subtitle) {
       const isLt = document.documentElement.lang === "lt" || window.location.pathname.includes("/lt/");
       const heading = title || `FEST ${year || "2027"}`;
       const url = pageUrl || window.location.pathname;
       const text = isLt
-        ? `${heading} – Ąžuolyno tarptautinis mokinių filmų festivalis.\n${subtitle || 'Keturios žemynų istorijos ir talentingiausi jaunieji kūrėjai viename ekrane.'}\nPeržiūrėkite festivalio akimirkas ir laureatus.`
-        : `${heading} – Ąžuolynas International Students Film Festival.\n${subtitle || 'Youth films from four continents uniting on one screen.'}\nExplore highlights, stories, and winners.`;
+        ? `${heading} – Ąžuolyno tarptautinis mokinių filmų festivalis.${subtitle ? "\n" + subtitle : ""}`
+        : `${heading} – Ąžuolynas International Students Film Festival.${subtitle ? "\n" + subtitle : ""}`;
 
-      this.openInstagramModal(text, url, {
-        heading: isLt ? `Dalintis ${heading} „Instagram“` : `Share ${heading} on Instagram`,
-        sub: isLt ? "Tekstas ir nuoroda paruošti klijavimui į Stories arba Post!" : "Caption and link are copied and ready for your Story or Post!"
-      });
+      this.shareHighlight(text, url, { title: heading });
     },
 
     /**
-     * Share Festival Results to Instagram
+     * Share Festival Results highlight
      */
     shareResultsInstagram() {
       const isLt = document.documentElement.lang === "lt" || window.location.pathname.includes("/lt/");
       const url = window.location.pathname + "#results";
       const text = isLt
-        ? `Oficialūs Ąžuolyno tarptautinio mokinių filmų festivalio rezultatai.\nSveikiname visus laureatus ir dalyvius iš viso pasaulio. Žiūrėkite nugalėtojų filmus ir ceremoniją:`
-        : `Official Ąžuolynas International Students Film Festival results.\nCelebrating youth directors and laureates worldwide. Watch the winning films:`;
+        ? "Ąžuolyno tarptautinio mokinių filmų festivalio rezultatai."
+        : "Ąžuolynas International Students Film Festival results.";
 
-      this.openInstagramModal(text, url, {
-        heading: isLt ? "Dalintis festivalio rezultatais" : "Share Festival Results on Instagram",
-        sub: isLt ? "Nukopijuota! Pasidalykite laureatų pasiekimais su draugais." : "Copied! Celebrate the young winners on your Instagram."
+      this.shareHighlight(text, url, {
+        title: isLt ? "Festivalio rezultatai" : "Festival Results"
       });
     },
 
     /**
-     * Share Winner to Instagram
+     * Share Winner highlight
      */
     shareWinnerInstagram(winnerId) {
       const isLt = document.documentElement.lang === "lt" || window.location.pathname.includes("/lt/");
@@ -247,17 +210,16 @@
 
       if (winner) {
         text = isLt
-          ? `Laureatas: „${winner.filmTitle || 'Filmas'}“\nAutorius: ${winner.name || 'Dalyvis'} (${winner.institution || winner.location || ''})\nNominacija: ${winner.awardTitle || 'Laureatas'}\nKategorija: ${winner.category || ''}\n\nŽiūrėkite filmą Ąžuolyno filmų festivalio platformoje.`
-          : `Winner: "${winner.filmTitle || 'Film'}"\nFilmmaker: ${winner.name || 'Student'} (${winner.institution || winner.location || ''})\nAward: ${winner.awardTitle || 'Laureate'}\nCategory: ${winner.category || ''}\n\nWatch this winning film on the Ąžuolynas Fest platform.`;
+          ? `Laureatas: „${winner.filmTitle || 'Filmas'}“\nAutorius: ${winner.name || 'Dalyvis'}${winner.institution || winner.location ? ` (${winner.institution || winner.location})` : ""}\nNominacija: ${winner.awardTitle || 'Laureatas'}${winner.category ? `\nKategorija: ${winner.category}` : ""}`
+          : `Laureate: "${winner.filmTitle || 'Film'}"\nAuthor: ${winner.name || 'Student'}${winner.institution || winner.location ? ` (${winner.institution || winner.location})` : ""}\nAward: ${winner.awardTitle || 'Laureate'}${winner.category ? `\nCategory: ${winner.category}` : ""}`;
       } else {
         text = isLt
-          ? `Ąžuolyno tarptautinio mokinių filmų festivalio laureatas. Žiūrėkite nugalėtojo darbą:`
-          : `Ąžuolynas International Students Film Festival winner. Watch the winning film:`;
+          ? "Ąžuolyno tarptautinio mokinių filmų festivalio laureatas."
+          : "Ąžuolynas International Students Film Festival laureate.";
       }
 
-      this.openInstagramModal(text, url, {
-        heading: isLt ? "Dalintis laureato pergale" : "Share Winner on Instagram",
-        sub: isLt ? "Laureato aprašymas nukopijuotas! Paskelbkite savo istorijoje." : "Winner highlight copied! Ready to paste into your Story."
+      this.shareHighlight(text, url, {
+        title: winner ? (winner.filmTitle || "Ąžuolynas Film Festival") : "Ąžuolynas Film Festival"
       });
     },
 

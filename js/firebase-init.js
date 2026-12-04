@@ -236,5 +236,5 @@ export const DEFAULT_CONTENT = {
   maintenanceMode: false,
   archiveVisibility: true,
   recordingVideoUrl: "",
-  prizesPhotoUrl: "https://firebasestorage.googleapis.com/v0/b/azuolynas-film-fest.firebasestorage.app/o/IMG_3463.jpeg?alt=media&token=af7892ca-e78e-4198-b686-e0181472e8da"
+  prizesPhotoUrl: "https://i.postimg.cc/25ttPB5q/laureatai-2026-04-30-01.jpg"
 };

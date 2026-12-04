@@ -854,15 +854,14 @@ test('SEO metadata, canonical, og:image, twitter cards, sitemap, and valid JSON-
   assert.equal(sitemap.includes('admin.html'), false, 'sitemap.xml must not expose admin.html');
 });
 
-test('2026 edition uses 6612 cover and all 7 new ceremony/laureate photos while preserving statuette photo', () => {
+test('2026 edition uses 6612 cover and only 3 approved public photos while keeping legacy records hidden', () => {
   const COVER_6612 = 'https://i.postimg.cc/vmKKp6m6/ceremonija-2026-03-6612.jpg';
-  const STATUETTE_URL = 'https://firebasestorage.googleapis.com/v0/b/azuolynas-film-fest.firebasestorage.app/o/IMG_3463.jpeg?alt=media&token=af7892ca-e78e-4198-b686-e0181472e8da';
-  const ALL_NEW_2026_PHOTOS = [
+  const HALL_PHOTO = 'https://i.postimg.cc/25ttPB5n/ceremonija-2026-04-30-01.jpg';
+  const LAUREATES_PHOTO = 'https://i.postimg.cc/25ttPB5q/laureatai-2026-04-30-01.jpg';
+  const APPROVED_THREE = [COVER_6612, HALL_PHOTO, LAUREATES_PHOTO];
+  const HIDDEN_2026_PHOTOS = [
     'https://i.postimg.cc/5trrZFtv/ceremonija-2026-02.jpg',
-    COVER_6612,
-    'https://i.postimg.cc/25ttPB5n/ceremonija-2026-04-30-01.jpg',
     'https://i.postimg.cc/jj11GJjD/ceremonija-2026-04-30-02.jpg',
-    'https://i.postimg.cc/25ttPB5q/laureatai-2026-04-30-01.jpg',
     'https://i.postimg.cc/vmKKp6mV/laureatai-2026-04-30-02.jpg',
     'https://i.postimg.cc/tgccLVgZ/laureatai-2026-04-30-03.jpg'
   ];
@@ -874,23 +873,23 @@ test('2026 edition uses 6612 cover and all 7 new ceremony/laureate photos while 
   assert.equal(ed2026.date, '2026 m. balandžio 30 d.');
   assert.equal(ed2026.dateEn, 'April 30, 2026');
   assert.match(ed2026.story, /What If/);
-  assert.ok(ed2026.photos.some(p => p.url === STATUETTE_URL && p.album === 'prizes'));
-  for (const photoUrl of ALL_NEW_2026_PHOTOS) {
-    assert.ok(ed2026.photos.some(p => p.url === photoUrl), `data/editions.json 2026 missing ${photoUrl}`);
+  assert.deepEqual(
+    ed2026.photos.filter(p => p.hidden !== true).map(p => p.url),
+    APPROVED_THREE,
+    'data/editions.json 2026 must expose only the 3 approved photos publicly'
+  );
+  for (const hiddenUrl of HIDDEN_2026_PHOTOS) {
+    assert.ok(
+      ed2026.photos.some(p => p.url === hiddenUrl && p.hidden === true),
+      `data/editions.json 2026 should keep ${hiddenUrl} marked hidden: true`
+    );
   }
 
-  for (const relPath of [
-    '../js/content.js',
-    '../lt/azuolynas-fest-2026.html',
-    '../en/azuolynas-fest-2026.html'
-  ]) {
-    const content = fs.readFileSync(new URL(relPath, import.meta.url), 'utf8');
-    assert.ok(content.includes(STATUETTE_URL), `${relPath} must preserve statuette URL`);
-    assert.match(content, /What If/, `${relPath} must mention What If theme`);
-    assert.doesNotMatch(content, /2026-04-17|2026 m\. balandžio 17 d\.|April 17(?:th)?,\s*2026/, `${relPath} must not use outdated April 17 date`);
-    for (const photoUrl of ALL_NEW_2026_PHOTOS) {
-      assert.ok(content.includes(photoUrl), `${relPath} must include ${photoUrl}`);
-    }
+  const contentJs = fs.readFileSync(new URL('../js/content.js', import.meta.url), 'utf8');
+  assert.match(contentJs, /What If/, 'js/content.js must mention What If theme');
+  assert.doesNotMatch(contentJs, /2026-04-17|2026 m\. balandžio 17 d\.|April 17(?:th)?,\s*2026/, 'js/content.js must not use outdated April 17 date');
+  for (const photoUrl of APPROVED_THREE) {
+    assert.ok(contentJs.includes(photoUrl), `js/content.js must include ${photoUrl}`);
   }
 
   for (const relPath of [
@@ -899,17 +898,23 @@ test('2026 edition uses 6612 cover and all 7 new ceremony/laureate photos while 
   ]) {
     const html = fs.readFileSync(new URL(relPath, import.meta.url), 'utf8');
     assert.match(html, new RegExp(`<meta\\s+property="og:image"\\s+content="${COVER_6612.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`), `${relPath} og:image should be 6612`);
-    assert.match(html, new RegExp(`id="editionHeroSection"[^>]*${COVER_6612.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), `${relPath} hero bg should be 6612`);
-    assert.match(html, new RegExp(`id="editionGalleryGrid"[\\s\\S]*?${STATUETTE_URL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), `${relPath} gallery must keep statuettes`);
     assert.match(html, /"startDate":\s*"2026-04-30"/, `${relPath} JSON-LD startDate should be 2026-04-30`);
     assert.match(html, /"endDate":\s*"2026-04-30"/, `${relPath} JSON-LD endDate should be 2026-04-30`);
     assert.doesNotMatch(html, /15:00|18:00/, `${relPath} must not contain unconfirmed ceremony times`);
+    assert.doesNotMatch(html, /2026-04-17|2026 m\. balandžio 17 d\.|April 17(?:th)?,\s*2026/, `${relPath} must not use outdated April 17 date`);
+    for (const photoUrl of APPROVED_THREE) {
+      assert.ok(html.includes(photoUrl), `${relPath} must render ${photoUrl}`);
+    }
+    for (const hiddenUrl of HIDDEN_2026_PHOTOS) {
+      assert.equal(html.includes(hiddenUrl), false, `${relPath} must not render hidden photo ${hiddenUrl}`);
+    }
   }
 
   for (const indexRel of ['../lt/index.html', '../en/index.html']) {
     const idxHtml = fs.readFileSync(new URL(indexRel, import.meta.url), 'utf8');
-    assert.ok(idxHtml.includes(COVER_6612), `${indexRel} 2026 edition card should use cover 6612`);
-    assert.ok(idxHtml.includes(STATUETTE_URL), `${indexRel} must preserve statuette URL`);
+    for (const photoUrl of APPROVED_THREE) {
+      assert.ok(idxHtml.includes(photoUrl), `${indexRel} should include approved photo ${photoUrl}`);
+    }
     assert.match(idxHtml, /What If/, `${indexRel} should mention FEST 2026 What If theme`);
     assert.doesNotMatch(idxHtml, /2026 m\. balandžio 17 d\.|April 17th, 2026/, `${indexRel} must use April 30 date for FEST 2026`);
   }
@@ -1370,4 +1375,63 @@ test('Batch 3B: qr-code.js encodes valid ISO/IEC 18004 QR matrices and static ho
     assert.match(src, /hasBackendServer|FestivalApi\.hasServer/, `${rel} must guard /api/* calls for static hosting`);
   }
 });
+
+test('Instagram share modal removed, criticalCss prevents overlay flash, edition pages follow mockup, and zero legacy IMG_34 URLs remain', () => {
+  for (const rel of ['../lt/index.html', '../en/index.html']) {
+    const html = fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
+    assert.equal(html.includes('instagramShareModal'), false, `${rel} must not contain #instagramShareModal`);
+    assert.equal(html.includes('openInstagramModal'), false, `${rel} must not reference openInstagramModal`);
+    assert.equal(html.includes('share-modal-overlay'), false, `${rel} must not contain .share-modal-overlay`);
+  }
+
+  const styleCss = fs.readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(styleCss, /\.share-modal/, 'style.css must not contain .share-modal rules');
+
+  const socialJs = fs.readFileSync(new URL('../js/social-share.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(socialJs, /instagramShareModal|openInstagramModal/, 'social-share.js must not reference deleted share modal');
+  assert.match(socialJs, /navigator\.share/, 'social-share.js should support native Web Share API');
+
+  for (const rel of [
+    '../lt/azuolynas-fest-2026.html',
+    '../en/azuolynas-fest-2026.html',
+    '../lt/azuolynas-fest-2027.html',
+    '../en/azuolynas-fest-2027.html'
+  ]) {
+    const html = fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
+    assert.match(html, /class="ed-top"/, `${rel} must use mockup .ed-top hero`);
+    assert.match(html, /class="ed-facts"/, `${rel} must use mockup .ed-facts bar`);
+    assert.match(html, /class="ed-sec"/, `${rel} must use mockup .ed-sec 2-column sections`);
+    assert.match(html, /<figure class="ed-fig"/, `${rel} must use <figure class="ed-fig"> with captions below`);
+    assert.match(html, /cms-hydrating/, `${rel} must prevent unhydrated CMS text flash`);
+    assert.doesNotMatch(html, /gallery-overlay-hint/, `${rel} must not overlay text on photos`);
+  }
+
+  const publicFilesToScan = [
+    '../index.html', '../voting.html', '../live.html', '../privacy-policy.html', '../terms-of-service.html',
+    '../lt/index.html', '../en/index.html', '../lt/azuolynas-fest-2026.html', '../en/azuolynas-fest-2026.html',
+    '../lt/azuolynas-fest-2027.html', '../en/azuolynas-fest-2027.html', '../lt/edition.html', '../en/edition.html',
+    '../lt/faq.html', '../en/faq.html', '../lt/privatumo-politika.html', '../en/privacy-policy.html',
+    '../lt/naudojimosi-taisykles.html', '../en/terms-of-service.html',
+    '../js/content-public.js', '../js/photo-lightbox.js', '../js/content.js'
+  ];
+  for (const rel of publicFilesToScan) {
+    const body = fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
+    assert.doesNotMatch(body, /IMG_34/, `${rel} must not contain legacy IMG_34 URLs`);
+    if (rel.endsWith('.html') && body.includes('<style id="criticalCss">')) {
+      assert.match(body, /\.modal-curtain:not\(\.active\)/, `${rel} criticalCss must hide inactive overlays synchronously`);
+    }
+  }
+
+  const ctx = vm.createContext({ location: { pathname: '/lt/index.html' } });
+  ctx.window = ctx;
+  vm.runInContext(fs.readFileSync(new URL('../js/content-public.js', import.meta.url), 'utf8'), ctx);
+  const filtered = ctx.FestivalContentPublic.filterVisiblePhotos([
+    { url: 'https://i.postimg.cc/vmKKp6m6/ceremonija-2026-03-6612.jpg' },
+    { url: 'https://i.postimg.cc/5trrZFtv/ceremonija-2026-02.jpg', hidden: true },
+    { url: 'https://firebasestorage.googleapis.com/v0/b/azuolynas-film-fest.firebasestorage.app/o/IMG_3463.jpeg?alt=media' }
+  ]);
+  assert.equal(filtered.length, 1);
+  assert.equal(filtered[0].url, 'https://i.postimg.cc/vmKKp6m6/ceremonija-2026-03-6612.jpg');
+});
+
 

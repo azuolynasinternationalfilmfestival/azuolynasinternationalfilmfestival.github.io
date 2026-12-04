@@ -93,30 +93,33 @@
     }
 
     normalizePhotos(list) {
-      if (!Array.isArray(list) || list.length === 0) {
+      const visibleList = Array.isArray(list)
+        ? list.filter((p) => p && p.url && p.hidden !== true && !String(p.url).includes("firebasestorage.app/o/IMG_"))
+        : [];
+      if (visibleList.length === 0) {
         return [
           {
             id: "ph_1",
-            caption: this.lang === "lt" ? "Akimirkos iš 2025 m. festivalio ceremonijos Kauno tarptautinėje gimnazijoje" : "Moments from the 2025 Film Festival Ceremony at Kaunas International Gymnasium",
-            url: "https://firebasestorage.googleapis.com/v0/b/azuolynas-film-fest.firebasestorage.app/o/IMG_3458.jpeg?alt=media&token=224af1bd-25ff-494e-8136-fbf330d3ad5b",
+            caption: this.lang === "lt" ? "Ceremonija, 2026-04-30" : "Ceremony, 2026-04-30",
+            url: "https://i.postimg.cc/vmKKp6m6/ceremonija-2026-03-6612.jpg",
             album: "ceremony"
           },
           {
             id: "ph_2",
-            caption: this.lang === "lt" ? "Festivalio laureatai, svečiai ir komisijos nariai 2025 m." : "Festival laureates, jury and attendees celebrating in 2025",
-            url: "https://firebasestorage.googleapis.com/v0/b/azuolynas-film-fest.firebasestorage.app/o/IMG_3459.jpeg?alt=media&token=dfdda212-9ea6-433f-af80-8c5b5b57f361",
-            album: "laureates"
+            caption: this.lang === "lt" ? "Salėje, 2026-04-30" : "In the hall, 2026-04-30",
+            url: "https://i.postimg.cc/25ttPB5n/ceremonija-2026-04-30-01.jpg",
+            album: "ceremony"
           },
           {
             id: "ph_3",
-            caption: this.lang === "lt" ? "Oficialūs festivalio apdovanojimai, ąžuolo statulėlės ir laureatų diplomai" : "Official festival trophies, handcrafted oak awards, and laureate diplomas",
-            url: "https://firebasestorage.googleapis.com/v0/b/azuolynas-film-fest.firebasestorage.app/o/IMG_3463.jpeg?alt=media&token=af7892ca-e78e-4198-b686-e0181472e8da",
-            album: "prizes"
+            caption: this.lang === "lt" ? "Laureatai, 2026-04-30" : "Laureates, 2026-04-30",
+            url: "https://i.postimg.cc/25ttPB5q/laureatai-2026-04-30-01.jpg",
+            album: "laureates"
           }
         ];
       }
 
-      return list.map((p, idx) => {
+      return visibleList.map((p, idx) => {
         let album = p.album || "ceremony";
         const cap = (p.caption || "").toLowerCase();
         if (cap.includes("priz") || cap.includes("award") || cap.includes("troph") || cap.includes("taur")) {
@@ -243,30 +246,15 @@
         return;
       }
 
-      const t = i18n[this.lang];
-
       container.innerHTML = this.filteredPhotos.map((p, idx) => `
-        <div class="gallery-item-pro" data-idx="${idx}" role="button" tabindex="0" aria-label="${p.caption}">
+        <figure class="gallery-item-pro" data-idx="${idx}" role="button" tabindex="0" aria-label="${p.caption}">
           <div class="gallery-item-media-pro">
             <img src="${p.url}" alt="${p.caption}" width="1200" height="800" loading="lazy" decoding="async">
-            <div class="gallery-overlay-badge">${p.album ? p.album.toUpperCase() : "PHOTO"}</div>
-            <div class="gallery-hover-actions">
-              <span class="gallery-view-btn">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
-                ${t.viewFull}
-              </span>
-            </div>
           </div>
-          <div class="gallery-caption-pro">
+          <figcaption class="gallery-caption-pro">
             <p class="gallery-caption-text">${p.caption}</p>
-            <div class="gallery-caption-footer">
-              <span class="gallery-photo-num">#${idx + 1}</span>
-              <button type="button" class="btn-quick-zoom" title="${t.zoomIn}" onclick="event.stopPropagation(); window.FestivalLightbox.open(${idx});">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/><path d="M11 8v6M8 11h6"/></svg>
-              </button>
-            </div>
-          </div>
-        </div>
+          </figcaption>
+        </figure>
       `).join("");
 
       container.querySelectorAll(".gallery-item-pro").forEach((el) => {

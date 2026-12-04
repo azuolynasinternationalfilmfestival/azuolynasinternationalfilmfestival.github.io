@@ -6,9 +6,9 @@
 (function (global) {
   "use strict";
 
-  var DEFAULT_HERO =
-    "https://firebasestorage.googleapis.com/v0/b/azuolynas-film-fest.firebasestorage.app/o/IMG_3458.jpeg?alt=media&token=224af1bd-25ff-494e-8136-fbf330d3ad5b";
+  var DEFAULT_HERO = "https://i.postimg.cc/vmKKp6m6/ceremonija-2026-03-6612.jpg";
   var COVER_2026 = "https://i.postimg.cc/vmKKp6m6/ceremonija-2026-03-6612.jpg";
+  var DEFAULT_PRIZES_PHOTO = "https://i.postimg.cc/25ttPB5q/laureatai-2026-04-30-01.jpg";
 
   function escapeHtml(str) {
     return String(str == null ? "" : str)
@@ -44,6 +44,13 @@
       .join("");
   }
 
+  function filterVisiblePhotos(list) {
+    if (!Array.isArray(list)) return [];
+    return list.filter(function (p) {
+      return p && p.url && p.hidden !== true && String(p.url).indexOf("firebasestorage.app/o/IMG_") === -1;
+    });
+  }
+
   function isLegacyOutdated2026(ed) {
     if (!ed) return false;
     var hero = String(ed.heroImage || "");
@@ -52,7 +59,7 @@
     var updated = String(ed.updatedAt || "");
     return (
       (!updated || updated < "2026-11-23T09:00:00.000Z") &&
-      (!hero || hero.indexOf("IMG_3458") !== -1 || hero.indexOf("IMG_3459") !== -1 || dt.indexOf("balandžio 17") !== -1 || dtEn.indexOf("April 17") !== -1)
+      (!hero || hero.indexOf("firebasestorage.app/o/IMG_") !== -1 || dt.indexOf("balandžio 17") !== -1 || dtEn.indexOf("April 17") !== -1)
     );
   }
 
@@ -223,9 +230,9 @@
     if (!doc) return doc;
     var yr = String(doc.year || doc.id || "").trim();
     var rich2026StoryLt =
-      "Jau šeštus metus iš eilės Kauno tarptautinė gimnazija (Vytauto pr. 50, Kaunas) tapo jaunimo kino meno centru. 2026 m. balandžio 30 d. mokykloje vyko tradicinis tarptautinis mokinių kino festivalis „Ąžuolynas“ (FEST 2026), kurio pagrindinė kūrybinė tema buvo „What If“.\n\nŠių metų festivalio mastas išties įspūdingas: kaip pastebėjo direktoriaus pavaduotoja ugdymui, atliekanti direktoriaus funkcijas, Marija Daunorienė, dalyvių geografija išsiplėtė net iki 4 žemynų — konkurse varžėsi jaunieji talentai iš Europos, Azijos, Šiaurės Amerikos ir Afrikos. Darbus vertino profesionali tarptautinė komisija iš Italijos, Serbų Respublikos ir Lietuvos.\n\nMūsų gimnazijos pergalės jaunesniojoje kategorijoje:\n• Dominikas Šuškevič (8c klasė) – I VIETA.\n• „Drama club“ kolektyvas (vad. Elena Dosė-Drelingienė) – III VIETA.\n\nTarptautinė programa ir specialūs prizai:\n• Vyresniųjų kategorija: I vieta – Armėnija, II vieta – Estija ir Kanada, III vieta – Kanada.\n• Specialūs festivalio prizai įteikti Vilniaus ir Kenijos komandoms.\n\nIškilmingą vakarą vainikavo 11 klasės teatro dalyko mokinių kūrybinis pasirodymas ant scenos, kuriame kartu su mokiniais pasirodė ir festivalio vadovė Karina Brdar.";
+      "2026 m. balandžio 30 d. Kauno tarptautinėje gimnazijoje (Vytauto pr. 50, Kaunas) vyko šeštasis tarptautinis mokinių kino festivalis „Ąžuolynas“. Tema – „What If“.\n\nKonkurse dalyvavo mokiniai iš Europos, Azijos, Šiaurės Amerikos ir Afrikos. Filmus vertino komisija iš Italijos, Serbų Respublikos ir Lietuvos. Pasak direktoriaus pavaduotojos ugdymui, atliekančios direktoriaus funkcijas, Marijos Daunorienės, dalyvių geografija išsiplėtė iki keturių žemynų.";
     var rich2026StoryEn =
-      "For the sixth consecutive year, Kaunas International Gymnasium (Vytauto pr. 50, Kaunas) became a vibrant hub for youth cinematic art. On April 30, 2026, the school hosted the traditional international students film festival 'Ąžuolynas' (FEST 2026) under the creative theme 'What If'.\n\nThe scale of the 2026 edition was remarkable: as noted by Marija Daunorienė, Deputy Director for Education acting as Director, participation expanded across 4 continents — bringing together young filmmakers from Europe, Asia, North America, and Africa. Entries were evaluated by an international jury of television and international relations professionals from Italy, Republika Srpska, and Lithuania.\n\nSchool Victories (Junior Category):\n• Dominikas Šuškevič (Grade 8c) – 1ST PLACE.\n• 'Drama Club' troupe (directed by Elena Dosė-Drelingienė) – 3RD PLACE.\n\nInternational Awards & Special Honors:\n• Senior Category: 1st Place – Armenia, 2nd Place – Estonia & Canada, 3rd Place – Canada.\n• Special Jury Prizes were awarded to the Vilnius and Kenya teams.\n\nA memorable highlight of the gala evening was a theatrical stage performance by 11th-grade drama students, joined on stage by festival director Karina Brdar.";
+      "On April 30, 2026, Kaunas International Gymnasium (Vytauto pr. 50, Kaunas) hosted the sixth Ąžuolynas International Students Film Festival. Theme: 'What If'.\n\nStudents from Europe, Asia, North America, and Africa took part in the competition. Films were evaluated by a jury from Italy, Republika Srpska, and Lithuania. According to Deputy Director for Education acting as Director Marija Daunorienė, participation expanded across four continents.";
 
     if (yr === "2026" && isLegacyOutdated2026(doc)) {
       return {
@@ -235,24 +242,30 @@
         titleEn: "FEST 2026",
         date: "2026 m. balandžio 30 d.",
         dateEn: "April 30, 2026",
-        subtitle: "Tema: „What If“ • Kino šventė Kauno tarptautinėje gimnazijoje: net keturi žemynai viename ekrane!",
-        subtitleEn: "Theme: 'What If' • Cinema Celebration at Kaunas International Gymnasium: Four Continents on One Screen!",
+        subtitle: "Tema: „What If“",
+        subtitleEn: "Theme: 'What If'",
         story: rich2026StoryLt,
         storyEn: rich2026StoryEn,
         heroImage: COVER_2026,
         videoUrl: sanitizeVideoUrl(doc.videoUrl),
-        photos: doc.photos || []
+        photos: filterVisiblePhotos(doc.photos)
       };
     }
+    var rawHero = String(doc.heroImage || "");
+    var cleanHero = rawHero.indexOf("firebasestorage.app/o/IMG_") !== -1 ? "" : rawHero;
     var out = {
       ...doc,
       year: yr || doc.year,
       videoUrl: sanitizeVideoUrl(doc.videoUrl),
-      heroImage: safeUrl(doc.heroImage, yr === "2026" ? COVER_2026 : DEFAULT_HERO)
+      heroImage: safeUrl(cleanHero, yr === "2026" ? COVER_2026 : DEFAULT_HERO),
+      photos: filterVisiblePhotos(doc.photos)
     };
+    if (Array.isArray(doc.archivePhotos)) {
+      out.archivePhotos = filterVisiblePhotos(doc.archivePhotos);
+    }
     if (yr === "2026") {
-      if (!out.story || String(out.story).trim().length < 180) out.story = rich2026StoryLt;
-      if (!out.storyEn || String(out.storyEn).trim().length < 180) out.storyEn = rich2026StoryEn;
+      if (!out.story || String(out.story).trim().length < 60) out.story = rich2026StoryLt;
+      if (!out.storyEn || String(out.storyEn).trim().length < 60) out.storyEn = rich2026StoryEn;
     }
     return out;
   }
@@ -290,7 +303,17 @@
       if (!key || key.indexOf("_") !== -1) return;
 
       if (key === "home") {
-        catalog.home = { ...data, id: "home", _fromContentDoc: !!fromContentCollection };
+        var homePrize = String(data.prizesPhotoUrl || "");
+        var cleanPrize = homePrize && homePrize.indexOf("firebasestorage.app/o/IMG_") === -1 ? homePrize : DEFAULT_PRIZES_PHOTO;
+        catalog.home = {
+          ...data,
+          id: "home",
+          heroImage: safeUrl(String(data.heroImage || "").indexOf("firebasestorage.app/o/IMG_") !== -1 ? "" : data.heroImage, DEFAULT_HERO),
+          prizesPhotoUrl: cleanPrize,
+          photos: filterVisiblePhotos(data.photos),
+          archivePhotos: Array.isArray(data.archivePhotos) ? filterVisiblePhotos(data.archivePhotos) : undefined,
+          _fromContentDoc: !!fromContentCollection
+        };
         if (onHomeContent) onHomeContent(catalog.home);
         if (!targetYear) applyDynamicSeo(catalog.home, lang);
         return;
@@ -499,6 +522,7 @@
   global.FestivalContentPublic = {
     safeUrl: safeUrl,
     escapeHtml: escapeHtml,
+    filterVisiblePhotos: filterVisiblePhotos,
     setTextIfChanged: setTextIfChanged,
     setHtmlIfChanged: setHtmlIfChanged,
     renderPublicJuryMembers: renderPublicJuryMembers,

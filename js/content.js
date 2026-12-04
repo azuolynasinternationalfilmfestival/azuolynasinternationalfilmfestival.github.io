@@ -10,11 +10,9 @@
 import { db, storage, auth, DEFAULT_CONTENT } from "./firebase-init.js";
 import { showToast } from "./ui-feedback.js";
 
-const DEFAULT_HERO_FALLBACK =
-  "https://firebasestorage.googleapis.com/v0/b/azuolynas-film-fest.firebasestorage.app/o/IMG_3458.jpeg?alt=media&token=224af1bd-25ff-494e-8136-fbf330d3ad5b";
+const DEFAULT_HERO_FALLBACK = "https://i.postimg.cc/vmKKp6m6/ceremonija-2026-03-6612.jpg";
 const COVER_6612 = "https://i.postimg.cc/vmKKp6m6/ceremonija-2026-03-6612.jpg";
-const STATUETTE_URL =
-  "https://firebasestorage.googleapis.com/v0/b/azuolynas-film-fest.firebasestorage.app/o/IMG_3463.jpeg?alt=media&token=af7892ca-e78e-4198-b686-e0181472e8da";
+const STATUETTE_URL = "https://i.postimg.cc/25ttPB5q/laureatai-2026-04-30-01.jpg";
 
 const DEFAULT_ARCHIVE_VIDEOS = [
   { id: "fest_2025", title: "Fest 2025", label: "2025 m. įrašas", url: "https://www.youtube.com/watch?v=HIG7gGCQD7A" },
@@ -25,25 +23,25 @@ const DEFAULT_ARCHIVE_VIDEOS = [
 
 const DEFAULT_HOME_PHOTOS = [
   {
-    id: "home_2025_1",
-    url: DEFAULT_HERO_FALLBACK,
-    caption: "Akimirkos iš 2025 m. festivalio ceremonijos Kauno tarptautinėje gimnazijoje",
-    captionEn: "Moments from the 2025 Film Festival Ceremony at Kaunas International Gymnasium",
+    id: "home_2026_1",
+    url: "https://i.postimg.cc/vmKKp6m6/ceremonija-2026-03-6612.jpg",
+    caption: "Ceremonija, 2026-04-30",
+    captionEn: "Ceremony, 2026-04-30",
     album: "ceremony"
   },
   {
-    id: "home_2025_2",
-    url: "https://firebasestorage.googleapis.com/v0/b/azuolynas-film-fest.firebasestorage.app/o/IMG_3459.jpeg?alt=media&token=dfdda212-9ea6-433f-af80-8c5b5b57f361",
-    caption: "Festivalio laureatai, svečiai ir komisijos nariai 2025 m.",
-    captionEn: "Festival laureates, jury and attendees celebrating in 2025",
-    album: "laureates"
+    id: "home_2026_2",
+    url: "https://i.postimg.cc/25ttPB5n/ceremonija-2026-04-30-01.jpg",
+    caption: "Salėje, 2026-04-30",
+    captionEn: "In the hall, 2026-04-30",
+    album: "ceremony"
   },
   {
-    id: "home_2025_3",
-    url: STATUETTE_URL,
-    caption: "Oficialūs festivalio apdovanojimai, ąžuolo statulėlės ir laureatų diplomai",
-    captionEn: "Official festival trophies, handcrafted oak awards, and laureate diplomas",
-    album: "prizes"
+    id: "home_2026_3",
+    url: "https://i.postimg.cc/25ttPB5q/laureatai-2026-04-30-01.jpg",
+    caption: "Laureatai, 2026-04-30",
+    captionEn: "Laureates, 2026-04-30",
+    album: "laureates"
   }
 ];
 
@@ -82,9 +80,9 @@ const DEFAULT_CONTENT_MAP = {
     subtitle: "Tema: „Mano pašaukimas“ (angl. MY PURPOSE)",
     subtitleEn: "Theme: 'MY PURPOSE' (Mano pašaukimas)",
     story:
-      "Pasiruoškite 7-ajam tarptautiniam mokinių trumpametražių filmų festivaliui „Ąžuolynas FEST 2027“! Kviečiame moksleivius nuo 10 iki 18 metų kurti trumpametražius filmus iki 3 minučių naudojant tik išmaniuosius telefonus.\n\nPagrindinė 2027 m. tema: „Mano pašaukimas“ (angl. MY PURPOSE).\n\nParaiškos priimamos iki 2027 m. balandžio 5 d. Renginys vyks 2027 m. balandžio 27 d. Kauno tarptautinėje gimnazijoje (Vytauto pr. 50, Kaunas).",
+      "7-asis tarptautinis mokinių trumpametražių filmų festivalis „Ąžuolynas“ (FEST 2027). Kviečiame moksleivius nuo 10 iki 18 metų kurti trumpametražius filmus iki 180 sekundžių telefonu ar planšete.\n\nTema: „Mano pašaukimas“ (MY PURPOSE). Paraiškos priimamos nuo 2026 m. lapkričio 1 d. iki 2027 m. balandžio 5 d. Ceremonija vyks 2027 m. balandžio 27 d. Kauno tarptautinėje gimnazijoje (Vytauto pr. 50, Kaunas).",
     storyEn:
-      "Prepare for the 7th International Youth Short Film Festival 'Ąžuolynas FEST 2027'! We invite students aged 10–18 to create short films up to 3 minutes using smartphone cameras only.\n\nThe main theme for 2027 is 'MY PURPOSE' (Mano pašaukimas).\n\nSubmissions are accepted until April 5, 2027. The festival takes place on April 27, 2027 at Kaunas International Gymnasium (Vytauto pr. 50, Kaunas, Lithuania).",
+      "7th Ąžuolynas International Students Film Festival (FEST 2027). Students aged 10–18 create short films up to 180 seconds on a smartphone or tablet.\n\nTheme: 'MY PURPOSE' (Mano pašaukimas). Submissions open from November 1, 2026 to April 5, 2027. Ceremony takes place on April 27, 2027 at Kaunas International Gymnasium (Vytauto pr. 50, Kaunas).",
     heroImage: DEFAULT_HERO_FALLBACK,
     videoUrl: "",
     pageUrl: "azuolynas-fest-2027.html",
@@ -96,24 +94,24 @@ const DEFAULT_CONTENT_MAP = {
     photos: [
       {
         id: "alb_2027_1",
-        url: DEFAULT_HERO_FALLBACK,
-        caption: "Pasirengimas 7-ajam festivaliui Kauno tarptautinėje gimnazijoje",
-        captionEn: "Preparing for the 7th festival edition at Kaunas International Gymnasium",
+        url: "https://i.postimg.cc/vmKKp6m6/ceremonija-2026-03-6612.jpg",
+        caption: "Ceremonija, 2026-04-30",
+        captionEn: "Ceremony, 2026-04-30",
         album: "ceremony"
       },
       {
         id: "alb_2027_2",
-        url: "https://firebasestorage.googleapis.com/v0/b/azuolynas-film-fest.firebasestorage.app/o/IMG_3459.jpeg?alt=media&token=dfdda212-9ea6-433f-af80-8c5b57f361",
-        caption: "Tarptautinė žiuri ir renginio vedėjai scenoje",
-        captionEn: "International jury and ceremony hosts on stage",
-        album: "laureates"
+        url: "https://i.postimg.cc/25ttPB5n/ceremonija-2026-04-30-01.jpg",
+        caption: "Salėje, 2026-04-30",
+        captionEn: "In the hall, 2026-04-30",
+        album: "ceremony"
       },
       {
         id: "alb_2027_3",
-        url: STATUETTE_URL,
-        caption: "Ąžuolo statulėlės ir pagrindiniai apdovanojimai",
-        captionEn: "Handcrafted oak statuettes and main festival awards",
-        album: "prizes"
+        url: "https://i.postimg.cc/25ttPB5q/laureatai-2026-04-30-01.jpg",
+        caption: "Laureatai, 2026-04-30",
+        captionEn: "Laureates, 2026-04-30",
+        album: "laureates"
       }
     ]
   },
@@ -127,76 +125,81 @@ const DEFAULT_CONTENT_MAP = {
     date: "2026 m. balandžio 30 d.",
     dateEn: "April 30, 2026",
     theme: "What If",
-    subtitle: "Tema: „What If“ • Kino šventė Kauno tarptautinėje gimnazijoje: net keturi žemynai viename ekrane!",
-    subtitleEn: "Theme: 'What If' • Cinema Celebration at Kaunas International Gymnasium: Four Continents on One Screen!",
+    subtitle: "Tema: „What If“",
+    subtitleEn: "Theme: 'What If'",
     story:
-      "Jau šeštus metus iš eilės Kauno tarptautinė gimnazija (Vytauto pr. 50, Kaunas) tapo jaunimo kino meno centru. 2026 m. balandžio 30 d. mokykloje vyko tradicinis tarptautinis mokinių kino festivalis „Ąžuolynas“ (FEST 2026), kurio pagrindinė kūrybinė tema buvo „What If“.\n\nŠių metų festivalio mastas išties įspūdingas: kaip pastebėjo direktoriaus pavaduotoja ugdymui, atliekanti direktoriaus funkcijas, Marija Daunorienė, dalyvių geografija išsiplėtė net iki 4 žemynų — konkurse varžėsi jaunieji talentai iš Europos, Azijos, Šiaurės Amerikos ir Afrikos. Darbus vertino profesionali tarptautinė komisija iš Italijos, Serbų Respublikos ir Lietuvos.\n\nMūsų gimnazijos pergalės jaunesniojoje kategorijoje:\n• Dominikas Šuškevič (8c klasė) – I VIETA.\n• „Drama club“ kolektyvas (vad. Elena Dosė-Drelingienė) – III VIETA.\n\nTarptautinė programa ir specialūs prizai:\n• Vyresniųjų kategorija: I vieta – Armėnija, II vieta – Estija ir Kanada, III vieta – Kanada.\n• Specialūs festivalio prizai įteikti Vilniaus ir Kenijos komandoms.\n\nIškilmingą vakarą vainikavo 11 klasės teatro dalyko mokinių kūrybinis pasirodymas ant scenos, kuriame kartu su mokiniais pasirodė ir festivalio vadovė Karina Brdar.",
+      "2026 m. balandžio 30 d. Kauno tarptautinėje gimnazijoje (Vytauto pr. 50, Kaunas) vyko šeštasis tarptautinis mokinių kino festivalis „Ąžuolynas“. Tema – „What If“.\n\nKonkurse dalyvavo mokiniai iš Europos, Azijos, Šiaurės Amerikos ir Afrikos. Filmus vertino komisija iš Italijos, Serbų Respublikos ir Lietuvos. Pasak direktoriaus pavaduotojos ugdymui, atliekančios direktoriaus funkcijas, Marijos Daunorienės, dalyvių geografija išsiplėtė iki keturių žemynų.",
     storyEn:
-      "For the sixth consecutive year, Kaunas International Gymnasium (Vytauto pr. 50, Kaunas) became a vibrant hub for youth cinematic art. On April 30, 2026, the school hosted the traditional international students film festival 'Ąžuolynas' (FEST 2026) under the creative theme 'What If'.\n\nThe scale of the 2026 edition was remarkable: as noted by Marija Daunorienė, Deputy Director for Education acting as Director, participation expanded across 4 continents — bringing together young filmmakers from Europe, Asia, North America, and Africa. Entries were evaluated by an international jury of television and international relations professionals from Italy, Republika Srpska, and Lithuania.\n\nSchool Victories (Junior Category):\n• Dominikas Šuškevič (Grade 8c) – 1ST PLACE.\n• 'Drama Club' troupe (directed by Elena Dosė-Drelingienė) – 3RD PLACE.\n\nInternational Awards & Special Honors:\n• Senior Category: 1st Place – Armenia, 2nd Place – Estonia & Canada, 3rd Place – Canada.\n• Special Jury Prizes were awarded to the Vilnius and Kenya teams.\n\nA memorable highlight of the gala evening was a theatrical stage performance by 11th-grade drama students, joined on stage by festival director Karina Brdar.",
+      "On April 30, 2026, Kaunas International Gymnasium (Vytauto pr. 50, Kaunas) hosted the sixth Ąžuolynas International Students Film Festival. Theme: 'What If'.\n\nStudents from Europe, Asia, North America, and Africa took part in the competition. Films were evaluated by a jury from Italy, Republika Srpska, and Lithuania. According to Deputy Director for Education acting as Director Marija Daunorienė, participation expanded across four continents.",
     heroImage: COVER_6612,
     videoUrl: "",
     pageUrl: "azuolynas-fest-2026.html",
     pageUrlEn: "../en/azuolynas-fest-2026.html",
     seoTitle: "FEST 2026 | Ąžuolynas International Film Festival",
     seoTitleEn: "FEST 2026 | Ąžuolynas International Film Festival",
-    seoDescription: "Tema: „What If“ • 2026 m. balandžio 30 d. Kauno tarptautinėje gimnazijoje vykusi kino šventė: keturi žemynai viename ekrane, laureatai ir galerija.",
-    seoDescriptionEn: "Theme: 'What If' • Held on April 30, 2026 at Kaunas International Gymnasium: young filmmakers across four continents, winners, and photo gallery.",
+    seoDescription: "Tema: „What If“ • 2026 m. balandžio 30 d. Kauno tarptautinėje gimnazijoje: dalyviai iš keturių žemynų, laureatai ir nuotraukos.",
+    seoDescriptionEn: "Theme: 'What If' • Held on April 30, 2026 at Kaunas International Gymnasium: participants from four continents, laureates, and photos.",
     photos: [
       {
         id: "alb_2026_1",
         url: STATUETTE_URL,
-        caption: "FEST 2026 oficialūs apdovanojimai, ąžuolo statulėlės ir diplomai",
-        captionEn: "FEST 2026 Official Festival Awards and Trophies",
-        album: "prizes"
+        caption: "Apdovanojimai, 2026-04-30",
+        captionEn: "Awards, 2026-04-30",
+        album: "prizes",
+        hidden: true
       },
       {
         id: "alb_2026_2",
         url: COVER_6612,
-        caption: "FEST 2026 iškilmingos ceremonijos akimirka Kauno tarptautinėje gimnazijoje",
-        captionEn: "FEST 2026 Gala Ceremony at Kaunas International Gymnasium",
+        caption: "Ceremonija, 2026-04-30",
+        captionEn: "Ceremony, 2026-04-30",
         album: "ceremony"
       },
       {
         id: "alb_2026_3",
         url: "https://i.postimg.cc/5trrZFtv/ceremonija-2026-02.jpg",
-        caption: "Tarptautinio mokinių filmų festivalio ceremonijos pradžia ir svečiai",
-        captionEn: "Opening of the international student film festival ceremony and guests",
-        album: "ceremony"
+        caption: "Ceremonijos pradžia, 2026-04-30",
+        captionEn: "Ceremony opening, 2026-04-30",
+        album: "ceremony",
+        hidden: true
       },
       {
         id: "alb_2026_4",
         url: "https://i.postimg.cc/25ttPB5n/ceremonija-2026-04-30-01.jpg",
-        caption: "Festivalio renginio atmosfera ir bendruomenės susibūrimas salėje",
-        captionEn: "Festival celebration atmosphere and school community gathering",
+        caption: "Salėje, 2026-04-30",
+        captionEn: "In the hall, 2026-04-30",
         album: "ceremony"
       },
       {
         id: "alb_2026_5",
         url: "https://i.postimg.cc/jj11GJjD/ceremonija-2026-04-30-02.jpg",
-        caption: "Kino šventės programa ir dalyvių prisistatymai ant scenos",
-        captionEn: "Cinema program and participant presentations on stage",
-        album: "ceremony"
+        caption: "Programa ant scenos, 2026-04-30",
+        captionEn: "Program on stage, 2026-04-30",
+        album: "ceremony",
+        hidden: true
       },
       {
         id: "alb_2026_6",
         url: "https://i.postimg.cc/25ttPB5q/laureatai-2026-04-30-01.jpg",
-        caption: "FEST 2026 laureatų apdovanojimas ir sveikinimai",
-        captionEn: "FEST 2026 laureate award ceremony and congratulations",
+        caption: "Laureatai, 2026-04-30",
+        captionEn: "Laureates, 2026-04-30",
         album: "laureates"
       },
       {
         id: "alb_2026_7",
         url: "https://i.postimg.cc/vmKKp6mV/laureatai-2026-04-30-02.jpg",
-        caption: "Jaunieji kūrėjai ir nugalėtojai su festivalio diplomais",
-        captionEn: "Young filmmakers and winners with festival diplomas",
-        album: "laureates"
+        caption: "Laureatai su diplomais, 2026-04-30",
+        captionEn: "Laureates with diplomas, 2026-04-30",
+        album: "laureates",
+        hidden: true
       },
       {
         id: "alb_2026_8",
         url: "https://i.postimg.cc/tgccLVgZ/laureatai-2026-04-30-03.jpg",
-        caption: "Tarptautinės komisijos įvertinti laureatai ir prizininkai",
-        captionEn: "International jury award recipients and prizewinners",
-        album: "laureates"
+        caption: "Prizininkai, 2026-04-30",
+        captionEn: "Prizewinners, 2026-04-30",
+        album: "laureates",
+        hidden: true
       }
     ]
   },
@@ -360,7 +363,7 @@ function isLegacyOutdated2026(docData) {
   const updated = String(docData.updatedAt || "");
   return (
     (!updated || updated < "2026-11-23T09:00:00.000Z") &&
-    (!hero || hero.includes("IMG_3458") || dt.includes("balandžio 17") || dtEn.includes("April 17"))
+    (!hero || hero.includes("firebasestorage.app/o/IMG_") || dt.includes("balandžio 17") || dtEn.includes("April 17"))
   );
 }
 
@@ -734,6 +737,9 @@ export function initContent() {
         } else if (action === "move-down" && idx < editingPhotos.length - 1) {
           const [item] = editingPhotos.splice(idx, 1);
           editingPhotos.splice(idx + 1, 0, item);
+          renderPhotosGrid();
+        } else if (action === "toggle-hidden" && editingPhotos[idx]) {
+          editingPhotos[idx].hidden = !editingPhotos[idx].hidden;
           renderPhotosGrid();
         } else if (action === "set-hero" && editingPhotos[idx]) {
           const url = editingPhotos[idx].url;
@@ -1150,13 +1156,15 @@ function renderPhotosGrid() {
     .map(({ photo, idx }) => {
       const safeImg = safeMediaUrl(photo.url, DEFAULT_HERO_FALLBACK);
       const alb = photo.album || "ceremony";
+      const isHidden = photo.hidden === true;
       return `
-        <div class="content-photo-card" data-photo-idx="${idx}">
+        <div class="content-photo-card${isHidden ? " is-hidden-photo" : ""}" data-photo-idx="${idx}" style="${isHidden ? "opacity:0.65;" : ""}">
           <div class="content-photo-thumb-wrap">
             <img src="${escapeHtml(safeImg)}" alt="${escapeHtml(photo.caption || photo.captionEn || "Festivalio nuotrauka")}" data-preview-idx="${idx}" loading="lazy">
             <div class="content-photo-actions">
               <button type="button" class="btn-outline btn-xs" data-action="move-up" data-idx="${idx}" title="Aukštyn">&#8593;</button>
               <button type="button" class="btn-outline btn-xs" data-action="move-down" data-idx="${idx}" title="Žemyn">&#8595;</button>
+              <button type="button" class="btn-outline btn-xs" data-action="toggle-hidden" data-idx="${idx}" title="${isHidden ? "Rodyti svetainėje" : "Paslėpti svetainėje"}">${isHidden ? "Rodyti" : "Slėpti"}</button>
               <button type="button" class="btn-outline btn-xs" data-action="set-hero" data-idx="${idx}" title="Padaryti viršeliu">Viršelis</button>
               <button type="button" class="btn-outline btn-xs" data-action="preview" data-idx="${idx}" title="Peržiūrėti">Peržiūra</button>
               <button type="button" class="btn-delete btn-xs" data-action="delete" data-idx="${idx}" title="Pašalinti">Ištrinti</button>
@@ -1335,7 +1343,8 @@ export async function saveCurrentContent(isAutoSave = false) {
         url: safeMediaUrl(p.url),
         caption: String(p.caption || "").trim(),
         captionEn: String(p.captionEn || "").trim(),
-        album: ["ceremony", "laureates", "prizes"].includes(p.album) ? p.album : "ceremony"
+        album: ["ceremony", "laureates", "prizes"].includes(p.album) ? p.album : "ceremony",
+        hidden: Boolean(p.hidden)
       }));
 
     const payload = {
