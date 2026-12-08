@@ -276,14 +276,38 @@ export function subscribeVotingAnalytics() {
   }
 
   try {
-    unsubscribeSettingsListener = db.collection("settings").doc("global").onSnapshot(
+    let festivalPublished = null;
+    let globalPublished = null;
+    const syncPublishedState = () => {
+      currentResultsPublished = festivalPublished !== null ? festivalPublished : Boolean(globalPublished);
+      updatePublishResultsButton();
+      const cfgShowRes = document.getElementById("cfgShowResults");
+      if (cfgShowRes) cfgShowRes.checked = currentResultsPublished;
+    };
+    const unsubGlobal = db.collection("settings").doc("global").onSnapshot(
       (doc) => {
         const d = doc.exists ? (doc.data() || {}) : {};
-        currentResultsPublished = d.showResults === true || d.publicWinners === true;
-        updatePublishResultsButton();
+        globalPublished = d.showResults === true || d.publicWinners === true;
+        syncPublishedState();
       },
       () => {}
     );
+    const unsubFestival = db.collection("settings").doc("festival").onSnapshot(
+      (doc) => {
+        if (doc.exists) {
+          const d = doc.data() || {};
+          festivalPublished = d.showResults === true || d.publicWinners === true;
+        } else {
+          festivalPublished = null;
+        }
+        syncPublishedState();
+      },
+      () => {}
+    );
+    unsubscribeSettingsListener = () => {
+      try { unsubGlobal(); } catch {}
+      try { unsubFestival(); } catch {}
+    };
   } catch {
     // Silent fallback
   }
@@ -319,11 +343,17 @@ export async function loadVotingAnalytics() {
       }
 
       try {
-        const cfgDoc = await db.collection("settings").doc("global").get();
-        if (cfgDoc.exists) {
-          const d = cfgDoc.data() || {};
+        const [festDoc, globalDoc] = await Promise.all([
+          db.collection("settings").doc("festival").get().catch(() => null),
+          db.collection("settings").doc("global").get().catch(() => null)
+        ]);
+        const primaryDoc = (festDoc && festDoc.exists) ? festDoc : globalDoc;
+        if (primaryDoc && primaryDoc.exists) {
+          const d = primaryDoc.data() || {};
           currentResultsPublished = d.showResults === true || d.publicWinners === true;
           updatePublishResultsButton();
+          const cfgShowRes = document.getElementById("cfgShowResults");
+          if (cfgShowRes) cfgShowRes.checked = currentResultsPublished;
         }
       } catch {
         // ignore
@@ -384,12 +414,14 @@ async function handleTogglePublishResults() {
 
   try {
     let saved = false;
+    const patch = {
+      showResults: nextVal,
+      publicWinners: nextVal,
+      updatedAt: new Date().toISOString()
+    };
     if (db && typeof db.collection === "function") {
-      await db.collection("settings").doc("global").set({
-        showResults: nextVal,
-        publicWinners: nextVal,
-        updatedAt: new Date().toISOString()
-      }, { merge: true });
+      await db.collection("settings").doc("festival").set(patch, { merge: true });
+      await db.collection("settings").doc("global").set(patch, { merge: true });
       saved = true;
     }
 
@@ -409,6 +441,8 @@ async function handleTogglePublishResults() {
     if (!saved) throw new Error("Nepavyko atnaujinti rezultatų matomumo");
     currentResultsPublished = nextVal;
     updatePublishResultsButton();
+    const cfgShowRes = document.getElementById("cfgShowResults");
+    if (cfgShowRes) cfgShowRes.checked = nextVal;
     showToast(nextVal ? "Laureatų rezultatai dabar paskelbti svetainėje!" : "Laureatų rezultatai paslėpti svetainėje.", "success");
   } catch (err) {
     showToast("Klaida keičiant rezultatų matomumą: " + (err?.message || err), "error");

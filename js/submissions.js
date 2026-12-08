@@ -1,6 +1,13 @@
 import { db, storage } from "./firebase-init.js";
-import { showToast } from "./ui-feedback.js";
+import { showToast, showAdminConfirm } from "./ui-feedback.js";
 import { generateClientSubmissionPdf } from "./submission-pdf-client.js";
+
+function safeSubmissionUrl(rawUrl) {
+  if (!rawUrl) return "";
+  const cleaned = String(rawUrl).trim();
+  if (/^https?:\/\//i.test(cleaned)) return cleaned;
+  return "";
+}
 
 async function hasBackendServer() {
   if (window.FestivalApi && typeof window.FestivalApi.hasServer === "function") {
@@ -192,6 +199,12 @@ async function updateMetrics() {
           const d = await res.json();
           liveViewersElem.textContent = d.activeViewers || 0;
         }
+      } else if (window.FirebaseClient && typeof window.FirebaseClient.request === "function") {
+        const res = await window.FirebaseClient.request("live.viewers");
+        if (res && res.ok) {
+          const d = await res.json();
+          liveViewersElem.textContent = d.activeViewers || 0;
+        }
       }
     } catch {
       // Keep previous
@@ -290,37 +303,40 @@ function renderTable() {
     const rawStatus = sub.status || "submitted";
     const statusMeta = STATUS_DICTIONARY[rawStatus] || { label: rawStatus, className: "status-submitted" };
     const isVoting = sub.inVoting === true;
+    const safeId = escapeSubsHtml(sub.id);
+    const safeTitle = escapeSubsHtml(sub.filmTitle || "");
+    const safeDuration = sub.videoDurationSeconds ? `${escapeSubsHtml(sub.videoDurationSeconds)}s` : "-";
 
     tr.innerHTML = `
-      <td data-label="Data" class="text-date">${dateStr}</td>
-      <td data-label="Kūrėjas"><strong>${authorDisplay}</strong><br><span class="text-muted-sm">${metaSubline}</span></td>
-      <td data-label="Amžius / Kat.">${sub.age || ''} m.<br><span class="text-muted-sm">${sub.category || ''}</span></td>
-      <td data-label="Filmas"><strong style="color:var(--text-color);">${sub.filmTitle || ''}</strong></td>
+      <td data-label="Data" class="text-date">${escapeSubsHtml(dateStr)}</td>
+      <td data-label="Kūrėjas"><strong>${escapeSubsHtml(authorDisplay)}</strong><br><span class="text-muted-sm">${escapeSubsHtml(metaSubline)}</span></td>
+      <td data-label="Amžius / Kat.">${escapeSubsHtml(sub.age || "")} m.<br><span class="text-muted-sm">${escapeSubsHtml(sub.category || "")}</span></td>
+      <td data-label="Filmas"><strong style="color:var(--text-color);">${safeTitle}</strong></td>
       <td data-label="Balsai">
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <strong id="voteCountBadge_${sub.id}" style="color:var(--accent-light); font-size:1.05rem;">${sub.votesCount || 0}</strong>
-          <button type="button" class="btn-outline btn-xs" data-action="quick-test-vote" data-id="${sub.id}" data-title="${(sub.filmTitle || '').replace(/"/g, '&quot;')}" title="Atlikti testinį balsą šiam filmui (+1)" style="padding:2px 7px; font-size:0.75rem;">
+          <strong id="voteCountBadge_${safeId}" style="color:var(--accent-light); font-size:1.05rem;">${Number(sub.votesCount || 0)}</strong>
+          <button type="button" class="btn-outline btn-xs" data-action="quick-test-vote" data-id="${safeId}" data-title="${safeTitle}" title="Atlikti testinį balsą šiam filmui (+1)" style="padding:2px 7px; font-size:0.75rem;">
             <span>+1 Testas</span>
           </button>
         </div>
       </td>
       <td data-label="Balsavime">
-        <button type="button" class="admin-switch-btn ${isVoting ? 'active' : ''}" data-action="toggle-voting" data-id="${sub.id}" data-status="${isVoting}">
+        <button type="button" class="admin-switch-btn ${isVoting ? "active" : ""}" data-action="toggle-voting" data-id="${safeId}" data-status="${isVoting}">
           <span class="admin-switch-knob"></span>
-          <span>${isVoting ? 'Aktyvus' : 'Išjungtas'}</span>
+          <span>${isVoting ? "Aktyvus" : "Išjungtas"}</span>
         </button>
       </td>
-      <td data-label="Trukmė">${sub.videoDurationSeconds ? sub.videoDurationSeconds + 's' : '-'}</td>
+      <td data-label="Trukmė">${safeDuration}</td>
       <td data-label="Statusas">
-        <span class="status-pill ${statusMeta.className}">
+        <span class="status-pill ${escapeSubsHtml(statusMeta.className)}">
           <span class="status-dot"></span>
-          <span>${statusMeta.label}</span>
+          <span>${escapeSubsHtml(statusMeta.label)}</span>
         </span>
       </td>
       <td data-label="Veiksmai">
         <div class="action-btns-cell">
-          <button class="btn-outline btn-xs" data-action="view" data-id="${sub.id}">Peržiūrėti</button>
-          <button class="btn-delete btn-xs" data-action="delete" data-id="${sub.id}">Ištrinti</button>
+          <button class="btn-outline btn-xs" data-action="view" data-id="${safeId}">Peržiūrėti</button>
+          <button class="btn-delete btn-xs" data-action="delete" data-id="${safeId}">Ištrinti</button>
         </div>
       </td>
     `;
@@ -429,12 +445,19 @@ async function toggleVoting(id, currentStatus, btn) {
       throw new Error("Nepavyko atnaujinti balsavimo būsenos duomenų bazėje");
     }
 
+    const targetSub = submissionsList.find((s) => String(s.id) === String(id));
+    if (targetSub) {
+      targetSub.inVoting = !currentStatus;
+      notifySubmissionsUpdated();
+    }
+
     showToast(currentStatus ? "Filmas paslėptas nuo balsavimo." : "Filmas aktyvuotas balsavimui!", "success");
     await loadSubmissionsFromApi();
     window.dispatchEvent(new CustomEvent("refresh-notifications"));
   } catch (err) {
     showToast("Klaida keičiant balsavimo būseną: " + err.message, "error");
-    btn.disabled = false;
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
@@ -442,7 +465,13 @@ async function deleteSubmission(id) {
   const entry = submissionsList.find(x => String(x.id).trim() === String(id).trim());
   if (!entry) return;
 
-  const confirmed = confirm(`Ar tikrai norite negrįžtamai pašalinti paraišką „${entry.filmTitle}“ (${entry.name})?`);
+  const displayName = formatParticipantName(entry) || entry.email || "Autorius";
+  const confirmed = await showAdminConfirm({
+    title: "Pašalinti paraišką?",
+    message: `Ar tikrai norite negrįžtamai pašalinti paraišką „${entry.filmTitle || "Be pavadinimo"}“ (${displayName})?`,
+    confirmLabel: "Taip, pašalinti",
+    dangerous: true
+  });
   if (!confirmed) return;
 
   try {
@@ -515,6 +544,8 @@ async function deleteSubmission(id) {
       throw new Error("Nepavyko pašalinti paraiškos nei serveryje, nei Firestore");
     }
 
+    submissionsList = submissionsList.filter((x) => String(x.id).trim() !== String(id).trim());
+    notifySubmissionsUpdated();
     showToast("Paraiška sėkmingai pašalinta.", "success");
     await loadSubmissionsFromApi();
     window.dispatchEvent(new CustomEvent("refresh-notifications"));
@@ -808,6 +839,19 @@ function initEntryModal() {
           showToast("Statusas sėkmingai atnaujintas.", "success");
         }
 
+        currentEntry.status = newStatus;
+        currentEntry.inVoting = Boolean(inVotingVal);
+        if (newStatus === "winner") {
+          currentEntry.isWinner = true;
+          if (awardVal) currentEntry.awardTitle = awardVal;
+          if (juryPlaceVal) currentEntry.juryPlace = juryPlaceVal;
+          else delete currentEntry.juryPlace;
+        } else {
+          currentEntry.isWinner = false;
+          delete currentEntry.awardTitle;
+          delete currentEntry.juryPlace;
+        }
+        notifySubmissionsUpdated();
         closeModal();
         await loadSubmissionsFromApi();
         window.dispatchEvent(new CustomEvent("refresh-notifications"));
@@ -902,10 +946,11 @@ function openModal(id) {
 
   const liveUrlEl = document.getElementById("mLiveStreamUrl");
   if (liveUrlEl) {
-    if (currentEntry.liveStreamUrl) {
-      liveUrlEl.innerHTML = `<a href="${currentEntry.liveStreamUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-light); text-decoration:underline;">${currentEntry.liveStreamUrl}</a>`;
+    const safeLiveUrl = safeSubmissionUrl(currentEntry.liveStreamUrl);
+    if (safeLiveUrl) {
+      liveUrlEl.innerHTML = `<a href="${escapeSubsHtml(safeLiveUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-light); text-decoration:underline;">${escapeSubsHtml(safeLiveUrl)}</a>`;
     } else {
-      liveUrlEl.textContent = "—";
+      liveUrlEl.textContent = currentEntry.liveStreamUrl ? String(currentEntry.liveStreamUrl) : "—";
     }
   }
 
@@ -926,10 +971,10 @@ function openModal(id) {
   setOptionalText("mPdfFilename", resolvedPdfName);
 
   const videoUrlEl = document.getElementById("mVideoUrlLink");
-  const vidUrl = currentEntry.videoUrl || currentEntry.videoLink || "";
+  const vidUrl = safeSubmissionUrl(currentEntry.videoUrl || currentEntry.videoLink || "");
   if (videoUrlEl) {
     if (vidUrl) {
-      videoUrlEl.innerHTML = `<a href="${vidUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-light); text-decoration:underline;">${vidUrl}</a>`;
+      videoUrlEl.innerHTML = `<a href="${escapeSubsHtml(vidUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-light); text-decoration:underline;">${escapeSubsHtml(vidUrl)}</a>`;
     } else {
       videoUrlEl.textContent = "—";
     }

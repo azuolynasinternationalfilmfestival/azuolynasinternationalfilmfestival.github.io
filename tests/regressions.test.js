@@ -1006,7 +1006,6 @@ test('Priority 5 & 6: public images include explicit dimensions, CSS/JS assets a
     '../lt/index.html', '../en/index.html',
     '../lt/azuolynas-fest-2027.html', '../en/azuolynas-fest-2027.html',
     '../lt/azuolynas-fest-2026.html', '../en/azuolynas-fest-2026.html',
-    '../lt/edition.html', '../en/edition.html',
     '../voting.html', '../live.html',
     '../lt/faq.html', '../en/faq.html',
     '../lt/privatumo-politika.html', '../lt/naudojimosi-taisykles.html',
@@ -1192,7 +1191,7 @@ test('content-public.js resolves dynamic edition URLs, sanitizes story HTML, and
 
   assert.equal(api.resolveEditionUrl('2027', 'lt'), 'azuolynas-fest-2027.html');
   assert.equal(api.resolveEditionUrl('2026', 'en'), 'azuolynas-fest-2026.html');
-  assert.equal(api.resolveEditionUrl('2028', 'lt'), 'edition.html?year=2028');
+  assert.equal(api.resolveEditionUrl('2028', 'lt'), 'index.html#editions');
   assert.equal(api.safeUrl('javascript:alert(1)', 'fallback.jpg'), 'fallback.jpg');
 
   const safeStory = api.sanitizeEditorialStory('<b>Labas</b>\n\n<script>alert(1)</script>');
@@ -1204,7 +1203,7 @@ test('content-public.js resolves dynamic edition URLs, sanitizes story HTML, and
     '2027': { year: '2027', _fromContentDoc: true },
     '2026': { year: '2026', _fromContentDoc: true }
   }, 'lt', '2028');
-  assert.match(navEl.innerHTML, /href="edition\.html\?year=2028" class="header-edition-link active">2028<\/a>/);
+  assert.match(navEl.innerHTML, /href="index\.html#editions" class="header-edition-link active">2028<\/a>/);
   assert.match(navEl.innerHTML, /href="azuolynas-fest-2027\.html"/);
   assert.match(navEl.innerHTML, /href="azuolynas-fest-2026\.html"/);
 });
@@ -1409,7 +1408,7 @@ test('Instagram share modal removed, criticalCss prevents overlay flash, edition
   const publicFilesToScan = [
     '../index.html', '../voting.html', '../live.html', '../privacy-policy.html', '../terms-of-service.html',
     '../lt/index.html', '../en/index.html', '../lt/azuolynas-fest-2026.html', '../en/azuolynas-fest-2026.html',
-    '../lt/azuolynas-fest-2027.html', '../en/azuolynas-fest-2027.html', '../lt/edition.html', '../en/edition.html',
+    '../lt/azuolynas-fest-2027.html', '../en/azuolynas-fest-2027.html',
     '../lt/faq.html', '../en/faq.html', '../lt/privatumo-politika.html', '../en/privacy-policy.html',
     '../lt/naudojimosi-taisykles.html', '../en/terms-of-service.html',
     '../js/content-public.js', '../js/photo-lightbox.js', '../js/content.js'
@@ -1434,4 +1433,40 @@ test('Instagram share modal removed, criticalCss prevents overlay flash, edition
   assert.equal(filtered[0].url, 'https://i.postimg.cc/vmKKp6m6/ceremonija-2026-03-6612.jpg');
 });
 
+test('edition.html removed, new IMG_7102 logo applied across favicons & footers, and admin panel fixes remain intact', () => {
+  assert.equal(fs.existsSync(new URL('../lt/edition.html', import.meta.url)), false, 'lt/edition.html must be deleted');
+  assert.equal(fs.existsSync(new URL('../en/edition.html', import.meta.url)), false, 'en/edition.html must be deleted');
 
+  const sitemap = fs.readFileSync(new URL('../sitemap.xml', import.meta.url), 'utf8');
+  assert.doesNotMatch(sitemap, /edition\.html/, 'sitemap.xml must not reference edition.html');
+
+  for (const rel of ['../index.html', '../admin.html', '../voting.html', '../live.html', '../lt/index.html', '../en/index.html']) {
+    const html = fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
+    assert.ok(html.includes('IMG_7102_3932b9fb.png'), `${rel} must reference new logo IMG_7102_3932b9fb.png`);
+  }
+
+  for (const rel of ['../lt/index.html', '../en/index.html', '../lt/azuolynas-fest-2027.html', '../en/azuolynas-fest-2027.html']) {
+    const html = fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
+    assert.match(html, /class="footer-logo"[^>]*IMG_7102_3932b9fb\.png|IMG_7102_3932b9fb\.png[^>]*class="footer-logo"/, `${rel} footer must use new logo`);
+  }
+
+  const adminHtml = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+  for (const marker of [
+    'data-admin-section="diagnostics"',
+    'id="diagLogsTerminal"',
+    'id="filterDiagLogLevel"',
+    'id="adminInviteCard"',
+    'id="cfgShowResults"',
+    'id="usersEmptyState"',
+    'id="adminConfirmModal"',
+    'id="adminPhotoModal" class="admin-modal-overlay d-none"'
+  ]) {
+    assert.ok(adminHtml.includes(marker), `admin.html missing ${marker}`);
+  }
+
+  for (const rel of ['../js/submissions.js', '../js/stream-admin.js', '../js/notifications-log.js']) {
+    const src = fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
+    assert.doesNotMatch(src, /window\.open\(/, `${rel} must not use window.open`);
+    assert.doesNotMatch(src, /(?:^|[^\w.])confirm\(/m, `${rel} must use showAdminConfirm instead of native confirm()`);
+  }
+});

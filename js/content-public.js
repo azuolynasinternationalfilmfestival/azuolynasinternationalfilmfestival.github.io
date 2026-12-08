@@ -73,10 +73,10 @@
     var targetLang = lang === "en" ? "en" : "lt";
     var inSubdir = isInLangSubdir();
     var prefix = inSubdir ? "" : targetLang + "/";
-    if (yr === "2026" || yr === "2027") {
+    if (yr === "2027" || yr === "2026" || yr === "2025" || yr === "2022") {
       return prefix + "azuolynas-fest-" + yr + ".html";
     }
-    return prefix + "edition.html?year=" + encodeURIComponent(yr);
+    return prefix + "index.html#editions";
   }
 
   function applyDynamicSeo(doc, lang) {
@@ -192,7 +192,7 @@
         if (k === "home" || k.indexOf("_") !== -1) return false;
         var item = catalogMap[k] || {};
         var n = Number(k);
-        if (n >= 2026) return true;
+        if (n >= 2026 || n === 2025 || n === 2022) return true;
         return item._fromContentDoc === true && item.status !== "archived";
       })
       .sort(function (a, b) {
@@ -266,6 +266,14 @@
     if (yr === "2026") {
       if (!out.story || String(out.story).trim().length < 60) out.story = rich2026StoryLt;
       if (!out.storyEn || String(out.storyEn).trim().length < 60) out.storyEn = rich2026StoryEn;
+    }
+    if (lang === "lt") {
+      if (typeof out.subtitle === "string") {
+        out.subtitle = out.subtitle.replace(/\s*\((?:angl\.\s*)?MY PURPOSE\)/gi, "").trim();
+      }
+      if (typeof out.story === "string") {
+        out.story = out.story.replace(/\s*\((?:angl\.\s*)?MY PURPOSE\)/gi, "");
+      }
     }
     return out;
   }

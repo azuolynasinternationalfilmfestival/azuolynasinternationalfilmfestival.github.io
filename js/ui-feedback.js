@@ -34,3 +34,63 @@ export function createMediaEmbed(url, title) {
   }
   return `<video src="${cleanUrl}" controls playsinline style="width:100%; height:100%; object-fit:cover;"></video>`;
 }
+
+export function showAdminConfirm({
+  title = "Patvirtinkite veiksmą",
+  message = "Ar tikrai norite tęsti?",
+  confirmLabel = "Patvirtinti",
+  cancelLabel = "Atšaukti",
+  dangerous = true
+} = {}) {
+  const modal = document.getElementById("adminConfirmModal");
+  const titleEl = document.getElementById("adminConfirmTitle");
+  const msgEl = document.getElementById("adminConfirmMessage");
+  const okBtn = document.getElementById("adminConfirmOkBtn");
+  const cancelBtn = document.getElementById("adminConfirmCancelBtn");
+  const closeBtn = document.getElementById("closeAdminConfirmBtn");
+
+  if (!modal || !okBtn || !cancelBtn) {
+    return Promise.resolve(false);
+  }
+
+  if (titleEl) titleEl.textContent = title;
+  if (msgEl) msgEl.textContent = message;
+  okBtn.textContent = confirmLabel;
+  cancelBtn.textContent = cancelLabel;
+  okBtn.className = dangerous ? "btn-delete btn-sm" : "btn-solid btn-sm";
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const cleanup = (result) => {
+      if (settled) return;
+      settled = true;
+      modal.classList.add("d-none");
+      modal.classList.remove("active");
+      okBtn.removeEventListener("click", onOk);
+      cancelBtn.removeEventListener("click", onCancel);
+      if (closeBtn) closeBtn.removeEventListener("click", onCancel);
+      modal.removeEventListener("click", onBackdrop);
+      document.removeEventListener("keydown", onKey);
+      resolve(result);
+    };
+    const onOk = () => cleanup(true);
+    const onCancel = () => cleanup(false);
+    const onBackdrop = (e) => {
+      if (e.target === modal) cleanup(false);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") cleanup(false);
+    };
+
+    okBtn.addEventListener("click", onOk);
+    cancelBtn.addEventListener("click", onCancel);
+    if (closeBtn) closeBtn.addEventListener("click", onCancel);
+    modal.addEventListener("click", onBackdrop);
+    document.addEventListener("keydown", onKey);
+
+    modal.classList.remove("d-none");
+    modal.classList.add("active");
+    okBtn.focus();
+  });
+}
+

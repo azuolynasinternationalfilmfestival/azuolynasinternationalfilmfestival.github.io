@@ -11,8 +11,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>Administravimo Portalas | AISFF</title>
-  <link rel="icon" type="image/svg+xml" href="assets/azuolynas-logo-tamsesnis.svg">
-  <link rel="alternate icon" type="image/png" href="assets/azuolynas-logo-tamsiam-fonui.png">
+  <link rel="icon" type="image/png" href="public/assets/aistudio/IMG_7102_3932b9fb.png">
+  <link rel="apple-touch-icon" href="public/assets/aistudio/IMG_7102_3932b9fb.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -231,8 +231,19 @@
         </button>
 
         <button type="button" id="tabSettingsBtn" class="admin-sidebar-nav-item" data-admin-section="settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
           <span>Nustatymai</span>
+        </button>
+
+        <button type="button" id="tabNotificationsBtn" class="admin-sidebar-nav-item" data-admin-section="notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+          <span>Veiklos žurnalas</span>
+          <span class="notifications-unread-count" style="display:none; margin-left:auto;">0</span>
+        </button>
+
+        <button type="button" id="tabDiagnosticsBtn" class="admin-sidebar-nav-item" data-admin-section="diagnostics">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+          <span>Diagnostika</span>
         </button>
       </nav>
 
@@ -298,10 +309,14 @@
                   Realaus laiko vizualūs grafikai pagal kategorijas, dalyvavimo formatą (gyvai/nuotoliu) bei šalis.
                 </p>
               </div>
-              <div style="display:flex; align-items:center; gap:10px;">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <span id="dashboardSystemStatus" class="badge" style="background:rgba(127,166,126,0.14); color:#7FA67E; border:1px solid #234632;">Visi metai</span>
                 <select id="dashYearSelect" class="field toolbar-select" style="min-width:140px;">
+                  <option value="2027" selected>2027 m. leidimas</option>
                   <option value="2026">2026 m. leidimas</option>
-                  <option value="2027">2027 m. leidimas</option>
+                  <option value="2025">2025 m. leidimas</option>
+                  <option value="2024">2024 m. leidimas</option>
+                  <option value="2022">2022 m. leidimas</option>
                   <option value="all">Visi metai</option>
                 </select>
                 <button type="button" id="btnRefreshDashboard" class="btn-outline btn-sm" title="Atnaujinti duomenis">
@@ -408,7 +423,7 @@
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                   <span>Viso Paraiškų</span>
                 </span>
-                <span class="badge" id="badgeYearSubmissions" style="font-size:0.68rem; padding:1px 6px;">2026 m.</span>
+                <span class="badge" id="badgeYearSubmissions" style="font-size:0.68rem; padding:1px 6px;">Visi metai</span>
               </div>
               <div class="stat-card-compact-body">
                 <div class="stat-card-compact-num" id="statTotal">0</div>
@@ -468,7 +483,7 @@
               </div>
               <div class="stat-card-compact-body">
                 <div class="stat-card-compact-num" id="statVoting" style="color:#DDE3D0;">0</div>
-                <div class="stat-card-compact-sub"><span id="statAccepted">0</span> priimti</div>
+                <div class="stat-card-compact-sub"><span id="statAccepted">0</span> priimti • <span id="statFinals">0</span> final.</div>
               </div>
             </div>
           </div>
@@ -481,6 +496,8 @@
               <option value="2026">2026 m.</option>
               <option value="2025">2025 m.</option>
               <option value="2024">2024 m.</option>
+              <option value="2023">2023 m.</option>
+              <option value="2022">2022 m.</option>
             </select>
             <select id="filterCategory" class="field toolbar-select">
               <option value="all">Visos kategorijos</option>
@@ -1640,6 +1657,25 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
             </div>
           </div>
 
+          <div class="stat-grid-compact" style="margin-bottom:18px;">
+            <div class="stat-card-compact">
+              <div class="stat-card-compact-header"><span class="stat-card-compact-title">Viso narių</span></div>
+              <div class="stat-card-compact-body"><div class="stat-card-compact-num" id="statUsersTotal">0</div><div class="stat-card-compact-sub">Paskyros</div></div>
+            </div>
+            <div class="stat-card-compact">
+              <div class="stat-card-compact-header"><span class="stat-card-compact-title" style="color:#7FA67E;">Aktyvūs</span></div>
+              <div class="stat-card-compact-body"><div class="stat-card-compact-num" id="statUsersActive" style="color:#7FA67E;">0</div><div class="stat-card-compact-sub">Turi prieigą</div></div>
+            </div>
+            <div class="stat-card-compact">
+              <div class="stat-card-compact-header"><span class="stat-card-compact-title" style="color:#f87171;">Užblokuoti</span></div>
+              <div class="stat-card-compact-body"><div class="stat-card-compact-num" id="statUsersBlocked" style="color:#f87171;">0</div><div class="stat-card-compact-sub">Sustabdyta</div></div>
+            </div>
+            <div class="stat-card-compact">
+              <div class="stat-card-compact-header"><span class="stat-card-compact-title" style="color:#C2AA7E;">Administratoriai</span></div>
+              <div class="stat-card-compact-body"><div class="stat-card-compact-num" id="statUsersAdmins" style="color:#C2AA7E;">0</div><div class="stat-card-compact-sub">Pilnos teisės</div></div>
+            </div>
+          </div>
+
           <div class="table-toolbar">
             <input type="text" id="filterUserSearch" class="field toolbar-search" placeholder="Ieškoti pagal vardą, el. paštą...">
             <select id="filterUserRole" class="field toolbar-select">
@@ -1657,6 +1693,14 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
               <option value="suspended">Tik užblokuoti</option>
             </select>
             <button type="button" id="btnRefreshUsers" class="btn-outline btn-sm">Atnaujinti</button>
+          </div>
+
+          <div id="usersLoadingState" class="d-none" style="padding:18px; text-align:center; color:var(--text-muted); font-size:0.86rem;">
+            Kraunamas komandos narių sąrašas...
+          </div>
+
+          <div id="usersEmptyState" class="d-none" style="padding:28px 18px; text-align:center; color:var(--text-muted); background:var(--surface-card); border:1px solid var(--border-color); border-radius:var(--site-radius); margin-bottom:12px;">
+            Pagal pasirinktus filtrus komandos narių nerasta.
           </div>
 
           <div class="table-box">
@@ -1768,6 +1812,23 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
 
           <!-- Verification Test Results Container -->
           <div id="diagVerificationResults" class="d-none" style="margin-bottom:24px;"></div>
+
+          <!-- Cloud / Server Error Logs Terminal -->
+          <div class="content-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+              <div>
+                <h3 class="content-card-title" style="margin:0;">Sistemos Įvykių ir Klaidų Žurnalas</h3>
+                <p class="content-card-sub" style="margin:3px 0 0 0;">Paskutiniai 50 įrašų iš Firestore logs kolekcijos arba Express tarnybos.</p>
+              </div>
+              <select id="filterDiagLogLevel" class="field toolbar-select" style="min-width:150px;">
+                <option value="all" selected>Visi lygiai (All)</option>
+                <option value="ERROR">Tik klaidos (ERROR)</option>
+                <option value="WARN">Įspėjimai (WARN)</option>
+                <option value="INFO">Informacija (INFO)</option>
+              </select>
+            </div>
+            <div id="diagLogsTerminal" class="diag-logs-terminal"></div>
+          </div>
         </div>
 
         <!-- 9. SETTINGS TAB -->
@@ -1825,15 +1886,21 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
           </div>
 
           <div class="content-card">
-            <h3 class="content-card-title">Svetainės Skilčių Matomumas</h3>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+              <h3 class="content-card-title" style="margin:0;">Svetainės Skilčių Matomumas</h3>
+              <button type="button" id="btnShowAllTabs" class="btn-outline btn-xs">Rodyti visas skiltis</button>
+            </div>
             <div class="switch-grid">
               <label class="switch-label"><input type="checkbox" id="cfgShowAbout" class="switch-input" checked><span class="switch-slider"></span><div class="switch-text"><span class="switch-title">Apie festivalį (Hero)</span></div></label>
+              <label class="switch-label"><input type="checkbox" id="cfgShowCurrentEdition" class="switch-input" checked><span class="switch-slider"></span><div class="switch-text"><span class="switch-title">2027 m. laidos kortelė</span></div></label>
               <label class="switch-label"><input type="checkbox" id="cfgShowTerms" class="switch-input" checked><span class="switch-slider"></span><div class="switch-text"><span class="switch-title">Taisyklės (Reglamentas)</span></div></label>
               <label class="switch-label"><input type="checkbox" id="cfgShowFaq" class="switch-input" checked><span class="switch-slider"></span><div class="switch-text"><span class="switch-title">DUK (Klausimai)</span></div></label>
               <label class="switch-label"><input type="checkbox" id="cfgShowCategories" class="switch-input" checked><span class="switch-slider"></span><div class="switch-text"><span class="switch-title">Kategorijos & Prizai</span></div></label>
               <label class="switch-label"><input type="checkbox" id="cfgShowEditions" class="switch-input" checked><span class="switch-slider"></span><div class="switch-text"><span class="switch-title">Metų Leidimai (FEST)</span></div></label>
               <label class="switch-label"><input type="checkbox" id="cfgShowArchive" class="switch-input" checked><span class="switch-slider"></span><div class="switch-text"><span class="switch-title">Retrospektyva (Archyvas)</span></div></label>
-              <label class="switch-label"><input type="checkbox" id="cfgShowVoting" class="switch-input" checked><span class="switch-slider"></span><div class="switch-text"><span class="switch-title">Balsavimo skiltis</span></div></label>
+              <label class="switch-label"><input type="checkbox" id="cfgShowScreening" class="switch-input" checked><span class="switch-slider"></span><div class="switch-text"><span class="switch-title">Transliacijos ir įrašo skiltis</span></div></label>
+              <label class="switch-label"><input type="checkbox" id="cfgShowResults" class="switch-input"><span class="switch-slider"></span><div class="switch-text"><span class="switch-title">Vieši laureatų rezultatai</span></div></label>
+              <label class="switch-label"><input type="checkbox" id="cfgShowVoting" class="switch-input"><span class="switch-slider"></span><div class="switch-text"><span class="switch-title">Balsavimo skiltis</span></div></label>
               <label class="switch-label"><input type="checkbox" id="cfgShowSubmit" class="switch-input" checked><span class="switch-slider"></span><div class="switch-text"><span class="switch-title">Registracijos Forma</span></div></label>
             </div>
           </div>
@@ -1849,19 +1916,23 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
           <div class="two-col-grid">
             <div class="content-card">
               <h4>Lietuviška versija (LT)</h4>
+              <div class="input-cell"><label for="cfgLtHeroBadge">Hero antraštės ženkliukas</label><input type="text" id="cfgLtHeroBadge" class="field" placeholder="7-asis Tarptautinis Mokinių Filmų Festivalis"></div>
               <div class="input-cell"><label for="cfgLtTopic">Festivalio tema</label><input type="text" id="cfgLtTopic" class="field" placeholder="Mano pašaukimas"></div>
-              <div class="input-cell"><label for="cfgLtTopicDesc">Festivalio temos aprašymas (angl. Theme Story)</label><textarea id="cfgLtTopicDesc" class="field" rows="3" placeholder="Ką norite veikti savo gyvenime ir kaip atrasti tikrąjį pašaukimą?..."></textarea></div>
+              <div class="input-cell"><label for="cfgLtTopicDesc">Festivalio temos aprašymas</label><textarea id="cfgLtTopicDesc" class="field" rows="3" placeholder="Ką norite veikti savo gyvenime ir kaip atrasti tikrąjį pašaukimą?..."></textarea></div>
               <div class="input-row">
                 <div class="input-cell"><label for="cfgLtOpening">Paraiškų pradžia (Opening)</label><input type="text" id="cfgLtOpening" class="field" placeholder="2026 m. lapkričio 1 d."></div>
                 <div class="input-cell"><label for="cfgLtDeadline">Paraiškų pabaiga (Deadline)</label><input type="text" id="cfgLtDeadline" class="field" placeholder="2027 m. balandžio 5 d."></div>
               </div>
               <div class="input-cell"><label for="cfgLtEvent">Kino festivalio ir transliacijos data</label><input type="text" id="cfgLtEvent" class="field" placeholder="2027 m. balandžio 27 d. (Kino festivalis ir tiesioginė transliacija)"></div>
               <div class="input-cell"><label for="cfgLtDates">Paraiškų priėmimo bendras tekstas</label><input type="text" id="cfgLtDates" class="field" placeholder="Nuo 2026 m. lapkričio 1 d. iki 2027 m. balandžio 5 d."></div>
+              <div class="input-cell"><label for="cfgLtTarget">Tikslinė auditorija</label><input type="text" id="cfgLtTarget" class="field" placeholder="Mokiniai (10–18 m.)"></div>
+              <div class="input-cell"><label for="cfgLtRecordingPh">Įrašo laukimo tekstas</label><input type="text" id="cfgLtRecordingPh" class="field" placeholder="Festivalio ir tiesioginės transliacijos vaizdo įrašas bus pasiekiamas 2027 m. balandžio 27 d."></div>
               <div class="input-cell"><label for="cfgLtAbout">Apie festivalį (tekstas)</label><textarea id="cfgLtAbout" class="field" rows="4"></textarea></div>
             </div>
 
             <div class="content-card">
               <h4>Angliška versija (EN)</h4>
+              <div class="input-cell"><label for="cfgEnHeroBadge">Hero Badge Text</label><input type="text" id="cfgEnHeroBadge" class="field" placeholder="The 7th International Students Film Festival"></div>
               <div class="input-cell"><label for="cfgEnTopic">Festival Topic</label><input type="text" id="cfgEnTopic" class="field" placeholder="MY PURPOSE"></div>
               <div class="input-cell"><label for="cfgEnTopicDesc">Festival Topic Story / Description</label><textarea id="cfgEnTopicDesc" class="field" rows="3" placeholder="What do you want to do with your life, and how do you find your true calling?..."></textarea></div>
               <div class="input-row">
@@ -1870,6 +1941,8 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
               </div>
               <div class="input-cell"><label for="cfgEnEvent">Film Festival & Live Stream Date</label><input type="text" id="cfgEnEvent" class="field" placeholder="April 27th, 2027 (Film Festival & Live Stream)"></div>
               <div class="input-cell"><label for="cfgEnDates">Submissions Dates Text</label><input type="text" id="cfgEnDates" class="field" placeholder="November 1, 2026 – April 5, 2027"></div>
+              <div class="input-cell"><label for="cfgEnTarget">Target Audience</label><input type="text" id="cfgEnTarget" class="field" placeholder="Students (10–18 yrs)"></div>
+              <div class="input-cell"><label for="cfgEnRecordingPh">Recording Placeholder Text</label><input type="text" id="cfgEnRecordingPh" class="field" placeholder="The official festival recording and live stream replay will be published here on April 27th, 2027."></div>
               <div class="input-cell"><label for="cfgEnAbout">About Festival (text)</label><textarea id="cfgEnAbout" class="field" rows="4"></textarea></div>
             </div>
           </div>
@@ -2004,6 +2077,17 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
                 </div>
               </div>
             </details>
+          </div>
+
+          <div id="adminInviteCard" class="content-card d-none" style="margin-top:16px; border:1px solid #234632;">
+            <h3 class="content-card-title" style="margin-bottom:4px;">Greitas Administratoriaus Kvietimas</h3>
+            <p class="content-card-sub" style="margin-bottom:12px;">
+              Suteikite tiesioginę administratoriaus prieigą su aktyvavimo nuoroda el. paštu (tik superadministratoriams).
+            </p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+              <input type="email" id="inviteAdminEmail" class="field" placeholder="naujas.admin@gmail.com" style="flex:1; min-width:220px;">
+              <button type="button" id="sendInviteBtn" class="btn-outline btn-sm">Siųsti prieigos nuorodą</button>
+            </div>
           </div>
 
           <div style="display:flex; justify-content:flex-end; margin-top:14px;">
@@ -2434,7 +2518,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
   </div>
 
   <!-- 6. ADMIN PHOTO EDIT MODAL -->
-  <div id="adminPhotoModal" class="admin-modal-overlay">
+  <div id="adminPhotoModal" class="admin-modal-overlay d-none">
     <div class="admin-modal-card">
       <div class="admin-modal-header">
         <h3 class="admin-modal-title">Redaguoti Archyvo Nuotrauką</h3>
@@ -2787,11 +2871,39 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
       <button type="button" class="admin-sheet-item" data-admin-section="settings">
         <span>7. Nustatymai</span>
       </button>
+      <button type="button" class="admin-sheet-item" data-admin-section="notifications">
+        <span>8. Veiklos žurnalas</span>
+      </button>
+      <button type="button" class="admin-sheet-item" data-admin-section="diagnostics">
+        <span>9. Diagnostika</span>
+      </button>
     </div>
     <div class="admin-sheet-footer">
       <a href="/lt/index.html" target="_blank" rel="noopener" class="admin-sheet-action-btn">Atverti svetainę</a>
       <button type="button" id="mobileSheetLogoutBtn" class="admin-sheet-action-btn admin-logout-link">Atsijungti</button>
     </div>
+  </div>
+
+  <!-- 10. REUSABLE IN-PAGE CONFIRMATION MODAL -->
+  <div id="adminConfirmModal" class="admin-modal-overlay d-none" role="dialog" aria-modal="true" aria-labelledby="adminConfirmTitle">
+    <div class="admin-modal-card" style="max-width:440px;">
+      <div class="admin-modal-header">
+        <h3 id="adminConfirmTitle" class="admin-modal-title" style="margin:0;">Patvirtinkite veiksmą</h3>
+        <button type="button" id="closeAdminConfirmBtn" style="background:transparent; border:none; color:var(--text-muted); font-size:1.5rem; cursor:pointer;">&times;</button>
+      </div>
+      <p id="adminConfirmMessage" style="color:var(--text-color); font-size:0.9rem; line-height:1.5; margin:8px 0 18px 0;">
+        Ar tikrai norite tęsti?
+      </p>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" class="btn-outline btn-sm" id="adminConfirmCancelBtn">Atšaukti</button>
+        <button type="button" class="btn-delete btn-sm" id="adminConfirmOkBtn">Patvirtinti</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-PAGE PRINTABLE QR CARD CONTAINER (NO POPUP) -->
+  <div id="tokenQrPrintSheet" class="qr-print-sheet d-none" aria-hidden="true">
+    <div id="tokenQrPrintSheetBody"></div>
   </div>
 
   <div id="toastContainer" class="toast-container"></div>

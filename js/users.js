@@ -348,28 +348,26 @@ export function subscribeUsers() {
       async (snapshot) => {
         if (loadingElem) loadingElem.classList.add("d-none");
 
-        if (snapshot.empty) {
-          return;
-        }
-
         allUsersList = [];
-        snapshot.forEach((doc) => {
-          const d = doc.data();
-          allUsersList.push({
-            id: doc.id,
-            emailVerified: d.emailVerified !== undefined ? d.emailVerified : true,
-            permissions: d.permissions || ROLE_PERMISSION_DEFAULTS[d.role] || ROLE_PERMISSION_DEFAULTS.viewer,
-            ...d,
+        if (!snapshot.empty) {
+          snapshot.forEach((doc) => {
+            const d = doc.data();
+            allUsersList.push({
+              id: doc.id,
+              emailVerified: d.emailVerified !== undefined ? d.emailVerified : true,
+              permissions: d.permissions || ROLE_PERMISSION_DEFAULTS[d.role] || ROLE_PERMISSION_DEFAULTS.viewer,
+              ...d,
+            });
           });
-        });
 
-        allUsersList.sort((a, b) => {
-          if (a.role === "admin" && b.role !== "admin") return -1;
-          if (b.role === "admin" && a.role !== "admin") return 1;
-          const timeA = new Date(a.createdAt || 0).getTime();
-          const timeB = new Date(b.createdAt || 0).getTime();
-          return timeB - timeA;
-        });
+          allUsersList.sort((a, b) => {
+            if (a.role === "admin" && b.role !== "admin") return -1;
+            if (b.role === "admin" && a.role !== "admin") return 1;
+            const timeA = new Date(a.createdAt || 0).getTime();
+            const timeB = new Date(b.createdAt || 0).getTime();
+            return timeB - timeA;
+          });
+        }
 
         updateUserMetrics();
         renderUsersTable();

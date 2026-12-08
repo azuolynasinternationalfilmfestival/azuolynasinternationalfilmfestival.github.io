@@ -2683,11 +2683,13 @@ footer {
 }
 
 .footer-logo {
-  height: 32px;
-  width: 32px;
+  height: 38px;
+  width: 38px;
   object-fit: contain;
   border-radius: 7px;
-  border: none;
+  background: #ffffff;
+  padding: 3px;
+  border: 1px solid rgba(194, 170, 126, 0.35);
 }
 
 .footer-name {
@@ -9474,66 +9476,12 @@ body.oak-home .oak-top .tree svg , body.lt-oak-home .oak-top .tree svg {
 
 body.oak-home .oak-top .ln , body.lt-oak-home .oak-top .ln {
   display: block;
-  overflow: hidden;
   padding-bottom: 0.09em;
   margin-bottom: -0.09em;
 }
 
 body.oak-home .oak-top .ln > span , body.lt-oak-home .oak-top .ln > span {
   display: block;
-}
-
-html.intro .oak-top #kamienas {
-  animation: up 0.75s cubic-bezier(0.3, 0.7, 0.2, 1) both;
-}
-
-html.intro .oak-top #laja {
-  transform-origin: 550px 660px;
-  animation: bloom 1s 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-
-html.intro .oak-top #juosta-gale,
-html.intro .oak-top #juosta-priekyje {
-  animation: roll 0.95s 0.95s cubic-bezier(0.45, 0, 0.2, 1) both;
-}
-
-html.intro .oak-top .ln > span {
-  animation: rise 0.7s 1.05s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-html.intro .oak-top em.ln > span {
-  animation-delay: 1.17s;
-}
-
-html.intro .oak-top .oak-name,
-html.intro .oak-top .oak-lead,
-html.intro .oak-top .oak-btns {
-  animation: fade 0.5s 1.4s both;
-}
-
-@keyframes up {
-  from { clip-path: inset(100% -20% 0 -20%); }
-  to { clip-path: inset(-20%); }
-}
-
-@keyframes bloom {
-  from { opacity: 0; transform: scale(0.72); }
-  to { opacity: 1; transform: none; }
-}
-
-@keyframes roll {
-  from { clip-path: inset(100% 0 0 0); }
-  to { clip-path: inset(-5%); }
-}
-
-@keyframes rise {
-  from { transform: translateY(135%); }
-  to { transform: none; }
-}
-
-@keyframes fade {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: none; }
 }
 
 body.oak-home .oak-name , body.lt-oak-home .oak-name {
@@ -10086,8 +10034,7 @@ body.lt-oak-home .submit-card {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html.intro .oak-top *,
-  body.oak-home .oak-top .tree * , body.lt-oak-home .oak-top .tree * {
+  body.oak-home .oak-top .tree *, body.lt-oak-home .oak-top .tree * {
     animation: none !important;
   }
 }
@@ -10167,7 +10114,6 @@ footer,
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Intro animation rules applied via html.intro above */
 
 /* Interactive 16:9 Photo Carousel inside .oak-frame */
 .oak-carousel {
@@ -10696,3 +10642,56 @@ footer,
     padding: 70px 0 56px;
   }
 }
+
+.stat-card-compact-num,
+.metric-num,
+.mono-val,
+.admin-layout-wrapper table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.diag-logs-terminal {
+  background: #060f0a;
+  border: 1px solid #234632;
+  border-radius: var(--site-radius);
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.qr-print-sheet {
+  display: none;
+}
+
+@media print {
+  body.printing-qr-card > *:not(#tokenQrPrintSheet) {
+    display: none !important;
+  }
+  body.printing-qr-card #tokenQrPrintSheet {
+    display: block !important;
+    padding: 40px 24px;
+    background: #ffffff !important;
+    color: #09140E !important;
+    text-align: center;
+  }
+  body.printing-qr-card .qr-print-card {
+    border: 2px dashed #09140E;
+    border-radius: 4px;
+    padding: 28px;
+    max-width: 440px;
+    margin: 0 auto;
+    color: #09140E;
+    font-family: 'Schibsted Grotesk', sans-serif;
+  }
+  body.printing-qr-card .qr-print-card h1 {
+    font-size: 20px;
+    margin: 0 0 8px 0;
+    color: #09140E;
+  }
+  body.printing-qr-card .qr-print-card .link {
+    font-size: 12px;
+    word-break: break-all;
+    margin-top: 12px;
+    color: #1e293b;
+  }
+}
+

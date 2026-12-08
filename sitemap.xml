@@ -66,19 +66,39 @@
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://www.azuolynasfilmfestival.lt/lt/edition.html</loc>
-    <xhtml:link rel="alternate" hreflang="lt" href="https://www.azuolynasfilmfestival.lt/lt/edition.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.azuolynasfilmfestival.lt/en/edition.html"/>
-    <lastmod>2026-11-26</lastmod>
-    <changefreq>weekly</changefreq>
+    <loc>https://www.azuolynasfilmfestival.lt/lt/azuolynas-fest-2025.html</loc>
+    <xhtml:link rel="alternate" hreflang="lt" href="https://www.azuolynasfilmfestival.lt/lt/azuolynas-fest-2025.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.azuolynasfilmfestival.lt/en/azuolynas-fest-2025.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.azuolynasfilmfestival.lt/lt/azuolynas-fest-2025.html"/>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.azuolynasfilmfestival.lt/en/edition.html</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.azuolynasfilmfestival.lt/en/edition.html"/>
-    <xhtml:link rel="alternate" hreflang="lt" href="https://www.azuolynasfilmfestival.lt/lt/edition.html"/>
-    <lastmod>2026-11-26</lastmod>
-    <changefreq>weekly</changefreq>
+    <loc>https://www.azuolynasfilmfestival.lt/en/azuolynas-fest-2025.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.azuolynasfilmfestival.lt/en/azuolynas-fest-2025.html"/>
+    <xhtml:link rel="alternate" hreflang="lt" href="https://www.azuolynasfilmfestival.lt/lt/azuolynas-fest-2025.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.azuolynasfilmfestival.lt/lt/azuolynas-fest-2025.html"/>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.azuolynasfilmfestival.lt/lt/azuolynas-fest-2022.html</loc>
+    <xhtml:link rel="alternate" hreflang="lt" href="https://www.azuolynasfilmfestival.lt/lt/azuolynas-fest-2022.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.azuolynasfilmfestival.lt/en/azuolynas-fest-2022.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.azuolynasfilmfestival.lt/lt/azuolynas-fest-2022.html"/>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.azuolynasfilmfestival.lt/en/azuolynas-fest-2022.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.azuolynasfilmfestival.lt/en/azuolynas-fest-2022.html"/>
+    <xhtml:link rel="alternate" hreflang="lt" href="https://www.azuolynasfilmfestival.lt/lt/azuolynas-fest-2022.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.azuolynasfilmfestival.lt/lt/azuolynas-fest-2022.html"/>
+    <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>

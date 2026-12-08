@@ -236,6 +236,8 @@ function applySettingsToForm(d) {
   if (mElem) mElem.checked = isMaintenance;
   const mBadge = document.getElementById("badgeMaintenanceMode");
   if (mBadge) mBadge.style.display = isMaintenance ? "inline-flex" : "none";
+  const mHeaderTag = document.getElementById("maintenanceHeaderIndicator");
+  if (mHeaderTag) mHeaderTag.classList.toggle("d-none", !isMaintenance);
 
   const mAlert = document.getElementById("maintenanceActiveAlert");
   if (mAlert) {

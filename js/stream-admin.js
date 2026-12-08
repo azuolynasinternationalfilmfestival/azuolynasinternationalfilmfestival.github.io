@@ -4,7 +4,7 @@
  * Ąžuolynas International Film Festival Admin
  */
 
-import { showToast } from "./ui-feedback.js";
+import { showToast, showAdminConfirm } from "./ui-feedback.js";
 
 let streamConfig = null;
 let allSubmissions = [];
@@ -414,38 +414,39 @@ function initTokenQrModalHandlers() {
   if (printBtn) {
     printBtn.addEventListener("click", () => {
       const printArea = document.getElementById("tokenQrPrintableArea");
+      const sheet = document.getElementById("tokenQrPrintSheet");
+      const sheetBody = document.getElementById("tokenQrPrintSheetBody");
       const name = document.getElementById("tokenQrTargetName")?.textContent || "Prieiga";
       const link = document.getElementById("tokenQrDirectLinkInput")?.value || "";
-      if (!printArea) return;
-
-      const printWin = window.open("", "_blank", "width=640,height=700");
-      if (printWin) {
-        printWin.document.write(`
-          <!DOCTYPE html>
-          <html>
-          <head>
-            <title>Ąžuolynas Film Fest - ${name}</title>
-            <style>
-              body { font-family: 'Schibsted Grotesk', sans-serif; text-align: center; padding: 40px; margin: 0; }
-              .card { border: 2px dashed #041310; border-radius: 2px; padding: 30px; max-width: 440px; margin: 0 auto; }
-              h1 { font-size: 20px; color: #041310; margin-bottom: 6px; }
-              p { color: #475569; font-size: 14px; margin: 4px 0 20px 0; }
-              .link { font-family:var(--font-ui); font-variant-numeric:tabular-nums; font-size: 12px; word-break: break-all; margin-top: 14px; color: #1e293b; }
-            </style>
-          </head>
-          <body>
-            <div class="card">
-              <h1>ĄŽUOLYNAS FILM FESTIVAL</h1>
-              <p>Mokyklos / Klasės Transliacijos QR Prieiga<br><strong>${name}</strong></p>
-              ${printArea.innerHTML}
-              <div class="link">Tiesioginė nuoroda: ${link}</div>
-            </div>
-            <script>window.onload = function() { window.print(); };</script>
-          </body>
-          </html>
-        `);
-        printWin.document.close();
+      if (!printArea || !sheet || !sheetBody) {
+        window.print();
+        return;
       }
+
+      const canvasEl = printArea.querySelector("canvas");
+      const qrImgHtml = canvasEl && typeof canvasEl.toDataURL === "function"
+        ? `<img src="${canvasEl.toDataURL("image/png")}" alt="QR" style="width:200px; height:200px; display:block; margin:14px auto;">`
+        : printArea.innerHTML;
+
+      sheetBody.innerHTML = `
+        <div class="qr-print-card">
+          <h1>ĄŽUOLYNAS FILM FESTIVAL</h1>
+          <p>Mokyklos / Klasės Transliacijos QR Prieiga<br><strong>${escapeHtml(name)}</strong></p>
+          ${qrImgHtml}
+          <div class="link">Tiesioginė nuoroda: ${escapeHtml(link)}</div>
+        </div>
+      `;
+
+      const cleanupPrint = () => {
+        document.body.classList.remove("printing-qr-card");
+        sheet.classList.add("d-none");
+        window.removeEventListener("afterprint", cleanupPrint);
+      };
+      window.addEventListener("afterprint", cleanupPrint);
+      sheet.classList.remove("d-none");
+      document.body.classList.add("printing-qr-card");
+      window.print();
+      setTimeout(cleanupPrint, 1500);
     });
   }
 }
@@ -654,7 +655,14 @@ export function renderAuthorizedViewersTable() {
   tableBody.querySelectorAll(".btn-delete-viewer").forEach(btn => {
     btn.onclick = async () => {
       const token = btn.getAttribute("data-token");
-      if (!token || !confirm("Ar tikrai norite atšaukti šį žiūrovo prieigos žetoną?")) return;
+      if (!token) return;
+      const confirmed = await showAdminConfirm({
+        title: "Atšaukti prieigos žetoną?",
+        message: "Ar tikrai norite atšaukti šį žiūrovo ar klasės transliacijos prieigos žetoną?",
+        confirmLabel: "Taip, atšaukti",
+        dangerous: true
+      });
+      if (!confirmed) return;
       try {
         const res = await FirebaseClient.request("stream.viewers.delete", {
           method: "POST",

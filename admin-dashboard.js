@@ -73,7 +73,7 @@
   }
 
   function getSubmissionYear(sub) {
-    if (!sub) return "2026";
+    if (!sub) return "2027";
     if (sub.year) return String(sub.year).trim();
     if (sub.edition) return String(sub.edition).replace(/[^0-9]/g, "");
     if (sub.submittedAt) {
@@ -81,12 +81,12 @@
       const d = new Date(sub.submittedAt);
       if (!isNaN(d.getFullYear())) return String(d.getFullYear());
     }
-    return "2026";
+    return "2027";
   }
 
   function renderDashboardData() {
     const yearSelect = document.getElementById("dashYearSelect");
-    const selectedYear = yearSelect ? yearSelect.value : "2026";
+    const selectedYear = yearSelect ? yearSelect.value : "2027";
 
     const filtered = (selectedYear === "all")
       ? cachedSubmissions

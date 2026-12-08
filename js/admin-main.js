@@ -111,7 +111,8 @@ function initTabNavigation() {
     streamGraphics: "Transliacija ir grafika",
     users: "Komanda",
     settings: "Nustatymai",
-    notifications: "Veiklos žurnalas"
+    notifications: "Veiklos žurnalas",
+    diagnostics: "Sistemos diagnostika"
   };
 
   const allContentIds = [
@@ -207,6 +208,10 @@ function initTabNavigation() {
       showOnlyTabContent("settingsTab");
     } else if (sectionKey === "notifications") {
       showOnlyTabContent("notificationsTab");
+      try { loadActivityLogs(); } catch (e) {}
+    } else if (sectionKey === "diagnostics") {
+      showOnlyTabContent("diagnosticsTab");
+      try { loadDiagnosticsData(); } catch (e) {}
     }
 
     closeMobileSheet();
@@ -307,9 +312,31 @@ function initMobileSidebarToggle() {
   if (closeBtn) closeBtn.addEventListener("click", closeSheet);
   if (backdrop) backdrop.addEventListener("click", closeSheet);
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && sheet && sheet.classList.contains("is-open")) {
+    if (e.key !== "Escape") return;
+    if (sheet && sheet.classList.contains("is-open")) {
       closeSheet();
     }
+    const entryModal = document.getElementById("entryModal");
+    if (entryModal && entryModal.classList.contains("active")) {
+      document.getElementById("modalCloseBtn")?.click();
+    }
+    [
+      "judgeEvalModal",
+      "winnerEditModal",
+      "tokenQrModal",
+      "contentPreviewModal",
+      "userEditModal",
+      "userDeleteModal",
+      "userInviteModal",
+      "passwordResetModal",
+      "taskModal"
+    ].forEach((modalId) => {
+      const m = document.getElementById(modalId);
+      if (m && !m.classList.contains("d-none")) {
+        m.classList.add("d-none");
+        m.classList.remove("active");
+      }
+    });
   });
 }
 

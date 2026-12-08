@@ -5,7 +5,7 @@
  */
 
 import { db } from "./firebase-init.js";
-import { showToast } from "./ui-feedback.js";
+import { showToast, showAdminConfirm } from "./ui-feedback.js";
 
 let allLogs = [];
 let currentCategoryFilter = "all";
@@ -48,7 +48,13 @@ export function initNotificationsLog() {
   const clearBtn = document.getElementById("btnClearAllLogs");
   if (clearBtn) {
     clearBtn.addEventListener("click", async () => {
-      if (!confirm("Ar tikrai norite išvalyti visus pranešimus ir audito žurnalo įrašus?")) return;
+      const confirmed = await showAdminConfirm({
+        title: "Išvalyti veiklos žurnalą?",
+        message: "Ar tikrai norite negrįžtamai išvalyti visus pranešimus ir audito žurnalo įrašus?",
+        confirmLabel: "Taip, išvalyti",
+        dangerous: true
+      });
+      if (!confirmed) return;
       clearBtn.disabled = true;
       try {
         if (await hasBackendServer()) {

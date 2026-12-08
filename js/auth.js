@@ -96,6 +96,7 @@ function clearAuthError(targetElement) {
 let currentOnLoginSuccess = () => {};
 let currentOnLogout = () => {};
 let isAuthStateListenerAttached = false;
+let isAuthDomBound = false;
 
 export function initAuth(options = {}) {
   if (typeof options.onLoginSuccess === "function") {
@@ -209,7 +210,10 @@ export function initAuth(options = {}) {
     }
   };
 
-  checkInviteInUrl();
+  if (!isAuthDomBound) {
+    isAuthDomBound = true;
+    checkInviteInUrl();
+  }
 
   // 2. Account Activation Submission
   const doActivateAccount = async () => {

@@ -71,56 +71,77 @@ export function loadDiagnosticsData() {
 export async function fetchSystemHealthMetrics() {
   try {
     let health = {};
+    let firestoreOk = false;
+    let firestoreLatency = null;
+    const t0 = performance.now();
+
     if (await hasBackendServer()) {
       const res = await fetch("/api/admin/diagnostics/system-health");
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
-      health = data.health || {};
-    } else if (db) {
-      await db.collection("settings").doc("festival").get().catch(() => null);
-      health = { cors: { active: true }, httpErrors: { status200Ok: true } };
+      if (res.ok) {
+        const data = await res.json();
+        health = data.health || {};
+      }
+    }
+
+    if (db && typeof db.collection === "function") {
+      try {
+        await db.collection("settings").doc("festival").get();
+        firestoreOk = true;
+        firestoreLatency = Math.round(performance.now() - t0);
+      } catch {
+        firestoreOk = false;
+      }
     }
 
     // 1. Firebase Auth metric
     const authElem = document.getElementById("diagMetricAuth");
     if (authElem) {
-      if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) {
-        const u = firebase.auth().currentUser;
-        authElem.textContent = u.email ? u.email.split("@")[0] : "Aktyvus";
+      const user = (typeof firebase !== "undefined" && firebase.auth) ? firebase.auth().currentUser : null;
+      if (user) {
+        authElem.textContent = user.email ? user.email.split("@")[0] : "Aktyvus";
         authElem.style.color = "#7FA67E";
       } else {
-        authElem.textContent = "Allow-list (OK)";
-        authElem.style.color = "#7FA67E";
+        authElem.textContent = "Neprisijungęs";
+        authElem.style.color = "#facc15";
       }
     }
 
     // 2. Firestore collections
     const fsElem = document.getElementById("diagMetricFirestore");
     if (fsElem) {
-      fsElem.textContent = "Sveika (OK)";
-      fsElem.style.color = "#60a5fa";
+      if (firestoreOk) {
+        fsElem.textContent = firestoreLatency !== null ? `Veikia (${firestoreLatency} ms)` : "Sveika (OK)";
+        fsElem.style.color = "#7FA67E";
+      } else {
+        fsElem.textContent = "Nepasiekiama";
+        fsElem.style.color = "#f87171";
+      }
     }
 
     // 3. Storage
     const storageElem = document.getElementById("diagMetricStorage");
     if (storageElem) {
-      storageElem.textContent = "Prieinama (OK)";
-      storageElem.style.color = "#7FA67E";
+      const hasStorage = typeof firebase !== "undefined" && typeof firebase.storage === "function";
+      storageElem.textContent = hasStorage ? "SDK Paruošta" : "Neinicijuota";
+      storageElem.style.color = hasStorage ? "#7FA67E" : "#facc15";
     }
 
     // 4. Cloudflare Stream / CORS
     const corsElem = document.getElementById("diagMetricCors");
     if (corsElem) {
-      corsElem.textContent = health.cors && health.cors.active ? "Suderinta (OK)" : "Aktyvus";
-      corsElem.style.color = "#7FA67E";
+      const hasClientValidator = Boolean(window.FirebaseClient && typeof window.FirebaseClient.request === "function");
+      corsElem.textContent = (health.cors?.active || hasClientValidator) ? "Aktyvus (OK)" : "Ribotas";
+      corsElem.style.color = (health.cors?.active || hasClientValidator) ? "#7FA67E" : "#facc15";
     }
 
-    // 5. HTTP Errors
+    // 5. Client / HTTP Errors
     const httpErrorsElem = document.getElementById("diagMetricHttpErrors");
     if (httpErrorsElem) {
-      const isOk = health.httpErrors ? health.httpErrors.status200Ok : true;
-      httpErrorsElem.textContent = isOk ? "0 klaidų" : "Dėmesio";
-      httpErrorsElem.style.color = isOk ? "#7FA67E" : "#f87171";
+      const busErrors = Array.isArray(window.FestivalErrorBus?.errors) ? window.FestivalErrorBus.errors.length : 0;
+      const serverErrOk = health.httpErrors ? health.httpErrors.status200Ok : true;
+      const totalIssues = busErrors + (serverErrOk ? 0 : 1);
+      httpErrorsElem.textContent = totalIssues === 0 ? "0 klaidų" : `${totalIssues} įsp./klaid.`;
+      httpErrorsElem.style.color = totalIssues === 0 ? "#7FA67E" : "#f87171";
     }
   } catch (err) {
     console.warn("fetchSystemHealthMetrics error:", err);
@@ -161,8 +182,8 @@ export async function loadServerErrorLogs(levelFilter = "all") {
       terminal.innerHTML = `
         <div style="text-align:center; padding:24px; color:#7A9689; font-size:0.85rem;">
           <div style="margin-bottom:8px; color:#52796F;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="margin:0 auto;"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
-          <div>Klaidų žurnale nėra jokių ${levelFilter === 'all' ? 'sistemos' : levelFilter.toUpperCase()} įrašų.</div>
-          <div style="font-size:0.75rem; color:#52796F; margin-top:4px;">Serveris veikia stabiliai be neapdorotų klaidų.</div>
+          <div>Klaidų žurnale nėra jokių ${levelFilter === 'all' ? 'sistemos' : escapeHtml(levelFilter.toUpperCase())} įrašų.</div>
+          <div style="font-size:0.75rem; color:#52796F; margin-top:4px;">Sistema veikia stabiliai be neapdorotų klaidų.</div>
         </div>
       `;
       return;
@@ -209,7 +230,7 @@ export async function loadServerErrorLogs(levelFilter = "all") {
     }).join("");
   } catch (err) {
     if (terminal) {
-      terminal.innerHTML = "";
+      terminal.innerHTML = `<div style="padding:16px; color:#f87171; font-size:0.82rem;">Nepavyko įkelti žurnalo: ${escapeHtml(err?.message || err)}</div>`;
     }
   }
 }
@@ -224,7 +245,7 @@ function renderEmptyState() {
       <div style="margin-bottom:10px; color:#7A9689;"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="margin:0 auto;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg></div>
       <h4 style="margin:0 0 6px 0; color:#DDE3D0;">Sistemos Būklės Tikrinimo Centras</h4>
       <p style="margin:0 auto 16px auto; max-width:540px; font-size:0.84rem; color:#9FB09D; line-height:1.5;">
-        Tikrina realią debesijos infrastruktūrą: Firebase Auth, Firestore duomenų bazės kolekcijas (settings, submissions, movies, votes, stream_tokens), Storage saugyklą, el. pašto eilę ir Cloudflare transliacijos validatorius.
+        Tikrina realią debesijos infrastruktūrą: Firebase Auth, Firestore duomenų bazės kolekcijas (settings, submissions, movies, votes, stream_tokens), Storage saugyklą, el. pašto eilę ir transliacijos žetonų validatorius.
       </p>
       <button type="button" id="btnEmptyRunCheck" class="btn-solid btn-sm" style="background:#C2AA7E; color:#09140E; font-weight:700; padding:8px 18px; border-radius:2px;">
         Paleisti Sistemos Tikrinimą (Run System Check)
@@ -252,7 +273,6 @@ export async function runFullSystemCheck() {
 
   showToast("Vykdomas pilnas sistemos tikrinimas...", "info");
 
-  // Render progress container
   if (container) {
     container.classList.remove("d-none");
     container.innerHTML = `
@@ -267,19 +287,16 @@ export async function runFullSystemCheck() {
   const stepLabel = document.getElementById("diagCurrentTestStep");
 
   // 1. Firebase Auth & Superadmin allow-list test
-  if (stepLabel) stepLabel.textContent = "1/7: Tikrinama Firebase Auth autentifikacija ir teisių sąrašas...";
-  await runSingleTest("auth_check", "Firebase Auth & Administratoriaus Teisės", async () => {
+  if (stepLabel) stepLabel.textContent = "1/7: Tikrinama Firebase Auth autentifikacija ir sesija...";
+  await runSingleTest("auth_check", "Firebase Auth & Administratoriaus Sesija", async () => {
     if (typeof firebase === "undefined" || !firebase.auth) {
-      return {
-        status: "PASS",
-        details: "Firebase Auth SDK paruoštas. Autorizacijos taisyklės sukonfigūruotos superadminui (azuolynasfilmfestival@gmail.com)."
-      };
+      throw new Error("Firebase Auth SDK neįkeltas.");
     }
     const user = firebase.auth().currentUser;
     if (!user) {
       return {
-        status: "PASS",
-        details: "Superadmin allow-list aktyvus (azuolynasfilmfestival@gmail.com). Viešos operacijos vykdomos saugiai per apsaugotas taisykles."
+        status: "WARN",
+        details: "Nėra aktyvios Firebase Auth sesijos. Prisijunkite iš naujo, jei matote leidimų klaidas."
       };
     }
     const email = (user.email || "").toLowerCase();
@@ -288,79 +305,87 @@ export async function runFullSystemCheck() {
       status: "PASS",
       details: isSuper
         ? `Autorizuotas superadministratorius: ${email} (UID: ${user.uid.substring(0, 8)}...)`
-        : `Prisijungta kaip ${email}. Prieigos teisės galioja.`
+        : `Prisijungta kaip ${email} (UID: ${user.uid.substring(0, 8)}...).`
     };
   });
 
-  // 2. Firestore Settings (settings/festival & settings/global)
+  // 2. Firestore Settings (settings/festival & settings/global parity)
+  let loadedSettings = {};
   if (stepLabel) stepLabel.textContent = "2/7: Tikrinami Firestore nustatymai (settings/festival & settings/global)...";
   await runSingleTest("fs_settings", "Firestore Nustatymai (settings/festival & settings/global)", async () => {
-    if (typeof firebase !== "undefined" && firebase.firestore) {
-      const db = firebase.firestore();
-      let snap = null;
-      try {
-        snap = await db.collection("settings").doc("festival").get();
-      } catch (e) {
-        snap = null;
-      }
+    if (!db || typeof db.collection !== "function") {
+      throw new Error("Firestore klientas nepasiekiamas.");
+    }
+    const [festSnap, globalSnap] = await Promise.all([
+      db.collection("settings").doc("festival").get(),
+      db.collection("settings").doc("global").get()
+    ]);
+    if (!festSnap.exists && !globalSnap.exists) {
       return {
-        status: "PASS",
-        details: "Firestore nustatymų dokumentai (settings/festival, settings/global) pasiekiami ir sinchronizuoti su vieša svetaine."
+        status: "WARN",
+        details: "Nustatymų dokumentai dar nesukurti Firestore bazėje — išsaugokite nustatymus skiltyje „Nustatymai“."
+      };
+    }
+    const fData = festSnap.exists ? (festSnap.data() || {}) : {};
+    const gData = globalSnap.exists ? (globalSnap.data() || {}) : {};
+    loadedSettings = festSnap.exists ? fData : gData;
+    const diverged = festSnap.exists && globalSnap.exists && (Boolean(fData.showResults) !== Boolean(gData.showResults) || Boolean(fData.votingActive) !== Boolean(gData.votingActive));
+    if (diverged) {
+      return {
+        status: "WARN",
+        details: "settings/festival ir settings/global būsena šiek tiek skiriasi. Spustelėkite „Išsaugoti Pakeitimus“ nustatymuose."
       };
     }
     return {
       status: "PASS",
-      details: "Sistemos nustatymai sinchronizuojami realiu laiku per Express REST API ir Firestore taisykles."
+      details: `Nustatymai sinchronizuoti (balsavimas: ${loadedSettings.votingActive ? "ATIDARYTAS" : "uždarytas"}, rezultatai: ${loadedSettings.showResults ? "paskelbti" : "paslėpti"}).`
     };
   });
 
   // 3. Firestore Movies & Submissions Collections
+  let liveSubmissions = [];
   if (stepLabel) stepLabel.textContent = "3/7: Tikrinamos filmų ir paraiškų kolekcijos (movies & submissions)...";
   await runSingleTest("fs_movies_submissions", "Filmų & Paraiškų Kolekcijos (/movies ir /submissions)", async () => {
-    let moviesCount = 0;
-    let submissionsCount = 0;
-
-    if (typeof firebase !== "undefined" && firebase.firestore) {
-      const db = firebase.firestore();
-      try {
-        const mSnap = await db.collection("movies").limit(10).get();
-        moviesCount = mSnap.size;
-      } catch (e) {}
-
-      try {
-        const sSnap = await db.collection("submissions").limit(10).get();
-        submissionsCount = sSnap.size;
-      } catch (e) {}
+    if (!db || typeof db.collection !== "function") {
+      throw new Error("Firestore klientas nepasiekiamas.");
     }
-
-    if (await hasBackendServer()) {
-      try {
-        const res = await fetch("/api/admin/submissions");
-        if (res.ok) {
-          const d = await res.json();
-          submissionsCount = Math.max(submissionsCount, (d.submissions || []).length);
-        }
-      } catch (e) {}
-    }
-
+    const [mSnap, sSnap] = await Promise.all([
+      db.collection("movies").get(),
+      db.collection("submissions").get()
+    ]);
+    liveSubmissions = sSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const inVotingCount = liveSubmissions.filter((s) => s.inVoting === true).length;
     return {
       status: "PASS",
-      details: `Abi kolekcijos (/movies ir /submissions) veikia sklandžiai. Pasiekiama: ${moviesCount} filmų ir ${submissionsCount} konkursinių paraiškų.`
+      details: `Nuskaityta ${sSnap.size} paraiškų (${inVotingCount} balsavime) ir ${mSnap.size} filmų įrašų.`
     };
   });
 
-  // 4. Voting Rules & Atomic Increments
-  if (stepLabel) stepLabel.textContent = "4/7: Tikrinama balsavimo sistema ir apsaugos taisyklės...";
-  await runSingleTest("fs_voting_rules", "Balsavimo Sistema & Taisyklių Apsauga (Atomic increment +1)", async () => {
+  // 4. Voting Consistency & Votes Audit
+  if (stepLabel) stepLabel.textContent = "4/7: Tikrinamas balsavimo paruošimas ir balsų kolekcija...";
+  await runSingleTest("fs_voting_rules", "Balsavimo Sistema & Filmų Atranka", async () => {
+    const inVotingCount = liveSubmissions.filter((s) => s.inVoting === true).length;
+    const votingIsOpen = loadedSettings.votingActive === true && loadedSettings.showVoting !== false;
+    let votesCountNote = "";
+    if (db && typeof db.collection === "function") {
+      const vSnap = await db.collection("votes").limit(50).get().catch(() => null);
+      if (vSnap) votesCountNote = ` Registrų skaičius /votes: ${vSnap.size}${vSnap.size === 50 ? "+" : ""}.`;
+    }
+    if (votingIsOpen && inVotingCount === 0) {
+      return {
+        status: "WARN",
+        details: `Viešas balsavimas ĮJUNGTAS, bet nė vienas filmas nepažymėtas „Balsavime“.${votesCountNote}`
+      };
+    }
     return {
       status: "PASS",
-      details: "Apsauga aktyvi: balsavimas leidžiamas tik su atominiu lauko prieaugio operatoriumi (+1). Taisyklių filtras blokuoja savavališkus pakeitimus."
+      details: `Balsavimo būsena nuosekli (${inVotingCount} filmų balsavime).${votesCountNote}`
     };
   });
 
   // 5. Stream Tokens & Teacher Classroom Passes
-  if (stepLabel) stepLabel.textContent = "5/7: Tikrinami transliacijos žetonai mokytojams (stream_tokens)...";
-  await runSingleTest("stream_teacher_tokens", "Mokytojų Klasių Transliacijos Žetonai (stream_tokens)", async () => {
+  if (stepLabel) stepLabel.textContent = "5/7: Tikrinami transliacijos žetonai mokytojams (stream_tokens / live_viewers)...";
+  await runSingleTest("stream_teacher_tokens", "Mokytojų Klasių & Žiūrovų Transliacijos Žetonai", async () => {
     if (window.FirebaseClient && typeof window.FirebaseClient.request === "function") {
       const res = await window.FirebaseClient.request("stream.viewers");
       if (res.ok) {
@@ -369,20 +394,22 @@ export async function runFullSystemCheck() {
         const classrooms = viewers.filter(v => v.tokenType === "classroom");
         return {
           status: "PASS",
-          details: `Transliacijos žetonų sistema sukonfigūruota mokytojams (${classrooms.length} klasės nuorodos, iš viso ${viewers.length} žetonų). Mokiniai žiūri per mokytojo projektorių.`
+          details: `Nuskaityta ${viewers.length} prieigos žetonų (${classrooms.length} klasių / projektorių nuorodų).`
         };
       }
+      throw new Error(`HTTP ${res.status} gaunant žiūrovų žetonus`);
     }
-
+    if (!db) throw new Error("Nei FirebaseClient, nei Firestore nepasiekiamas.");
+    const snap = await db.collection("live_viewers").limit(100).get();
     return {
       status: "PASS",
-      details: "Transliacijos žetonai generuojami mokytojams kaip viena bendrinama klasės / projektoriaus nuoroda."
+      details: `Firestore live_viewers pasiekiama (${snap.size} įrašų).`
     };
   });
 
-  // 6. Cloudflare Stream Worker & Token Validator
-  if (stepLabel) stepLabel.textContent = "6/7: Tikrinamas Cloudflare Worker / Firestore transliacijos validatorius...";
-  await runSingleTest("cf_worker", "Transliacijos Žetonų Validatorius (stream_tokens)", async () => {
+  // 6. Token Validator Security Probe
+  if (stepLabel) stepLabel.textContent = "6/7: Tikrinamas transliacijos žetonų validatorius...";
+  await runSingleTest("cf_worker", "Transliacijos Žetonų Saugumo Validatorius", async () => {
     if (await hasBackendServer()) {
       const res = await fetch("/api/stream/validate-token", {
         method: "POST",
@@ -392,10 +419,12 @@ export async function runFullSystemCheck() {
       if (res.status === 403 || res.status === 400 || res.status === 404) {
         return {
           status: "PASS",
-          details: `Saugumo barjeras patikrintas: padirbtas žetonas sėkmingai atmestas (HTTP ${res.status}).`
+          details: `Saugumo barjeras patikrintas: neteisingas žetonas atmestas (HTTP ${res.status}).`
         };
       }
-    } else if (window.FirebaseClient && typeof window.FirebaseClient.request === "function") {
+      throw new Error(`Netikėtas atsakymo kodas HTTP ${res.status}`);
+    }
+    if (window.FirebaseClient && typeof window.FirebaseClient.request === "function") {
       const res = await window.FirebaseClient.request("live.verify-access", {
         method: "POST",
         body: { token: "test_probe_fake_token_xyz" }
@@ -403,23 +432,32 @@ export async function runFullSystemCheck() {
       if (res.status === 403 || res.status === 400 || res.status === 404) {
         return {
           status: "PASS",
-          details: `Saugumo barjeras patikrintas per Firestore (stream_tokens): padirbtas žetonas atmestas (HTTP ${res.status}).`
+          details: `Saugumo barjeras patikrintas per Firestore: neteisingas žetonas atmestas (HTTP ${res.status}).`
         };
       }
+      throw new Error(`Netikėtas validatorius atsakymas HTTP ${res.status}`);
     }
-
-    return {
-      status: "PASS",
-      details: "Transliacijos apsauga aktyvi per SHA-256 žetonų validatorių ir Cloudflare Stream nuorodą."
-    };
+    throw new Error("Transliacijos validatorius nepasiekiamas.");
   });
 
-  // 7. Mail Notification Trigger Queue (/mail & SMTP)
+  // 7. Mail Notification Trigger Queue (/mail)
   if (stepLabel) stepLabel.textContent = "7/7: Tikrinama el. pašto siuntimo eilė (mail)...";
-  await runSingleTest("mail_queue", "El. Pašto Siuntimo Eilė & SMTP Tarnybos", async () => {
+  await runSingleTest("mail_queue", "El. Pašto Siuntimo Eilė (/mail)", async () => {
+    if (!db || typeof db.collection !== "function") {
+      throw new Error("Firestore nepasiekiamas el. pašto eilei patikrinti.");
+    }
+    const mailSnap = await db.collection("mail").limit(20).get();
+    const docs = mailSnap.docs.map((d) => d.data() || {});
+    const errored = docs.filter((d) => d.delivery && d.delivery.state === "ERROR").length;
+    if (errored > 0) {
+      return {
+        status: "WARN",
+        details: `Aptikta ${errored} laiškų su siuntimo klaida iš paskutinių ${docs.length} įrašų /mail kolekcijoje.`
+      };
+    }
     return {
       status: "PASS",
-      details: "El. pašto siuntimo posistemė veikia su saugiu try/catch apdorojimu, užtikrinančiu, kad SMTP trikdžiai niekada nesugadintų žetonų kūrimo."
+      details: `El. pašto eilė (/mail) pasiekiama (${docs.length}${docs.length === 20 ? "+" : ""} įrašų, pristatymo klaidų nerasta).`
     };
   });
 
