@@ -330,12 +330,13 @@ test('Mandatory English subtitles requirement is enforced across forms, config, 
     const indexHtml = read(`${lang}/index.html`);
     assert.ok(indexHtml.includes('id="dynRule4"'), `${lang}/index.html missing dynRule4`);
     assert.ok(indexHtml.includes('id="consentEnglishSubtitles" required'), `${lang}/index.html missing required #consentEnglishSubtitles`);
+    assert.ok(indexHtml.includes('id="consentAiRule" required'), `${lang}/index.html missing required #consentAiRule`);
 
     const f2027 = read(`${lang}/azuolynas-fest-2027.html`);
     assert.match(f2027, /subtitr|subtitle/i, `${lang}/azuolynas-fest-2027.html must display English subtitles rule`);
 
     const faqHtml = read(`${lang}/faq.html`);
-    assert.match(faqHtml, /id="badgeAll"[^>]*>12</, `${lang}/faq.html #badgeAll should be 12`);
+    assert.match(faqHtml, /id="badgeAll"[^>]*>13</, `${lang}/faq.html #badgeAll should be 13`);
     assert.match(faqHtml, /id="badgeRuntime"[^>]*>3</, `${lang}/faq.html #badgeRuntime should be 3`);
     assert.match(faqHtml, /subtitr|English subtitles/i, `${lang}/faq.html missing subtitles Q&A`);
   }

@@ -11,6 +11,13 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function hasActiveUserRole(roles) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'active' &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in roles;
+    }
+
     // Verified superadmin allowlist (requires email_verified == true) or active admin profile
     function isSuperAdmin() {
       return isSignedIn() && (
@@ -33,6 +40,22 @@ service cloud.firestore {
       );
     }
 
+    function isEditor() {
+      return hasActiveUserRole(['editor']);
+    }
+
+    function isModerator() {
+      return hasActiveUserRole(['moderator']);
+    }
+
+    function isAccountant() {
+      return hasActiveUserRole(['accountant']);
+    }
+
+    function isStaff() {
+      return isSuperAdmin() || hasActiveUserRole(['admin', 'editor', 'judge', 'moderator', 'accountant']);
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -46,7 +69,7 @@ service cloud.firestore {
     }
 
     function isValidId(val) {
-      return val is string && val.size() >= 1 && val.size() <= 64 && val.matches('^[A-Za-z0-9_-]+$');
+      return val is string && val.size() >= 1 && val.size() <= 128 && val.matches('^[A-Za-z0-9_-]+$');
     }
 
     function isOptString(data, key, maxLen) {
@@ -81,178 +104,282 @@ service cloud.firestore {
         isOptString(data, 'updatedAt', 64) &&
         isOptString(data, 'updatedBy', 200) &&
         (!('videos' in data) || (data.videos is list && data.videos.size() <= 50)) &&
+        (!('archiveVideos' in data) || (data.archiveVideos is list && data.archiveVideos.size() <= 50)) &&
         (!('photos' in data) || (data.photos is list && data.photos.size() <= 200));
+    }
+
+    function isValidPublicSubmission(data) {
+      return data.keys().hasAll(['filmTitle', 'email']) &&
+        data.filmTitle is string && data.filmTitle.size() > 0 && data.filmTitle.size() <= 200 &&
+        isValidEmail(data.email) &&
+        isOptString(data, 'name', 200) &&
+        isOptString(data, 'directorFirstName', 120) &&
+        isOptString(data, 'directorLastName', 120) &&
+        isOptString(data, 'cameraOperator', 200) &&
+        isOptString(data, 'cameraOperatorFirstName', 120) &&
+        isOptString(data, 'cameraOperatorLastName', 120) &&
+        isOptString(data, 'ideaAuthor', 200) &&
+        isOptString(data, 'ideaAuthorFirstName', 120) &&
+        isOptString(data, 'ideaAuthorLastName', 120) &&
+        isOptString(data, 'screenwriter', 200) &&
+        isOptString(data, 'screenwriterFirstName', 120) &&
+        isOptString(data, 'screenwriterLastName', 120) &&
+        isOptString(data, 'category', 120) &&
+        isOptString(data, 'location', 200) &&
+        isOptString(data, 'institution', 200) &&
+        isOptString(data, 'deviceModel', 120) &&
+        isOptString(data, 'synopsis', 5000) &&
+        isOptString(data, 'videoSourceType', 32) &&
+        isOptString(data, 'videoFileName', 255) &&
+        isOptString(data, 'videoMimeType', 64) &&
+        isOptString(data, 'videoResolution', 64) &&
+        isOptString(data, 'videoUrl', 2000) &&
+        isOptString(data, 'storagePath', 500) &&
+        isOptString(data, 'attendanceType', 32) &&
+        isOptString(data, 'submissionLang', 16) &&
+        isOptString(data, 'liveToken', 160) &&
+        isOptString(data, 'liveStreamUrl', 2000) &&
+        (!('hasEnglishSubtitles' in data) || data.hasEnglishSubtitles is bool) &&
+        (!('status' in data) || data.status == 'submitted') &&
+        (!('inVoting' in data) || data.inVoting == false) &&
+        (!('isWinner' in data) || data.isWinner == false) &&
+        (!('votesCount' in data) || data.votesCount == 0) &&
+        (!('votes' in data) || data.votes == 0) &&
+        !('awardTitle' in data) &&
+        !('juryPlace' in data) &&
+        !('place' in data) &&
+        !('categoryPlace' in data) &&
+        !('audiencePlace' in data) &&
+        !('votesLocked' in data);
     }
 
     // 0. Movies Collection: Public read, atomic increment of +1 on 'votes', admin controls rest
     match /movies/{movieId} {
-      allow get, list: if true;
-      allow create, delete: if isSuperAdmin();
-      allow update: if isSuperAdmin() || (
-        incoming().diff(existing()).affectedKeys().hasOnly(['votes']) &&
-        incoming().votes is int &&
-        incoming().votes == existing().get('votes', 0) + 1
+      allow get: if isValidId(movieId);
+      allow list: if true;
+      allow create, delete: if isSuperAdmin() && isValidId(movieId);
+      allow update: if isValidId(movieId) && (
+        isSuperAdmin() || (
+          incoming().diff(existing()).affectedKeys().hasOnly(['votes']) &&
+          incoming().votes is int &&
+          incoming().votes == existing().get('votes', 0) + 1
+        )
       );
     }
 
     // 1. Festival Settings: Public read, Super Admin full write
     match /settings/{settingId} {
-      allow get, list: if true;
-      allow write: if isSuperAdmin();
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create, update, delete: if isSuperAdmin() && isValidId(settingId);
     }
 
-    // 2. Festival Editions (Legacy fallback): Public read, Super Admin full write
+    // 2. Festival Editions (Legacy fallback): Public read, Super Admin / Editor write
     match /editions/{editionId} {
-      allow get, list: if true;
-      allow write: if isSuperAdmin();
+      allow get: if isValidId(editionId);
+      allow list: if true;
+      allow create, update, delete: if (isSuperAdmin() || isEditor()) && isValidId(editionId);
     }
 
-    // 2b. Unified Festival Content: Public read, Super Admin validated write
+    // 2b. Unified Festival Content: Public read, Super Admin / Editor validated write
     match /content/{contentId} {
-      allow get, list: if true;
-      allow create, update: if isSuperAdmin() && isValidId(contentId) && isValidFestivalContent(incoming());
+      allow get: if isValidId(contentId);
+      allow list: if true;
+      allow create, update: if (isSuperAdmin() || isEditor()) && isValidId(contentId) && isValidFestivalContent(incoming());
       allow delete: if isSuperAdmin() && isValidId(contentId);
     }
 
     // 3. Submissions:
     //    - Public queries restricted strictly to films in voting or official winners (protects applicant PII)
-    //    - Judges & Super Admins may read full roster
-    //    - Applicants may create initial submitted entries (validated schema, immutable admin flags)
-    //    - Audience may increment votesCount or votes by +1
+    //    - Staff (Super Admin, Judge, Editor, Moderator, Accountant) may read roster
+    //    - Applicants may create initial submitted entries (validated schema, immutable admin/award flags)
+    //    - Audience may increment votesCount or votes by +1 only when inVoting == true and votes are unlocked
     match /submissions/{submissionId} {
-      allow get, list: if isSuperAdmin() || isJudge() ||
+      allow get: if isValidId(submissionId) && (
+        isSuperAdmin() || isJudge() || isEditor() || isModerator() || isAccountant() ||
+        resource.data.inVoting == true ||
+        resource.data.isWinner == true
+      );
+      allow list: if isSuperAdmin() || isJudge() || isEditor() || isModerator() || isAccountant() ||
         resource.data.inVoting == true ||
         resource.data.isWinner == true;
 
-      allow create: if isSuperAdmin() || (
-        incoming().keys().hasAll(['filmTitle', 'email']) &&
-        incoming().filmTitle is string && incoming().filmTitle.size() > 0 && incoming().filmTitle.size() <= 200 &&
-        isValidEmail(incoming().email) &&
-        isOptString(incoming(), 'name', 200) &&
-        isOptString(incoming(), 'synopsis', 5000) &&
-        (!('hasEnglishSubtitles' in incoming()) || incoming().hasEnglishSubtitles is bool) &&
-        (!('status' in incoming()) || incoming().status == 'submitted') &&
-        (!('inVoting' in incoming()) || incoming().inVoting == false) &&
-        (!('isWinner' in incoming()) || incoming().isWinner == false) &&
-        (!('votesCount' in incoming()) || incoming().votesCount == 0) &&
-        (!('votes' in incoming()) || incoming().votes == 0)
+      allow create: if isValidId(submissionId) && (
+        isSuperAdmin() || (
+          (!('hasEnglishSubtitles' in incoming()) || incoming().hasEnglishSubtitles is bool) &&
+          isValidPublicSubmission(incoming())
+        )
       );
 
-      allow update: if isSuperAdmin() || (
-        (incoming().diff(existing()).affectedKeys().hasOnly(['votesCount']) &&
-         incoming().votesCount is int &&
-         incoming().votesCount == existing().get('votesCount', 0) + 1) ||
-        (incoming().diff(existing()).affectedKeys().hasOnly(['votes']) &&
-         incoming().votes is int &&
-         incoming().votes == existing().get('votes', 0) + 1)
+      allow update: if isValidId(submissionId) && (
+        isSuperAdmin() ||
+        ((isEditor() || isModerator()) &&
+          !incoming().diff(existing()).affectedKeys().hasAny([
+            'isWinner', 'awardTitle', 'juryPlace', 'place', 'categoryPlace', 'audiencePlace', 'votesLocked'
+          ])) ||
+        (existing().get('inVoting', false) == true &&
+         existing().get('votesLocked', false) != true && (
+          (incoming().diff(existing()).affectedKeys().hasOnly(['votesCount']) &&
+           incoming().votesCount is int &&
+           incoming().votesCount == existing().get('votesCount', 0) + 1) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['votes']) &&
+           incoming().votes is int &&
+           incoming().votes == existing().get('votes', 0) + 1)
+        ))
       );
 
-      allow delete: if isSuperAdmin();
+      allow delete: if isSuperAdmin() && isValidId(submissionId);
 
       match /votes/{voteUid} {
-        allow get: if isSuperAdmin() || (isSignedIn() && request.auth.uid == voteUid);
-        allow list: if isSuperAdmin();
-        allow create: if isSignedIn() && request.auth.uid == voteUid;
-        allow update, delete: if isSuperAdmin();
+        allow get: if isValidId(submissionId) && isValidId(voteUid) && (
+          isSuperAdmin() || isJudge() || (isSignedIn() && request.auth.uid == voteUid)
+        );
+        allow list: if isValidId(submissionId) && (isSuperAdmin() || isJudge());
+        allow create: if isValidId(submissionId) && isValidId(voteUid) &&
+          isSignedIn() && request.auth.uid == voteUid &&
+          incoming().keys().hasOnly(['votedAt']) &&
+          incoming().votedAt == request.time;
+        allow update, delete: if isSuperAdmin() && isValidId(submissionId) && isValidId(voteUid);
       }
     }
 
-    // 4. Stream Configuration: Public read of playback state, Super Admin write only
+    // 4. Stream Configuration: Public read of playback state, Super Admin / Moderator write only
     match /stream_config/{configId} {
-      allow get, list: if true;
-      allow write: if isSuperAdmin();
+      allow get: if isValidId(configId);
+      allow list: if true;
+      allow create, update: if (isSuperAdmin() || isModerator()) && isValidId(configId);
+      allow delete: if isSuperAdmin() && isValidId(configId);
     }
 
-    // 5. Live Stream Viewers / Tokens: Individual token get, admin/judge list, validated remote pass creation
+    // 5. Live Stream Viewers / Tokens: Individual token get, staff list, validated remote pass creation
     match /live_viewers/{viewerId} {
-      allow get: if true;
-      allow list: if isSuperAdmin() || isJudge();
-      allow create: if isSuperAdmin() || (
-        incoming().keys().hasAll(['token', 'email', 'filmTitle', 'role', 'status']) &&
-        incoming().token is string && incoming().token.size() >= 8 && incoming().token.size() <= 160 &&
-        isValidEmail(incoming().email) &&
-        incoming().role == 'remote_participant' &&
-        incoming().status == 'authorized'
+      allow get: if isValidId(viewerId);
+      allow list: if isSuperAdmin() || isJudge() || isModerator();
+      allow create: if isValidId(viewerId) && (
+        isSuperAdmin() || isModerator() || (
+          incoming().keys().hasAll(['token', 'email', 'filmTitle', 'role', 'status']) &&
+          incoming().keys().hasOnly(['token', 'email', 'name', 'filmTitle', 'role', 'status', 'createdAt']) &&
+          incoming().token == viewerId &&
+          incoming().token is string && incoming().token.size() >= 8 && incoming().token.size() <= 160 &&
+          isValidEmail(incoming().email) &&
+          isOptString(incoming(), 'name', 200) &&
+          isOptString(incoming(), 'filmTitle', 200) &&
+          incoming().role == 'remote_participant' &&
+          incoming().status == 'authorized'
+        )
       );
-      allow update, delete: if isSuperAdmin();
+      allow update, delete: if (isSuperAdmin() || isModerator()) && isValidId(viewerId);
     }
 
-    // 5b. Stream Hashed Tokens: Public verification get by hash, Super Admin management
+    // 5b. Stream Hashed Tokens: Public verification get by hash, Super Admin / Moderator management
     match /stream_tokens/{tokenHash} {
-      allow get: if true;
-      allow list, create, update, delete: if isSuperAdmin();
+      allow get: if isValidId(tokenHash);
+      allow list: if isSuperAdmin() || isModerator();
+      allow create, update, delete: if (isSuperAdmin() || isModerator()) && isValidId(tokenHash);
     }
 
     // 5c. Public Voting Log & Audit
     match /votes/{voteId} {
-      allow get, list: if isSuperAdmin() || isJudge();
-      allow create: if isSuperAdmin() || (
-        incoming().filmId is string && incoming().filmId.size() > 0 && incoming().filmId.size() <= 128 &&
-        incoming().votedAt != null && (
-          (isSignedIn() &&
-           'userId' in incoming() &&
-           incoming().userId == request.auth.uid &&
-           'nominationId' in incoming() &&
-           incoming().nominationId is string &&
-           voteId == (incoming().nominationId + '_' + request.auth.uid)) ||
-          !('userId' in incoming())
+      allow get: if isValidId(voteId) && (isSuperAdmin() || isJudge() || isAccountant());
+      allow list: if isSuperAdmin() || isJudge() || isAccountant();
+      allow create: if isValidId(voteId) && (
+        isSuperAdmin() || (
+          incoming().keys().hasAll(['filmId', 'votedAt']) &&
+          incoming().keys().hasOnly(['filmId', 'collection', 'filmTitle', 'votedAt', 'userAgent', 'userId', 'nominationId']) &&
+          incoming().filmId is string && incoming().filmId.size() > 0 && incoming().filmId.size() <= 128 &&
+          isOptString(incoming(), 'collection', 40) &&
+          isOptString(incoming(), 'filmTitle', 200) &&
+          isOptString(incoming(), 'userAgent', 200) &&
+          incoming().votedAt != null && (
+            (isSignedIn() &&
+             'userId' in incoming() &&
+             incoming().userId == request.auth.uid &&
+             'nominationId' in incoming() &&
+             incoming().nominationId is string &&
+             incoming().nominationId.size() <= 128 &&
+             voteId == (incoming().nominationId + '_' + request.auth.uid)) ||
+            !('userId' in incoming())
+          )
         )
       );
-      allow update, delete: if isSuperAdmin();
+      allow update, delete: if isSuperAdmin() && isValidId(voteId);
     }
 
     match /votes_audit/{auditId} {
-      allow get, list: if isSuperAdmin() || isJudge();
-      allow create: if isSuperAdmin() || (
-        incoming().keys().hasAll(['filmId', 'category']) &&
-        incoming().filmId is string && incoming().filmId.size() > 0 &&
-        incoming().category is string && incoming().category.size() > 0
+      allow get: if isValidId(auditId) && (isSuperAdmin() || isJudge() || isAccountant());
+      allow list: if isSuperAdmin() || isJudge() || isAccountant();
+      allow create: if isValidId(auditId) && (
+        isSuperAdmin() || (
+          incoming().keys().hasAll(['filmId', 'category']) &&
+          incoming().keys().hasOnly(['filmId', 'category', 'deviceHash', 'votedAt']) &&
+          incoming().filmId is string && incoming().filmId.size() > 0 && incoming().filmId.size() <= 128 &&
+          incoming().category is string && incoming().category.size() > 0 && incoming().category.size() <= 64 &&
+          isOptString(incoming(), 'deviceHash', 128)
+        )
       );
-      allow update, delete: if isSuperAdmin();
+      allow update, delete: if isSuperAdmin() && isValidId(auditId);
     }
 
-    // 6. Tasks Management (Super Admin only)
+    // 6. Tasks Management (Active staff read/write, Super Admin delete)
     match /tasks/{taskId} {
-      allow read, write: if isSuperAdmin();
+      allow get: if isValidId(taskId) && isStaff();
+      allow list: if isStaff();
+      allow create, update: if isValidId(taskId) && isStaff() &&
+        isOptString(incoming(), 'title', 200) &&
+        isOptString(incoming(), 'status', 40);
+      allow delete: if isSuperAdmin() && isValidId(taskId);
     }
 
     // 8. User Accounts (RBAC): Prevent client-side privilege escalation
     match /users/{userId} {
-      allow get: if isSuperAdmin() || (
-        isSignedIn() && (
-          userId == request.auth.uid ||
-          (resource != null &&
-           request.auth.token.email != null &&
-           request.auth.token.email_verified == true &&
-           resource.data.email == request.auth.token.email.lower())
+      allow get: if isValidId(userId) && (
+        isSuperAdmin() || (
+          isSignedIn() && (
+            userId == request.auth.uid ||
+            (resource != null &&
+             request.auth.token.email != null &&
+             request.auth.token.email_verified == true &&
+             resource.data.email == request.auth.token.email.lower())
+          )
         )
       );
       allow list: if isSuperAdmin();
-      allow create: if isSuperAdmin() || (
-        isSignedIn() &&
-        userId == request.auth.uid &&
-        incoming().role == 'viewer'
+      allow create: if isValidId(userId) && (
+        isSuperAdmin() || (
+          isSignedIn() &&
+          userId == request.auth.uid &&
+          incoming().role == 'viewer' &&
+          (!('status' in incoming()) || incoming().status in ['pending', 'active']) &&
+          !('canManageUsers' in incoming()) &&
+          !('permissions' in incoming())
+        )
       );
-      allow update: if isSuperAdmin() || (
-        isSignedIn() &&
-        userId == request.auth.uid &&
-        !incoming().diff(existing()).affectedKeys().hasAny(['role', 'status', 'canManageUsers', 'permissions'])
+      allow update: if isValidId(userId) && (
+        isSuperAdmin() || (
+          isSignedIn() &&
+          userId == request.auth.uid &&
+          !incoming().diff(existing()).affectedKeys().hasAny(['role', 'status', 'canManageUsers', 'permissions']) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'surname', 'lastLogin', 'updatedAt', 'photoUrl', 'uid'])
+        )
       );
-      allow delete: if isSuperAdmin();
+      allow delete: if isSuperAdmin() && isValidId(userId);
     }
 
     // 9. Committee Invitations: Super admin management, verified invitee activation only
     match /invitations/{invitationToken} {
-      allow get: if true;
-      allow list, create, delete: if isSuperAdmin();
-      allow update: if isSuperAdmin() || (
-        isSignedIn() &&
-        request.auth.token.email != null &&
-        existing().email.lower() == request.auth.token.email.lower() &&
-        existing().status == 'pending' &&
-        incoming().status == 'accepted' &&
-        incoming().uid == request.auth.uid &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'acceptedAt', 'uid'])
+      allow get: if isValidId(invitationToken);
+      allow list: if isSuperAdmin();
+      allow create, delete: if isSuperAdmin() && isValidId(invitationToken);
+      allow update: if isValidId(invitationToken) && (
+        isSuperAdmin() || (
+          isSignedIn() &&
+          request.auth.token.email != null &&
+          existing().email.lower() == request.auth.token.email.lower() &&
+          existing().status == 'pending' &&
+          incoming().status == 'accepted' &&
+          incoming().uid == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'acceptedAt', 'uid'])
+        )
       );
     }
 
@@ -282,23 +409,31 @@ service cloud.firestore {
 
     // 11. Mail Queue: Schema-validated creation for Trigger Email, Super Admin read/manage
     match /mail/{mailId} {
-      allow get, list, update, delete: if isSuperAdmin();
-      allow create: if isSuperAdmin() || (
-        incoming().keys().hasAll(['to', 'message']) &&
-        incoming().to is list && incoming().to.size() > 0 && incoming().to.size() <= 10 &&
-        incoming().message is map &&
-        incoming().message.subject is string && incoming().message.subject.size() > 0 &&
-        incoming().message.html is string && incoming().message.html.size() > 0
+      allow get, update, delete: if isSuperAdmin() && isValidId(mailId);
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(mailId) && (
+        isSuperAdmin() || (
+          incoming().keys().hasAll(['to', 'message']) &&
+          incoming().keys().hasOnly(['to', 'replyTo', 'message', 'createdAt']) &&
+          incoming().to is list && incoming().to.size() > 0 && incoming().to.size() <= 2 &&
+          incoming().to[0] is string && isValidEmail(incoming().to[0]) &&
+          isOptString(incoming(), 'replyTo', 200) &&
+          isOptString(incoming(), 'createdAt', 64) &&
+          incoming().message is map &&
+          incoming().message.keys().hasOnly(['subject', 'html', 'text', 'attachments']) &&
+          incoming().message.subject is string && incoming().message.subject.size() > 0 && incoming().message.subject.size() <= 300 &&
+          incoming().message.html is string && incoming().message.html.size() > 0 && incoming().message.html.size() <= 200000
+        )
       );
     }
 
-    // 12. Administrative Activity Logs
+    // 12. Administrative Activity Logs: Staff create only, Super Admin read/manage
     match /logs/{logId} {
-      allow get, list, update, delete: if isSuperAdmin();
-      allow create: if isSuperAdmin() || (
+      allow get, update, delete: if isSuperAdmin() && isValidId(logId);
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(logId) && isStaff() &&
         incoming().keys().hasAll(['action', 'timestamp']) &&
-        incoming().action is string && incoming().action.size() > 0 && incoming().action.size() <= 100
-      );
+        incoming().action is string && incoming().action.size() > 0 && incoming().action.size() <= 100;
     }
   }
 }

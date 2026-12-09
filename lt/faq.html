@@ -86,6 +86,14 @@
       },
       {
         "@type": "Question",
+        "name": "Ar suaugusieji gali padėti kurti filmą ir ar galima naudoti dirbtinį intelektą (AI)?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Visą filmą turi sukurti pats vaikas ar mokinys be suaugusiojo pagalbos. Dirbtinį intelektą (AI) galima naudoti tik pagalbinei grafikai ar muzikai/garsui, kai to reikia, bet griežtai ne vaizdo įrašo (scenų) generavimui ar kitoms pagrindinėms filmo dalims."
+        }
+      },
+      {
+        "@type": "Question",
         "name": "Kada ir kur vyks oficiali apdovanojimų ceremonija?",
         "acceptedAnswer": {
           "@type": "Answer",
@@ -199,7 +207,7 @@
         </div>
         <h1 class="faq-hero-title">Dažniausiai Užduodami Klausimai</h1>
         <p class="faq-hero-lead">
-          Išsamus oficialus festivalio gidas moksleiviams, tėvams ir mokytojams. Viskas apie filmavimą telefonais, 3 minučių limitą, autorines teises, balsavimą ir apdovanojimų ceremoniją.
+          Aiškūs atsakymai mokiniams, tėvams ir mokytojams: kuo filmuoti, kaip skaičiuojamos 3 minutės, kur naudoti AI, kaip vyksta balsavimas ir kada susitinkame ceremonijoje.
         </p>
 
         <!-- Live Instant Search Bar -->
@@ -209,10 +217,10 @@
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <input type="text" id="faqSearchInput" class="faq-search-field" placeholder="Ieškoti klausimo, taisyklės ar temos (pvz., telefonas, minutės, muzika, balsavimas)..." autocomplete="off">
+            <input type="text" id="faqSearchInput" class="faq-search-field" placeholder="Ieškoti klausimo, taisyklės ar temos (pvz., telefonas, AI, minutės, balsavimas)..." autocomplete="off">
             <button type="button" id="faqSearchClear" class="faq-search-clear d-none" aria-label="Išvalyti paiešką">&times;</button>
           </div>
-          <div id="faqSearchResultCount" class="faq-search-counter">Rasta klausimų: <strong id="faqCountNum">12</strong></div>
+          <div id="faqSearchResultCount" class="faq-search-counter">Rasta klausimų: <strong id="faqCountNum">13</strong></div>
         </div>
       </div>
     </section>
@@ -224,7 +232,7 @@
         <button type="button" id="faqTab_all" role="tab" aria-selected="true" aria-controls="faqList" tabindex="0" class="faq-nav-pill active" data-category="all">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="12 8 8 12 12 16 12 8"></polygon></svg>
           Visi klausimai
-          <span class="faq-pill-badge" id="badgeAll" aria-hidden="true">12</span>
+          <span class="faq-pill-badge" id="badgeAll" aria-hidden="true">13</span>
         </button>
         <button type="button" id="faqTab_devices" role="tab" aria-selected="false" aria-controls="faqList" tabindex="-1" class="faq-nav-pill" data-category="devices">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
@@ -238,8 +246,8 @@
         </button>
         <button type="button" id="faqTab_guidance" role="tab" aria-selected="false" aria-controls="faqList" tabindex="-1" class="faq-nav-pill" data-category="guidance">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-          Mokiniai &amp; Mentoriai
-          <span class="faq-pill-badge" id="badgeGuidance" aria-hidden="true">3</span>
+          Mokiniai, savarankiškumas &amp; AI
+          <span class="faq-pill-badge" id="badgeGuidance" aria-hidden="true">4</span>
         </button>
         <button type="button" id="faqTab_voting" role="tab" aria-selected="false" aria-controls="faqList" tabindex="-1" class="faq-nav-pill" data-category="voting">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
@@ -266,23 +274,23 @@
             </span>
           </button>
           <div class="faq-card-body">
-            <p><strong>Tinka bet kuris išmanusis telefonas ar planšetinis kompiuteris.</strong> Galite naudoti „Apple iPhone“, „Samsung Galaxy“, „Xiaomi“, „Google Pixel“, „Huawei“, „iPad“ ar bet kurį kitą įrenginį su „Android“ arba „iOS“ operacine sistema.</p>
-            <p>Svarbiausia taisyklė – vaizdas privalo būti nufilmuotas telefono kamera. Telefono naujumas ar kaina neturi įtakos komisijos vertinimui: teisėjai vertina režisūrinę idėją, kūrybiškumą, ritmą, aktorinį meistriškumą ir festivalio temos atskleidimą.</p>
+            <p><strong>Tinka bet kuris išmanusis telefonas ar planšetinis kompiuteris.</strong> Galite filmuoti su „iPhone“, „Samsung“, „Xiaomi“, „Google Pixel“, „iPad“ ar kitu telefonu su „Android“ arba „iOS“.</p>
+            <p>Telefono modelis ar kaina komisijos sprendimui įtakos neturi – svarbiausia gera idėja, aiški istorija ir jūsų kūrybiškumas.</p>
           </div>
         </article>
 
         <!-- Item 2: DSLR Pro cameras Prohibition -->
         <article class="faq-card-item" data-category="devices" data-keywords="draudziama dslr veidrodinis fotoaparatas gopro dronas profesionali kino kamera">
           <button type="button" class="faq-card-header" aria-expanded="false">
-            <span class="faq-category-tag">Griežti Draudimai</span>
+            <span class="faq-category-tag">Įrangos taisyklės</span>
             <h3 class="faq-card-question">Ar leidžiama filmuoti veidrodiniais fotoaparatais (DSLR), sisteminėmis kameromis ar „GoPro“?</h3>
             <span class="faq-chevron-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </span>
           </button>
           <div class="faq-card-body">
-            <p><strong>Griežtai ne.</strong> Veidrodiniai fotoaparatai, sisteminiai fotoaparatai, profesionalios kino kameros, „GoPro“ bei veiksmo kameros, taip pat filmuojantys dronai yra griežtai draudžiami.</p>
-            <p>Pirma festivalio taisyklė sukurta tam, kad visi moksleiviai turėtų visiškai lygias starto pozicijas. Kūrybiškumas, o ne brangi profesionali kino technika, yra festivalio šerdis.</p>
+            <p><strong>Ne.</strong> Veidrodiniai ar sisteminiai fotoaparatai, profesionalios kino kameros, „GoPro“ bei filmuojantys dronai neleidžiami.</p>
+            <p>Ši taisyklė skirta tam, kad visi mokiniai turėtų vienodas galimybes – čia lemia idėja, o ne brangi technika.</p>
           </div>
         </article>
 
@@ -356,23 +364,36 @@
           </div>
         </article>
 
-        <!-- Item 9: Adult assistance -->
-        <article class="faq-card-item" data-category="guidance" data-keywords="tevai mokytojai suaugusieji pagalba taisykles saviraiska scenarijus rezisura">
+        <!-- Item 9: Independence (No adult help) -->
+        <article class="faq-card-item" data-category="guidance" data-keywords="tevai mokytojai suaugusieji pagalba savarankiskumas scenarijus rezisura montazas">
           <button type="button" class="faq-card-header" aria-expanded="false">
-            <span class="faq-category-tag">Saviraiškos Apsauga</span>
-            <h3 class="faq-card-question">Kiek suaugusieji (tėvai, mokytojai) gali padėti kuriant filmą?</h3>
+            <span class="faq-category-tag">Savarankiškas darbas</span>
+            <h3 class="faq-card-question">Ar kuriant filmą gali padėti tėvai arba mokytojai?</h3>
             <span class="faq-chevron-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </span>
           </button>
           <div class="faq-card-body">
-            <p>Suaugusiųjų (mokytojų, vadovų, tėvų) pagalba turi apsiriboti tik:</p>
+            <p><strong>Visą filmą turi sukurti pats vaikas / mokinys be suaugusiojo pagalbos.</strong></p>
+            <p>Idėją, scenarijų, filmavimą, garsą ir montažą turi atlikti patys mokiniai. Tėvai ar mokytojai gali tik paskolinti telefoną ar planšetę ir padėti jaunesniam vaikui užpildyti registracijos formą.</p>
+          </div>
+        </article>
+
+        <!-- Item 9b: AI Usage Policy -->
+        <article class="faq-card-item" data-category="guidance" data-keywords="dirbtinis intelektas ai sora runway grafika muzika garsas scenos vaizdo generavimas">
+          <button type="button" class="faq-card-header" aria-expanded="false">
+            <span class="faq-category-tag">Dirbtinio intelekto taisyklė</span>
+            <h3 class="faq-card-question">Ar kuriant filmą galima naudoti dirbtinį intelektą (AI)?</h3>
+            <span class="faq-chevron-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </span>
+          </button>
+          <div class="faq-card-body">
+            <p><strong>Tik pagalbinėms detalėms – niekada pačiam vaizdo įrašui.</strong></p>
             <ul class="faq-styled-list">
-              <li>Saugumo užtikrinimu filmavimo aikštelėje;</li>
-              <li>Techninės įrangos (telefono, kompiuterio) suteikimu;</li>
-              <li>Pagalba eksportuojant failą ir užpildant registracijos formą.</li>
+              <li><strong>Leidžiama:</strong> naudoti AI tik pagalbinei grafikai (pvz., užsklandai ar titrams) arba muzikai/garsui, kai to reikia;</li>
+              <li><strong>Griežtai draudžiama:</strong> naudoti AI vaizdo įrašo (scenų) generavimui ar kitoms pagrindinėms filmo dalims kurti. Visos scenos turi būti nufilmuotos jūsų pačių telefonu arba planšete.</li>
             </ul>
-            <p><strong>Visi kūrybiniai sprendimai privalo priklausyti mokiniams:</strong> scenarijų, kameros judesius, režisūrą, vaidybą ir montavimo ritmą privalo atlikti patys vaikai. Darbai su akivaizdžiu suaugusiųjų įsikišimu į kūrybinį procesą nepriimami.</p>
           </div>
         </article>
 
@@ -386,42 +407,42 @@
             </span>
           </button>
           <div class="faq-card-body">
-            <p><strong>Vienas dalyvis gali pateikti ne daugiau kaip vieną filmą per vienerius festivalio metus (3 taisyklė).</strong></p>
-            <p>Komandiniai darbai yra laukiami! Jei filmą kūrė bendraautorių komanda, registracijos formoje nurodykite pagrindinį režisierių, o komandos narius ar mokyklą / kino studiją įrašykite į aprašymo laukelį.</p>
+            <p><strong>Vienas dalyvis gali pateikti ne daugiau kaip vieną filmą per vienerius festivalio metus.</strong></p>
+            <p>Komandiniai mokinių darbai labai laukiami! Jei filmą kūrėte kartu su bendraklasiais ar draugais, registracijos formoje įrašykite pagrindinį režisierių, o kitus kūrėjus paminėkite komandos ir aprašymo laukeliuose.</p>
           </div>
         </article>
 
         <!-- Item 11: Voting rules -->
-        <article class="faq-card-item" data-category="voting" data-keywords="balsavimas ziurovu simpatijos prizas kaip balsuoti balsas perziura">
+        <article class="faq-card-item" data-category="voting" data-keywords="balsavimas ziurovu simpatijos prizas kaip balsuoti balsas perziura rezultatai intriga">
           <button type="button" class="faq-card-header" aria-expanded="false">
-            <span class="faq-category-tag">Balsavimas & Simpatijos</span>
-            <h3 class="faq-card-question">Kaip vyksta Žiūrovų simpatijų prizo balsavimas ir kiek balsų turi kiekvienas?</h3>
+            <span class="faq-category-tag">Balsavimas &amp; Rezultatai</span>
+            <h3 class="faq-card-question">Kaip vyksta žiūrovų balsavimas ir ar iš karto matosi balsų skaičius?</h3>
             <span class="faq-chevron-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </span>
           </button>
           <div class="faq-card-body">
-            <p>Kiekvienas festivalio svetainės lankytojas turi teisę atiduoti <strong>vieną oficialų balsą</strong> už labiausiai patikusį konkursinį filmą.</p>
-            <p>Balsavimas vyksta tiesiogiai festivalio svetainės skiltyje „Konkursinė Programa ir Balsavimas“. Balsavimo lyderiai atnaujinami realiuoju laiku, o daugiausiai balsų surinkęs filmas apdovanojamas ąžuolo statulėle ir diplomu.</p>
+            <p>Kiekvienas svetainės lankytojas gali atiduoti <strong>vieną balsą</strong> už vieną labiausiai patikusį konkursinį filmą.</p>
+            <p>Balsavimas vyksta svetainės skiltyje „Balsavimas“. Kad iki pat apdovanojimų išliktų intriga, organizatoriai gali laikinai paslėpti viešą balsų skaičių bei lyderių rikiuotę ir juos atskleisti tik paskelbus nugalėtojus.</p>
           </div>
         </article>
 
         <!-- Item 12: Awards and trophies -->
         <article class="faq-card-item" data-category="voting" data-keywords="prizai statuleles azuolo taures diplomai vertinimas komisija">
           <button type="button" class="faq-card-header" aria-expanded="false">
-            <span class="faq-category-tag">Apdovanojimai & Prizai</span>
-            <h3 class="faq-card-question">Kokie apdovanojimai laukia festivalio laureatų ir kas sudaro komisiją?</h3>
+            <span class="faq-category-tag">Apdovanojimai &amp; Prizai</span>
+            <h3 class="faq-card-question">Kokie apdovanojimai laukia festivalio laureatų?</h3>
             <span class="faq-chevron-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </span>
           </button>
           <div class="faq-card-body">
-            <p>Festivalio nugalėtojams įteikiami unikalūs autoriniai apdovanojimai:</p>
+            <p>Festivalio nugalėtojams įteikiami šie apdovanojimai:</p>
             <ul class="faq-styled-list">
-              <li><strong>Ąžuolo statulėlės:</strong> rankų darbo meistriškos taurės iš natūralios ąžuolo medienos;</li>
-              <li><strong>Oficialūs laureatų diplomai</strong> su Kauno tarptautinės gimnazijos ir festivalio antspaudais;</li>
-              <li><strong>Rėmėjų prizai ir dovanos</strong> jauniesiems kino kūrėjams;</li>
-              <li><strong>Viešas filmų demonstravimas</strong> didžiajame Kauno gimnazijos ekrane ir televizijoje „INGtv“.</li>
+              <li><strong>Ąžuolo statulėlės</strong> – rankų darbo prizai iš natūralios ąžuolo medienos;</li>
+              <li><strong>Oficialūs laureatų diplomai</strong>;</li>
+              <li><strong>Rėmėjų dovanos ir prizai</strong>;</li>
+              <li><strong>Vieša filmų peržiūra</strong> Kauno tarptautinės gimnazijos salėje ir „INGtv“ transliacijoje.</li>
             </ul>
           </div>
         </article>

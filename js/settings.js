@@ -53,6 +53,16 @@ export function initSettings() {
     });
   }
 
+  const showVotingResultsSwitch = document.getElementById("cfgShowVotingResults");
+  if (showVotingResultsSwitch) {
+    showVotingResultsSwitch.addEventListener("change", async (e) => {
+      const isEnabled = e.target.checked;
+      await updateGlobalTumbler({
+        showVotingResults: isEnabled
+      }, isEnabled ? "Vieši balsavimo rezultatai ĮJUNGTI (balsai ir lyderiai matomi svetainėje)" : "Vieši balsavimo rezultatai PASLĖPTI (svetainėje išlaikoma intriga)", e.target);
+    });
+  }
+
   const archiveSwitch = document.getElementById("cfgArchiveVisibility");
   if (archiveSwitch) {
     archiveSwitch.addEventListener("change", async (e) => {
@@ -281,6 +291,8 @@ function applySettingsToForm(d) {
   if (showCurrElem) showCurrElem.checked = d.showCurrentEdition !== false;
   const showResElem = document.getElementById("cfgShowResults");
   if (showResElem) showResElem.checked = d.showResults === true;
+  const showVoteResElem = document.getElementById("cfgShowVotingResults");
+  if (showVoteResElem) showVoteResElem.checked = d.showVotingResults === true;
   const showVoteElem = document.getElementById("cfgShowVoting");
   if (showVoteElem) showVoteElem.checked = d.showVoting === true;
   const showScreenElem = document.getElementById("cfgShowScreening");
@@ -433,6 +445,7 @@ async function saveSettings() {
     showArchive: archiveChecked,
     showCurrentEdition: document.getElementById("cfgShowCurrentEdition") ? document.getElementById("cfgShowCurrentEdition").checked : true,
     showResults: document.getElementById("cfgShowResults") ? document.getElementById("cfgShowResults").checked : false,
+    showVotingResults: document.getElementById("cfgShowVotingResults") ? document.getElementById("cfgShowVotingResults").checked : false,
     showVoting: votingChecked,
     showScreening: document.getElementById("cfgShowScreening") ? document.getElementById("cfgShowScreening").checked : true,
     showSubmit: document.getElementById("cfgShowSubmit") ? document.getElementById("cfgShowSubmit").checked : true,

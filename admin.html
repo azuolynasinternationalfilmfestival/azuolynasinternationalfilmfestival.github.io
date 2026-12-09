@@ -632,6 +632,10 @@
                   <option value="Category I (10-13)">I Kategorija (10-13)</option>
                   <option value="Category II (14-18)">II Kategorija (14-18)</option>
                 </select>
+                <button type="button" id="toggleVotingResultsBtn" class="btn-outline btn-sm" style="border-color:var(--oak); color:var(--oak);">
+                  Rodyti / Slėpti balsavimo rezultatus: Tikrinama...
+                </button>
+                <span id="votingResultsPublicBadge" class="status-pill status-pending" style="font-size:0.72rem;">Intriga (Paslėpta)</span>
                 <button type="button" id="btnRefreshVotingAnalytics" class="btn-outline btn-sm">
                   Atnaujinti
                 </button>
@@ -1900,6 +1904,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
               <label class="switch-label"><input type="checkbox" id="cfgShowArchive" class="switch-input" checked><span class="switch-slider"></span><div class="switch-text"><span class="switch-title">Retrospektyva (Archyvas)</span></div></label>
               <label class="switch-label"><input type="checkbox" id="cfgShowScreening" class="switch-input" checked><span class="switch-slider"></span><div class="switch-text"><span class="switch-title">Transliacijos ir įrašo skiltis</span></div></label>
               <label class="switch-label"><input type="checkbox" id="cfgShowResults" class="switch-input"><span class="switch-slider"></span><div class="switch-text"><span class="switch-title">Vieši laureatų rezultatai</span></div></label>
+              <label class="switch-label"><input type="checkbox" id="cfgShowVotingResults" class="switch-input"><span class="switch-slider"></span><div class="switch-text"><span class="switch-title">Rodyti / Slėpti balsavimo rezultatus</span><span class="switch-sub">Kai išjungta, žiūrovai nemato balsų skaičiaus ir lyderių lentelės</span></div></label>
               <label class="switch-label"><input type="checkbox" id="cfgShowVoting" class="switch-input"><span class="switch-slider"></span><div class="switch-text"><span class="switch-title">Balsavimo skiltis</span></div></label>
               <label class="switch-label"><input type="checkbox" id="cfgShowSubmit" class="switch-input" checked><span class="switch-slider"></span><div class="switch-text"><span class="switch-title">Registracijos Forma</span></div></label>
             </div>

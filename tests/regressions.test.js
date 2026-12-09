@@ -545,6 +545,14 @@ test('live Top-5 leaderboard widget ranks existing films accurately in voting-an
     { id: 'f7', filmTitle: 'Hidden Draft', name: 'Dir G', category: 'Category I', inVoting: false, votesCount: 99 }
   ];
 
+  // By default (showVotingResults: false), public leaderboard hides tallies & TOP-5 rankings for suspense
+  ctx.FestivalVoting.render(sampleFilms, 'en');
+  assert.equal(leaderboardWidget.classes.has('is-empty'), false);
+  assert.equal((leaderboardWidget.innerHTML.match(/class="lb-row-btn/g) || []).length, 0);
+  assert.match(leaderboardWidget.innerHTML, /Vote counts & standings stay hidden until reveal/);
+
+  // When admin enables showVotingResults, Top-5 leaderboard ranks films accurately
+  ctx.FestivalVoting.setSettings({ showVotingResults: true });
   ctx.FestivalVoting.render(sampleFilms, 'en');
   assert.equal(leaderboardWidget.classes.has('is-empty'), false);
   const buttonsCount = (leaderboardWidget.innerHTML.match(/class="lb-row-btn/g) || []).length;
@@ -1469,4 +1477,45 @@ test('edition.html removed, new IMG_7102 logo applied across favicons & footers,
     assert.doesNotMatch(src, /window\.open\(/, `${rel} must not use window.open`);
     assert.doesNotMatch(src, /(?:^|[^\w.])confirm\(/m, `${rel} must use showAdminConfirm instead of native confirm()`);
   }
+});
+
+test('AI and independent student work rules, intrigue voting toggle, layout fixes, and 404 page are consistent across LT & EN', () => {
+  const ltIndex = fs.readFileSync(new URL('../lt/index.html', import.meta.url), 'utf8');
+  const enIndex = fs.readFileSync(new URL('../en/index.html', import.meta.url), 'utf8');
+  const lt2027 = fs.readFileSync(new URL('../lt/azuolynas-fest-2027.html', import.meta.url), 'utf8');
+  const en2027 = fs.readFileSync(new URL('../en/azuolynas-fest-2027.html', import.meta.url), 'utf8');
+  const ltTerms = fs.readFileSync(new URL('../lt/naudojimosi-taisykles.html', import.meta.url), 'utf8');
+  const enTerms = fs.readFileSync(new URL('../en/terms-of-service.html', import.meta.url), 'utf8');
+  const ltFaq = fs.readFileSync(new URL('../lt/faq.html', import.meta.url), 'utf8');
+  const enFaq = fs.readFileSync(new URL('../en/faq.html', import.meta.url), 'utf8');
+  const page404 = fs.readFileSync(new URL('../404.html', import.meta.url), 'utf8');
+  const votingHtml = fs.readFileSync(new URL('../voting.html', import.meta.url), 'utf8');
+  const styleCss = fs.readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+
+  for (const doc of [ltIndex, lt2027, ltTerms, ltFaq]) {
+    assert.match(doc, /be suaugusiojo pagalbos|be suaugusiųjų pagalbos/i);
+    assert.match(doc, /pagalbinei grafikai ar muzikai\/garsui|pagalbinei grafikai arba muzikai\/garsui/i);
+  }
+  for (const doc of [enIndex, en2027, enTerms, enFaq]) {
+    assert.match(doc, /without adult help/i);
+    assert.match(doc, /auxiliary graphics or music\/sound/i);
+  }
+
+  for (const idx of [ltIndex, enIndex]) {
+    assert.match(idx, /id="dynRule5"/);
+    assert.match(idx, /id="consentAiRule"[^>]*required/);
+    assert.match(idx, /window\.__publicFilmsListenersAttached/);
+    assert.match(idx, /showVotingResults:\s*d\.showVotingResults === true/);
+  }
+
+  assert.match(votingHtml, /globalSettings\.showVotingResults === true/);
+  assert.match(styleCss, /overflow-x:\s*clip/);
+  assert.match(styleCss, /scroll-margin-top:\s*84px/);
+
+  assert.match(page404, /id="cinemaSlate"/);
+  assert.match(page404, /id="clapBtn"/);
+  assert.match(page404, /\/lt\/index\.html/);
+  assert.match(page404, /\/en\/index\.html/);
+  assert.match(page404, /\/voting\.html/);
+  assert.match(page404, /dash/);
 });

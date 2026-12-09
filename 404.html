@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>404 – Ši scena iškirpta | Ąžuolynas Film Festival</title>
+  <meta name="description" content="Puslapis nerastas – panašu, kad ši scena liko ant montažinės grindų. Grįžkite į pagrindinį Ąžuolynas Film Festival puslapį arba balsavimą.">
+  <meta name="robots" content="noindex, follow">
+
+  <script>
+    /* =========================================================================
+       FUTURE STAGE REDIRECT HOOK (e.g. /dash/<kodas> on GitHub Pages)
+       Uncomment and adjust target route when participant/jury dashboards land:
+
+       (function () {
+         var path = window.location.pathname || '';
+         var dashMatch = path.match(/^\/dash\/([^/?#]+)\/?$/i);
+         if (dashMatch) {
+           var code = encodeURIComponent(dashMatch[1]);
+           var extra = window.location.search ? '&' + window.location.search.slice(1) : '';
+           window.location.replace('/dashboard.html?code=' + code + extra);
+         }
+       })();
+       ========================================================================= */
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="/public/assets/aistudio/IMG_7102_3932b9fb.png">
+  <link rel="apple-touch-icon" href="/public/assets/aistudio/IMG_7102_3932b9fb.png">
+  <link rel="stylesheet" href="/style.min.css">
+
+  <style id="criticalCss">
+    :root {
+      --bg: #09140E;
+      --surf: #102218;
+      --moss: #234632;
+      --leaf: #7FA67E;
+      --oak: #C2AA7E;
+      --bark: #8C6E49;
+      --paper: #DDE3D0;
+      --muted: #9FB09D;
+      --bg-color: #09140E;
+      --surface-color: #102218;
+      --surface-card: #0D1B13;
+      --accent-color: #234632;
+      --accent-light: #C2AA7E;
+      --text-color: #DDE3D0;
+      --text-muted: #9FB09D;
+      --border-color: #234632;
+      --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+      --font-ui: 'Schibsted Grotesk', system-ui, sans-serif;
+      --site-radius: 8px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background-color: var(--bg);
+      color: var(--paper);
+      font-family: var(--font-ui);
+      font-size: 17px;
+      line-height: 1.56;
+      overflow-x: clip;
+      min-height: 100vh;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+    a { color: inherit; }
+    .wrap {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+    header.oak-header {
+      position: sticky;
+      top: 0;
+      z-index: 500;
+      background: #09140E;
+      border-bottom: 1px solid #172B1F;
+      height: 68px;
+      display: flex;
+      align-items: center;
+    }
+    .oak-header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+    .logo-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+    .logo-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px;
+      border-radius: 6px;
+      background: #F4F1E6;
+      border: 1px solid #C2AA7E;
+      flex-shrink: 0;
+      line-height: 0;
+    }
+    .logo-img {
+      height: 24px;
+      width: 24px;
+      object-fit: contain;
+      border-radius: 3px;
+      display: block;
+    }
+    .logo-text {
+      font-family: var(--font-display);
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      text-transform: uppercase;
+      color: #DDE3D0;
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .oak-top-nav {
+      display: none;
+      align-items: center;
+      gap: 28px;
+      color: #9FB09D;
+      font-size: 16px;
+      font-weight: 500;
+    }
+    .oak-top-nav a {
+      text-decoration: none;
+    }
+    .oak-top-nav a:hover {
+      color: #DDE3D0;
+    }
+    .oak-header-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .header-edition-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .header-edition-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 8px;
+      border-radius: 4px;
+      border: 1px solid #234632;
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: #9FB09D;
+      text-decoration: none;
+      min-height: 32px;
+      white-space: nowrap;
+    }
+    .header-edition-link:hover {
+      color: #DDE3D0;
+      border-color: #C2AA7E;
+    }
+    .oak-lang-links {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .err-lang-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: #9FB09D;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      min-height: 32px;
+    }
+    .err-lang-btn.active {
+      color: #09140E;
+      background: #C2AA7E;
+      border-color: #C2AA7E;
+    }
+    .err-main {
+      flex: 1 0 auto;
+      padding: clamp(34px, 5vw, 68px) 0 clamp(48px, 6vw, 84px);
+    }
+    .err-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
+      gap: clamp(24px, 4vw, 48px);
+      align-items: center;
+    }
+    .err-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--leaf);
+      margin-bottom: 12px;
+    }
+    .err-code-row {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .err-code {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(3.4rem, 9vw, 6.2rem);
+      line-height: 0.92;
+      letter-spacing: -0.03em;
+      color: var(--oak);
+      font-variant-numeric: tabular-nums;
+    }
+    .err-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(1.5rem, 3.2vw, 2.3rem);
+      line-height: 1.12;
+      color: var(--paper);
+      margin-bottom: 14px;
+    }
+    .err-desc {
+      color: var(--muted);
+      font-size: 1.04rem;
+      max-width: 56ch;
+      margin-bottom: 18px;
+    }
+    .err-path-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 100%;
+      padding: 7px 12px;
+      border-radius: 6px;
+      background: #0D1B13;
+      border: 1px solid #234632;
+      color: #9FB09D;
+      font-size: 0.84rem;
+      margin-bottom: 24px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .err-path-box code {
+      color: var(--oak);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .err-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .err-btn-primary,
+    .err-btn-secondary,
+    .err-btn-clap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 10px 20px;
+      border-radius: 6px;
+      font-family: var(--font-ui);
+      font-size: 0.94rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+    }
+    .err-btn-primary {
+      background: #C2AA7E;
+      border: 1px solid #C2AA7E;
+      color: #09140E;
+    }
+    .err-btn-primary:hover {
+      background: #DDE3D0;
+      border-color: #DDE3D0;
+      transform: translateY(-1px);
+    }
+    .err-btn-secondary {
+      background: #102218;
+      border: 1px solid #234632;
+      color: #DDE3D0;
+    }
+    .err-btn-secondary:hover {
+      border-color: #C2AA7E;
+      color: #C2AA7E;
+      transform: translateY(-1px);
+    }
+    .err-sublinks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .err-sublinks a {
+      color: var(--leaf);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    .err-sublinks a:hover {
+      color: var(--oak);
+    }
+
+    /* Interactive Clapperboard ("Kino lentelė") */
+    .slate-card {
+      background: #0D1B13;
+      border: 1px solid #234632;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.35);
+      user-select: none;
+    }
+    .slate-arm {
+      position: relative;
+      height: 44px;
+      background: repeating-linear-gradient(
+        -52deg,
+        #C2AA7E 0 18px,
+        #102218 18px 36px
+      );
+      border-bottom: 2px solid #C2AA7E;
+      transform-origin: 18px 100%;
+      transform: rotate(-7deg);
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .slate-card.is-clapping .slate-arm {
+      transform: rotate(0deg);
+    }
+    .slate-arm-hinge {
+      position: absolute;
+      left: 10px;
+      bottom: 8px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #09140E;
+      border: 2px solid #DDE3D0;
+    }
+    .slate-base-bar {
+      height: 14px;
+      background: repeating-linear-gradient(
+        52deg,
+        #C2AA7E 0 18px,
+        #102218 18px 36px
+      );
+      border-bottom: 1px solid #234632;
+    }
+    .slate-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .slate-top-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.74rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--leaf);
+      font-weight: 700;
+    }
+    .slate-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border: 1px solid #234632;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #102218;
+    }
+    .slate-cell {
+      padding: 10px 12px;
+      border-right: 1px solid #234632;
+    }
+    .slate-cell:last-child {
+      border-right: none;
+    }
+    .slate-cell-label {
+      display: block;
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .slate-cell-val {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--paper);
+      font-variant-numeric: tabular-nums;
+    }
+    .slate-excuse-box {
+      padding: 14px 16px;
+      border-radius: 6px;
+      background: #102218;
+      border: 1px dashed #2d5a40;
+    }
+    .slate-excuse-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--oak);
+      margin-bottom: 4px;
+    }
+    .slate-excuse-sub {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .err-btn-clap {
+      width: 100%;
+      background: #162D20;
+      border: 1px solid #2d5a40;
+      color: #DDE3D0;
+      font-size: 0.9rem;
+    }
+    .err-btn-clap:hover {
+      border-color: #C2AA7E;
+      color: #C2AA7E;
+    }
+
+    /* Footer */
+    footer.site-footer {
+      border-top: 1px solid #172B1F;
+      padding: 32px 0 24px;
+      background: #09140E;
+    }
+    .err-footer-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .err-footer-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .err-footer-brand img {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+    @media (min-width: 900px) {
+      .oak-top-nav { display: flex; }
+    }
+    @media (max-width: 860px) {
+      .err-shell {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    @media (max-width: 640px) {
+      .wrap { padding: 0 14px; }
+      .logo-text { font-size: clamp(16px, 4.4vw, 20px); }
+      .header-edition-link { padding: 4px 6px; font-size: 12px; min-height: 30px; }
+      .err-actions { flex-direction: column; }
+      .err-btn-primary, .err-btn-secondary { width: 100%; }
+    }
+  </style>
+</head>
+<body class="oak-page">
+
+  <header class="oak-header">
+    <div class="wrap oak-header-inner">
+      <a href="/lt/index.html" class="logo-wrap" id="errLogoLink">
+        <span class="logo-badge"><img src="/assets/azuolynas-logo-tamsesnis.svg" alt="AISFF" class="logo-img" width="24" height="24" decoding="async"></span>
+        <span class="logo-text">AISFF</span>
+      </a>
+
+      <nav class="oak-top-nav" aria-label="Pagrindinė navigacija">
+        <a href="/lt/index.html" id="navHomeLink">Festivalis</a>
+        <a href="/voting.html" id="navVoteLink">Balsavimas</a>
+        <a href="/lt/azuolynas-fest-2027.html#rules" id="navRulesLink">Taisyklės</a>
+        <a href="/lt/faq.html" id="navFaqLink">DUK</a>
+      </nav>
+
+      <div class="oak-header-right">
+        <nav class="header-edition-nav" aria-label="Festivalio metai">
+          <a href="/lt/azuolynas-fest-2027.html" class="header-edition-link" id="ed2027Link">2027</a>
+          <a href="/lt/azuolynas-fest-2026.html" class="header-edition-link" id="ed2026Link">2026</a>
+        </nav>
+        <div class="oak-lang-links" role="group" aria-label="Kalbos pasirinkimas">
+          <button type="button" class="err-lang-btn active" id="langBtnLt" data-lang="lt">LT</button>
+          <button type="button" class="err-lang-btn" id="langBtnEn" data-lang="en">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="err-main">
+    <div class="wrap">
+      <div class="err-shell">
+        <div>
+          <div class="err-eyebrow" id="errEyebrow">Kino klaida montažinėje</div>
+          <div class="err-code-row">
+            <div class="err-code">404</div>
+          </div>
+          <h1 class="err-title" id="errHeadline">Ši scena liko ant montažinės grindų</h1>
+          <p class="err-desc" id="errLead">
+            Ieškomas puslapis buvo iškirptas iš galutinio montažo, persikėlė į kitą vietą arba tokio kadro visai nebuvo. Pats festivalis, registracija ir balsavimas veikia be trikdžių.
+          </p>
+
+          <div class="err-path-box" id="errPathBox">
+            <span id="errPathLabel">Ieškotas kadras:</span>
+            <code id="errPathValue">/</code>
+          </div>
+
+          <div class="err-actions">
+            <a href="/lt/index.html" class="err-btn-primary" id="btnGoHome">
+              <span id="btnGoHomeText">Grįžti į pagrindinį puslapį</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a href="/voting.html" class="err-btn-secondary" id="btnGoVoting">
+              <span id="btnGoVotingText">Atidaryti balsavimą</span>
+            </a>
+          </div>
+
+          <div class="err-sublinks">
+            <a href="/lt/index.html#submit" id="linkSubmit">Pateikti filmą</a>
+            <a href="/lt/faq.html" id="linkFaq">DUK ir taisyklės</a>
+            <a href="/lt/azuolynas-fest-2027.html" id="link2027">FEST 2027</a>
+          </div>
+        </div>
+
+        <aside aria-label="Interaktyvi kino lentelė">
+          <div class="slate-card" id="cinemaSlate">
+            <div class="slate-arm" id="slateArm" aria-hidden="true">
+              <span class="slate-arm-hinge"></span>
+            </div>
+            <div class="slate-base-bar" aria-hidden="true"></div>
+            <div class="slate-body">
+              <div class="slate-top-meta">
+                <span>AISFF &bull; KAUNAS</span>
+                <span id="slateTag">„MANO PAŠAUKIMAS“</span>
+              </div>
+
+              <div class="slate-grid">
+                <div class="slate-cell">
+                  <span class="slate-cell-label" id="lblScene">Scena</span>
+                  <span class="slate-cell-val">404</span>
+                </div>
+                <div class="slate-cell">
+                  <span class="slate-cell-label" id="lblTake">Dublis</span>
+                  <span class="slate-cell-val" id="slateTakeNum">01</span>
+                </div>
+                <div class="slate-cell">
+                  <span class="slate-cell-label" id="lblLimit">Limitas</span>
+                  <span class="slate-cell-val">180s</span>
+                </div>
+              </div>
+
+              <div class="slate-excuse-box" aria-live="polite">
+                <div class="slate-excuse-title" id="excuseTitle">„Operatorius pamiršo nuimti objektyvo dangtelį.“</div>
+                <div class="slate-excuse-sub" id="excuseSub">Todėl ekrane juoda. Spustelėk kino lentelę, kad nufilmuotum kitą dublį arba grįžk į festivalį.</div>
+              </div>
+
+              <button type="button" class="err-btn-clap" id="clapBtn">
+                <span id="clapBtnText">Suplakti kino lentelę (naujas dublis)</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="err-footer-row">
+        <div class="err-footer-brand">
+          <img src="/public/assets/aistudio/IMG_7102_3932b9fb.png" alt="AISFF" width="34" height="34" decoding="async">
+          <div>
+            <strong style="color:var(--paper);">Ąžuolynas International Students Film Festival</strong><br>
+            <span id="footerAddress">Kauno tarptautinė gimnazija &bull; Vytauto pr. 50, Kaunas &bull; Vadovė: Karina Brdar</span>
+          </div>
+        </div>
+        <div>
+          <a href="mailto:azuolynasfilmfestival@gmail.com" style="color:var(--oak); text-decoration:none;">azuolynasfilmfestival@gmail.com</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var COPY = {
+        lt: {
+          pageTitle: '404 – Ši scena iškirpta | Ąžuolynas Film Festival',
+          eyebrow: 'Kino klaida montažinėje',
+          headline: 'Ši scena liko ant montažinės grindų',
+          lead: 'Ieškomas puslapis buvo iškirptas iš galutinio montažo, persikėlė į kitą vietą arba tokio kadro visai nebuvo. Pats festivalis, registracija ir balsavimas veikia be trikdžių.',
+          pathLabel: 'Ieškotas kadras:',
+          btnHome: 'Grįžti į pagrindinį puslapį',
+          btnVote: 'Atidaryti balsavimą',
+          navHome: 'Festivalis',
+          navVote: 'Balsavimas',
+          navRules: 'Taisyklės',
+          navFaq: 'DUK',
+          linkSubmit: 'Pateikti filmą',
+          linkFaq: 'DUK ir taisyklės',
+          link2027: 'FEST 2027',
+          slateTag: '„MANO PAŠAUKIMAS“',
+          lblScene: 'Scena',
+          lblTake: 'Dublis',
+          lblLimit: 'Limitas',
+          clapBtn: 'Suplakti kino lentelę (naujas dublis)',
+          footerAddress: 'Kauno tarptautinė gimnazija • Vytauto pr. 50, Kaunas • Vadovė: Karina Brdar',
+          homeHref: '/lt/index.html',
+          submitHref: '/lt/index.html#submit',
+          faqHref: '/lt/faq.html',
+          ed2027Href: '/lt/azuolynas-fest-2027.html',
+          ed2026Href: '/lt/azuolynas-fest-2026.html',
+          excuses: [
+            {
+              title: '„Operatorius pamiršo nuimti objektyvo dangtelį.“',
+              sub: 'Todėl ekrane tuščia. Suplak lentelę kitam dubliui arba grįžk į festivalio programą.'
+            },
+            {
+              title: '„Juosta nutrūko ties įdomiausia vieta.“',
+              sub: 'Kol montuotojas suklijuoja kadrus, jau gali peržiūrėti filmus ir balsuoti.'
+            },
+            {
+              title: '„Režisierius sušuko „Stop!“, dar neprasidėjus scenai.“',
+              sub: 'Matyt, šio puslapio net nebuvo scenarijuje.'
+            },
+            {
+              title: '„Telefono atmintis baigėsi ties 181 sekunde.“',
+              sub: 'Gerai, kad konkursinių filmų riba – 3 minutės. Tikrasis festivalis laukia pagrindiniame puslapyje!'
+            }
+          ]
+        },
+        en: {
+          pageTitle: '404 – Cut in the Editing Room | Ąžuolynas Film Festival',
+          eyebrow: 'Editing room hiccup',
+          headline: 'This scene ended up on the cutting room floor',
+          lead: 'The page you are looking for was trimmed out, moved elsewhere, or never filmed at all. Meanwhile, festival submissions, rules, and audience voting are right where they belong.',
+          pathLabel: 'Missing frame:',
+          btnHome: 'Back to Home Page',
+          btnVote: 'Open Voting',
+          navHome: 'Festival',
+          navVote: 'Voting',
+          navRules: 'Rules',
+          navFaq: 'FAQ',
+          linkSubmit: 'Submit a film',
+          linkFaq: 'FAQ & Rules',
+          link2027: 'FEST 2027',
+          slateTag: '“MY PURPOSE”',
+          lblScene: 'Scene',
+          lblTake: 'Take',
+          lblLimit: 'Limit',
+          clapBtn: 'Clap slate (shoot another take)',
+          footerAddress: 'Kaunas International Gymnasium • Vytauto pr. 50, Kaunas • Director: Karina Brdar',
+          homeHref: '/en/index.html',
+          submitHref: '/en/index.html#submit',
+          faqHref: '/en/faq.html',
+          ed2027Href: '/en/azuolynas-fest-2027.html',
+          ed2026Href: '/en/azuolynas-fest-2026.html',
+          excuses: [
+            {
+              title: '“The camera operator forgot to take off the lens cap.”',
+              sub: 'That explains why nothing is here. Clap the slate for another take or head back to the festival.'
+            },
+            {
+              title: '“The reel snapped right at the best part.”',
+              sub: 'While we splice it back together, you can watch the films and vote for your favorite.'
+            },
+            {
+              title: '“The director yelled Cut before this page entered the frame.”',
+              sub: 'Turns out this URL was never in the script.'
+            },
+            {
+              title: '“Phone storage ran out at 181 seconds.”',
+              sub: 'Good thing our strict limit is 3 minutes! Everything else is live on the home page.'
+            }
+          ]
+        }
+      };
+
+      var pathName = window.location.pathname || '/';
+      var pathValEl = document.getElementById('errPathValue');
+      if (pathValEl) pathValEl.textContent = pathName;
+
+      var queryLang = new URLSearchParams(window.location.search || '').get('lang');
+      var activeLang = 'lt';
+      if (queryLang === 'en' || /^\/en(\/|$)/i.test(pathName)) {
+        activeLang = 'en';
+      } else if (queryLang !== 'lt' && !/^\/lt(\/|$)/i.test(pathName)) {
+        var browserLang = (navigator.language || '').toLowerCase();
+        if (browserLang && !browserLang.startsWith('lt')) {
+          activeLang = 'en';
+        }
+      }
+
+      var takeNumber = 1;
+      var excuseIndex = 0;
+      var clapTimer = null;
+
+      function setText(id, text) {
+        var el = document.getElementById(id);
+        if (el) el.textContent = text;
+      }
+
+      function setHref(id, href) {
+        var el = document.getElementById(id);
+        if (el) el.setAttribute('href', href);
+      }
+
+      function renderLanguage(lang) {
+        activeLang = lang === 'en' ? 'en' : 'lt';
+        var t = COPY[activeLang];
+        document.documentElement.lang = activeLang;
+        document.title = t.pageTitle;
+
+        setText('errEyebrow', t.eyebrow);
+        setText('errHeadline', t.headline);
+        setText('errLead', t.lead);
+        setText('errPathLabel', t.pathLabel);
+        setText('btnGoHomeText', t.btnHome);
+        setText('btnGoVotingText', t.btnVote);
+        setText('navHomeLink', t.navHome);
+        setText('navVoteLink', t.navVote);
+        setText('navRulesLink', t.navRules);
+        setText('navFaqLink', t.navFaq);
+        setText('linkSubmit', t.linkSubmit);
+        setText('linkFaq', t.linkFaq);
+        setText('link2027', t.link2027);
+        setText('slateTag', t.slateTag);
+        setText('lblScene', t.lblScene);
+        setText('lblTake', t.lblTake);
+        setText('lblLimit', t.lblLimit);
+        setText('clapBtnText', t.clapBtn);
+        setText('footerAddress', t.footerAddress);
+
+        setHref('errLogoLink', t.homeHref);
+        setHref('btnGoHome', t.homeHref);
+        setHref('navHomeLink', t.homeHref);
+        setHref('navRulesLink', t.ed2027Href + '#rules');
+        setHref('navFaqLink', t.faqHref);
+        setHref('ed2027Link', t.ed2027Href);
+        setHref('ed2026Link', t.ed2026Href);
+        setHref('linkSubmit', t.submitHref);
+        setHref('linkFaq', t.faqHref);
+        setHref('link2027', t.ed2027Href);
+
+        var ltBtn = document.getElementById('langBtnLt');
+        var enBtn = document.getElementById('langBtnEn');
+        if (ltBtn) ltBtn.classList.toggle('active', activeLang === 'lt');
+        if (enBtn) enBtn.classList.toggle('active', activeLang === 'en');
+
+        renderExcuse();
+      }
+
+      function renderExcuse() {
+        var t = COPY[activeLang];
+        var item = t.excuses[excuseIndex % t.excuses.length];
+        setText('excuseTitle', item.title);
+        setText('excuseSub', item.sub);
+        setText('slateTakeNum', String(takeNumber).padStart(2, '0'));
+      }
+
+      function triggerClap() {
+        var slate = document.getElementById('cinemaSlate');
+        if (slate) {
+          slate.classList.add('is-clapping');
+          if (clapTimer) clearTimeout(clapTimer);
+          clapTimer = setTimeout(function () {
+            slate.classList.remove('is-clapping');
+          }, 220);
+        }
+        takeNumber += 1;
+        excuseIndex = (excuseIndex + 1) % COPY[activeLang].excuses.length;
+        renderExcuse();
+      }
+
+      var ltBtnEl = document.getElementById('langBtnLt');
+      var enBtnEl = document.getElementById('langBtnEn');
+      if (ltBtnEl) ltBtnEl.addEventListener('click', function () { renderLanguage('lt'); });
+      if (enBtnEl) enBtnEl.addEventListener('click', function () { renderLanguage('en'); });
+
+      var clapBtnEl = document.getElementById('clapBtn');
+      if (clapBtnEl) clapBtnEl.addEventListener('click', triggerClap);
+
+      renderLanguage(activeLang);
+    })();
+  </script>
+</body>
+</html>

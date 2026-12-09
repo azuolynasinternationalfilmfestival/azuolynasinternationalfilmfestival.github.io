@@ -25,6 +25,37 @@
     return full || film.director || film.directorName || film.name || "";
   }
 
+  function resolveCategoryKey(film) {
+    const raw = String((film && (film.category || film.nomination)) || "").toLowerCase();
+    if (/\bii\b/.test(raw) || raw.includes("cat2") || raw.includes("14") || raw.includes("senior") || raw.includes("vyresn")) {
+      return "cat2";
+    }
+    if (/\bi\b/.test(raw) || raw.includes("cat1") || raw.includes("10") || raw.includes("junior") || raw.includes("jaunesn")) {
+      return "cat1";
+    }
+    return "";
+  }
+
+  function getVotedFilmId() {
+    try {
+      if (typeof localStorage === "undefined") return "";
+      return localStorage.getItem("festival_voted_film_id") || localStorage.getItem("festival_voted") || "";
+    } catch {
+      return "";
+    }
+  }
+
+  function saveVotedFilmId(filmId, filmTitle) {
+    try {
+      if (typeof localStorage === "undefined" || !filmId) return;
+      localStorage.setItem("festival_voted_film_id", filmId);
+      localStorage.setItem("festival_voted", filmId);
+      if (filmTitle) localStorage.setItem("festival_voted_title", String(filmTitle));
+    } catch {
+      // ignore storage failure
+    }
+  }
+
   const LAUREL_SVG = `
     <svg class="winner-laurel-icon" viewBox="0 0 24 24" fill="currentColor">
       <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
@@ -224,9 +255,9 @@
           );
         });
       } else if (this.currentCategory === "cat1") {
-        filtered = winners.filter((w) => (w.category || "").includes("I") && !(w.category || "").includes("II"));
+        filtered = winners.filter((w) => resolveCategoryKey(w) === "cat1");
       } else if (this.currentCategory === "cat2") {
-        filtered = winners.filter((w) => (w.category || "").includes("II"));
+        filtered = winners.filter((w) => resolveCategoryKey(w) === "cat2");
       }
 
       if (filtered.length === 0) {
@@ -327,13 +358,51 @@
     cachedFilms: [],
     activeCategory: "all",
     searchQuery: "",
-    sortMode: "votes",
+    sortMode: "default",
     currentLang: "en",
     pendingVoteFilmId: null,
+    showVotingResults: false,
+    votingOpen: true,
+
+    setSettings: function (opts) {
+      if (!opts || typeof opts !== "object") return;
+      let changed = false;
+      if (typeof opts.showVotingResults === "boolean" && this.showVotingResults !== opts.showVotingResults) {
+        this.showVotingResults = opts.showVotingResults;
+        changed = true;
+      }
+      if (typeof opts.votingOpen === "boolean" && this.votingOpen !== opts.votingOpen) {
+        this.votingOpen = opts.votingOpen;
+        changed = true;
+      }
+      if (!this.showVotingResults && this.sortMode === "votes") {
+        this.sortMode = "default";
+        changed = true;
+      }
+      this.syncSortControl();
+      if (changed && this.cachedFilms.length > 0) {
+        this.render();
+      }
+    },
+
+    syncSortControl: function () {
+      const sel = typeof document !== "undefined" ? document.getElementById("votingSortSelect") : null;
+      if (!sel) return;
+      const votesOpt = sel.querySelector ? sel.querySelector('option[value="votes"]') : null;
+      if (votesOpt) {
+        votesOpt.hidden = !this.showVotingResults;
+        votesOpt.disabled = !this.showVotingResults;
+      }
+      if (!this.showVotingResults && (sel.value === "votes" || this.sortMode === "votes")) {
+        this.sortMode = "default";
+        sel.value = "default";
+      }
+    },
 
     init: function (films, lang) {
       if (films) this.cachedFilms = films.filter((f) => f.inVoting === true);
       if (lang) this.currentLang = lang;
+      this.syncSortControl();
       bindTablistRoving("votingTabsGroup", ".voting-tab-btn", "filmsGalleryContainer", (btn) => {
         const m = (btn.getAttribute("onclick") || "").match(/setCategory\(['"]([^'"]+)['"]/);
         this.setCategory(m ? m[1] : (btn.dataset.category || "all"), btn);
@@ -393,7 +462,12 @@
     },
 
     setSort: function (mode) {
-      this.sortMode = mode;
+      if (mode === "votes" && !this.showVotingResults) {
+        this.sortMode = "default";
+      } else {
+        this.sortMode = mode || "default";
+      }
+      this.syncSortControl();
       this.render();
     },
 
@@ -402,7 +476,7 @@
       if (!banner) return;
 
       const isLt = this.currentLang === "lt";
-      const votedFilmId = localStorage.getItem("festival_voted_film_id");
+      const votedFilmId = getVotedFilmId();
 
       if (votedFilmId) {
         const votedFilm = this.cachedFilms.find((f) => f.id === votedFilmId);
@@ -417,6 +491,15 @@
           <button type="button" class="btn-campaign-link" onclick="FestivalVoting.shareCampaign('${votedFilmId}', 'copy')">
             ${isLt ? "Kviesti draugus balsuoti" : "Invite friends to vote"}
           </button>
+        `;
+      } else if (!this.votingOpen) {
+        banner.className = "voter-status-banner";
+        banner.innerHTML = `
+          <span>
+            <strong>${isLt ? "Žiūrovų balsavimas šiuo metu uždarytas:" : "Audience Voting Is Currently Closed:"}</strong> 
+            ${isLt ? "Balsavimas atidaromas ceremonijos dieną po filmų peržiūros." : "Voting opens on ceremony day after the film screening."}
+          </span>
+          <span class="status-highlight">${this.cachedFilms.length} ${isLt ? "konkursiniai filmai" : "contending films"}</span>
         `;
       } else {
         banner.className = "voter-status-banner";
@@ -442,6 +525,22 @@
         return;
       }
 
+      if (!this.showVotingResults) {
+        widget.classList.remove("is-empty");
+        widget.innerHTML = `
+          <div class="lb-widget-header" style="margin-bottom:0; padding-bottom:0; border-bottom:none;">
+            <div class="lb-widget-title-group">
+              <span class="lb-widget-kicker">${isLt ? "BALSAVIMO INTRIGA" : "KEEPING THE SUSPENSE"}</span>
+              <h3 class="lb-widget-heading">${isLt ? "Balsų skaičius ir lyderiai kol kas slepiami" : "Vote counts & standings stay hidden until reveal"}</h3>
+            </div>
+            <div class="lb-widget-meta">
+              ${isLt ? `${films.length} filmai • Rezultatai bus atskleisti ceremonijoje` : `${films.length} films • Results will be revealed at the ceremony`}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
       const safeText = (str) => String(str || "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
@@ -459,7 +558,7 @@
 
       const totalVotes = films.reduce((sum, f) => sum + Number(f.votesCount || 0), 0);
       const maxVotes = Math.max(...ranked.map((f) => Number(f.votesCount || 0)), 1);
-      const userVotedFilmId = localStorage.getItem("festival_voted_film_id");
+      const userVotedFilmId = getVotedFilmId();
       const voteWord = (n) => {
         if (!isLt) return n === 1 ? "vote" : "votes";
         if (n % 10 === 1 && n % 100 !== 11) return "balsas";
@@ -510,6 +609,7 @@
     render: function (films, lang) {
       if (films) this.cachedFilms = films.filter((f) => f.inVoting === true);
       if (lang) this.currentLang = lang;
+      this.syncSortControl();
 
       this.renderLeaderboard();
 
@@ -531,10 +631,10 @@
       // Filter by category
       let list = eligible.filter((f) => {
         if (this.activeCategory === "cat1") {
-          return (f.category || "").includes("I") && !(f.category || "").includes("II");
+          return resolveCategoryKey(f) === "cat1";
         }
         if (this.activeCategory === "cat2") {
-          return (f.category || "").includes("II");
+          return resolveCategoryKey(f) === "cat2";
         }
         return true;
       });
@@ -545,7 +645,7 @@
         list = list.filter((f) => {
           return (
             (f.filmTitle || "").toLowerCase().includes(q) ||
-            (f.name || "").toLowerCase().includes(q) ||
+            formatParticipantName(f).toLowerCase().includes(q) ||
             (f.institution || "").toLowerCase().includes(q) ||
             (f.location || "").toLowerCase().includes(q) ||
             (f.synopsis || "").toLowerCase().includes(q)
@@ -553,15 +653,15 @@
         });
       }
 
-      // Sort
-      if (this.sortMode === "votes") {
+      // Sort (strictly forbid sorting by vote counts while public results are hidden)
+      if (this.showVotingResults && this.sortMode === "votes") {
         list.sort((a, b) => (b.votesCount || 0) - (a.votesCount || 0));
       } else if (this.sortMode === "title") {
         list.sort((a, b) => (a.filmTitle || "").localeCompare(b.filmTitle || ""));
       }
 
       const totalVotes = eligible.reduce((acc, curr) => acc + (curr.votesCount || 0), 0);
-      const userVotedFilmId = localStorage.getItem("festival_voted_film_id");
+      const userVotedFilmId = getVotedFilmId();
 
       if (list.length === 0) {
         container.innerHTML = `
@@ -590,11 +690,15 @@
           voteBtnText = isLt ? "Balsas jau panaudotas" : "Vote already cast for another film";
           voteBtnClass = "btn-vote";
           voteBtnDisabled = true;
+        } else if (!this.votingOpen) {
+          voteBtnText = isLt ? "Balsavimas šiuo metu uždarytas" : "Voting is currently closed";
+          voteBtnClass = "btn-vote";
+          voteBtnDisabled = true;
         }
 
-        // Rank indicator
+        // Rank indicator — shown only when public voting results are unlocked
         let rankBadgeHtml = "";
-        if (this.sortMode === "votes") {
+        if (this.showVotingResults && this.sortMode === "votes") {
           if (index === 0 && votes > 0) {
             rankBadgeHtml = `<span class="film-rank-badge rank-1">#1 ${isLt ? "Lyderis" : "Leader"}</span>`;
           } else if (index === 1 && votes > 0) {
@@ -605,6 +709,17 @@
             rankBadgeHtml = `<span class="film-rank-badge rank-other">#${index + 1}</span>`;
           }
         }
+
+        const voteTalliesHtml = this.showVotingResults
+          ? `
+                <div class="vote-stats">
+                  <span>${isLt ? "Žiūrovų balsai" : "Audience Votes"}</span>
+                  <span class="vote-num" id="voteCount_${film.id}">${votes} (${pct}%)</span>
+                </div>
+                <div class="vote-bar-bg">
+                  <div class="vote-bar-fill" id="voteFill_${film.id}" style="width: ${pct}%;"></div>
+                </div>`
+          : "";
 
         const duration = film.videoDurationSeconds ? `${film.videoDurationSeconds}s` : "";
 
@@ -636,13 +751,7 @@
               </button>
 
               <div class="vote-box">
-                <div class="vote-stats">
-                  <span>${isLt ? "Žiūrovų balsai" : "Audience Votes"}</span>
-                  <span class="vote-num" id="voteCount_${film.id}">${votes} (${pct}%)</span>
-                </div>
-                <div class="vote-bar-bg">
-                  <div class="vote-bar-fill" id="voteFill_${film.id}" style="width: ${pct}%;"></div>
-                </div>
+                ${voteTalliesHtml}
 
                 <button class="${voteBtnClass}" id="voteBtn_${film.id}" onclick="FestivalVoting.promptVote('${film.id}')" ${voteBtnDisabled ? "disabled" : ""}>
                   ${voteBtnText}
@@ -691,8 +800,16 @@
     },
 
     promptVote: function (filmId) {
-      const existingVote = localStorage.getItem("festival_voted_film_id");
+      const existingVote = getVotedFilmId();
       const isLt = this.currentLang === "lt";
+
+      if (!this.votingOpen) {
+        showToast(
+          isLt ? "Balsavimas šiuo metu uždarytas." : "Voting is currently closed.",
+          "error"
+        );
+        return;
+      }
 
       if (existingVote) {
         showToast(
@@ -815,6 +932,15 @@
                 await filmRef.update({
                   votesCount: firebase.firestore.FieldValue.increment(1)
                 });
+                try {
+                  await db.collection("votes").add({
+                    filmId: filmId,
+                    collection: "submissions",
+                    filmTitle: (this.cachedFilms.find((f) => f.id === filmId) || {}).filmTitle || "",
+                    votedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    voterUid: uid
+                  });
+                } catch (_) {}
                 voteSucceeded = true;
               } catch (incErr) {
                 console.warn("Vote update note:", incErr.message);
@@ -827,7 +953,8 @@
           throw new Error("Could not record vote");
         }
 
-        localStorage.setItem("festival_voted_film_id", filmId);
+        const targetFilm = this.cachedFilms.find((f) => f.id === filmId);
+        saveVotedFilmId(filmId, targetFilm ? targetFilm.filmTitle : "");
 
         // Local pulse
         const countElem = document.getElementById("voteCount_" + filmId);
@@ -840,7 +967,6 @@
         triggerFestivalConfetti();
 
         // Update cached film count & re-render
-        const targetFilm = this.cachedFilms.find((f) => f.id === filmId);
         if (targetFilm) {
           targetFilm.votesCount = finalVotesCount !== null ? finalVotesCount : ((targetFilm.votesCount || 0) + 1);
         }
@@ -853,7 +979,7 @@
         );
       } catch (err) {
         if (err.message === "already-voted") {
-          localStorage.setItem("festival_voted_film_id", filmId);
+          saveVotedFilmId(filmId);
           this.render();
           showToast(
             isLt
@@ -923,12 +1049,16 @@
       }
 
       strip.style.display = "flex";
-      const userVotedFilmId = localStorage.getItem("festival_voted_film_id");
+      const userVotedFilmId = getVotedFilmId();
       const isThisFilmVoted = userVotedFilmId === film.id;
       const isUserAlreadyVoted = Boolean(userVotedFilmId);
 
       const countSpan = document.getElementById("modalVoteCount");
-      if (countSpan) countSpan.textContent = film.votesCount || 0;
+      const statsWrap = countSpan ? countSpan.closest(".modal-vote-stats") : strip.querySelector(".modal-vote-stats");
+      if (statsWrap) {
+        statsWrap.style.display = this.showVotingResults ? "" : "none";
+      }
+      if (countSpan) countSpan.textContent = this.showVotingResults ? (film.votesCount || 0) : "";
 
       const btn = document.getElementById("modalVoteBtn");
       if (btn) {
@@ -939,6 +1069,11 @@
           btn.onclick = null;
         } else if (isUserAlreadyVoted) {
           btn.textContent = isLt ? "Balsas jau panaudotas" : "Vote already used";
+          btn.className = "btn-outline";
+          btn.disabled = true;
+          btn.onclick = null;
+        } else if (!this.votingOpen) {
+          btn.textContent = isLt ? "Balsavimas šiuo metu uždarytas" : "Voting closed";
           btn.className = "btn-outline";
           btn.disabled = true;
           btn.onclick = null;

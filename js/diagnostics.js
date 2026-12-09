@@ -329,7 +329,11 @@ export async function runFullSystemCheck() {
     const fData = festSnap.exists ? (festSnap.data() || {}) : {};
     const gData = globalSnap.exists ? (globalSnap.data() || {}) : {};
     loadedSettings = festSnap.exists ? fData : gData;
-    const diverged = festSnap.exists && globalSnap.exists && (Boolean(fData.showResults) !== Boolean(gData.showResults) || Boolean(fData.votingActive) !== Boolean(gData.votingActive));
+    const diverged = festSnap.exists && globalSnap.exists && (
+      Boolean(fData.showResults) !== Boolean(gData.showResults) ||
+      Boolean(fData.showVotingResults) !== Boolean(gData.showVotingResults) ||
+      Boolean(fData.votingActive) !== Boolean(gData.votingActive)
+    );
     if (diverged) {
       return {
         status: "WARN",
@@ -338,7 +342,7 @@ export async function runFullSystemCheck() {
     }
     return {
       status: "PASS",
-      details: `Nustatymai sinchronizuoti (balsavimas: ${loadedSettings.votingActive ? "ATIDARYTAS" : "uždarytas"}, rezultatai: ${loadedSettings.showResults ? "paskelbti" : "paslėpti"}).`
+      details: `Nustatymai sinchronizuoti (balsavimas: ${loadedSettings.votingActive ? "ATIDARYTAS" : "uždarytas"}, balsavimo rezultatai: ${loadedSettings.showVotingResults ? "vieši" : "paslėpti (intriga)"}, laureatai: ${loadedSettings.showResults ? "paskelbti" : "paslėpti"}).`
     };
   });
 

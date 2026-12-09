@@ -14,6 +14,7 @@ let liveVotesDocsCount = 0;
 let currentJudgeFilm = null;
 let currentLoadedEvalId = null;
 let currentResultsPublished = false;
+let currentVotingResultsPublished = false;
 let unsubscribeEvalsListener = null;
 let unsubscribeVotesListener = null;
 let unsubscribeSettingsListener = null;
@@ -226,6 +227,11 @@ export function initVotingAnalytics() {
     publishResultsBtn.addEventListener("click", handleTogglePublishResults);
   }
 
+  const toggleVotingResultsBtn = document.getElementById("toggleVotingResultsBtn");
+  if (toggleVotingResultsBtn) {
+    toggleVotingResultsBtn.addEventListener("click", handleToggleVotingResultsPublic);
+  }
+
   initWinnerEditModal();
 
   if (!listenersBound) {
@@ -278,16 +284,23 @@ export function subscribeVotingAnalytics() {
   try {
     let festivalPublished = null;
     let globalPublished = null;
+    let festivalVotingPublic = null;
+    let globalVotingPublic = null;
     const syncPublishedState = () => {
       currentResultsPublished = festivalPublished !== null ? festivalPublished : Boolean(globalPublished);
+      currentVotingResultsPublished = festivalVotingPublic !== null ? festivalVotingPublic : Boolean(globalVotingPublic);
       updatePublishResultsButton();
+      updateVotingResultsPublicButton();
       const cfgShowRes = document.getElementById("cfgShowResults");
       if (cfgShowRes) cfgShowRes.checked = currentResultsPublished;
+      const cfgShowVotingRes = document.getElementById("cfgShowVotingResults");
+      if (cfgShowVotingRes) cfgShowVotingRes.checked = currentVotingResultsPublished;
     };
     const unsubGlobal = db.collection("settings").doc("global").onSnapshot(
       (doc) => {
         const d = doc.exists ? (doc.data() || {}) : {};
         globalPublished = d.showResults === true || d.publicWinners === true;
+        globalVotingPublic = d.showVotingResults === true;
         syncPublishedState();
       },
       () => {}
@@ -297,8 +310,10 @@ export function subscribeVotingAnalytics() {
         if (doc.exists) {
           const d = doc.data() || {};
           festivalPublished = d.showResults === true || d.publicWinners === true;
+          festivalVotingPublic = d.showVotingResults === true;
         } else {
           festivalPublished = null;
+          festivalVotingPublic = null;
         }
         syncPublishedState();
       },
@@ -351,9 +366,13 @@ export async function loadVotingAnalytics() {
         if (primaryDoc && primaryDoc.exists) {
           const d = primaryDoc.data() || {};
           currentResultsPublished = d.showResults === true || d.publicWinners === true;
+          currentVotingResultsPublished = d.showVotingResults === true;
           updatePublishResultsButton();
+          updateVotingResultsPublicButton();
           const cfgShowRes = document.getElementById("cfgShowResults");
           if (cfgShowRes) cfgShowRes.checked = currentResultsPublished;
+          const cfgShowVotingRes = document.getElementById("cfgShowVotingResults");
+          if (cfgShowVotingRes) cfgShowVotingRes.checked = currentVotingResultsPublished;
         }
       } catch {
         // ignore
@@ -382,7 +401,9 @@ export async function loadVotingAnalytics() {
         const sd = await settingsRes.json().catch(() => null);
         if (sd && sd.settings) {
           currentResultsPublished = sd.settings.showResults === true || sd.settings.publicWinners === true;
+          currentVotingResultsPublished = sd.settings.showVotingResults === true;
           updatePublishResultsButton();
+          updateVotingResultsPublicButton();
         }
       }
     }
@@ -404,6 +425,67 @@ function updatePublishResultsButton() {
   } else {
     btn.textContent = "Rezultatai svetainėje: Paslėpti";
     btn.className = "btn-outline btn-xs";
+  }
+}
+
+function updateVotingResultsPublicButton() {
+  const btn = document.getElementById("toggleVotingResultsBtn");
+  const badge = document.getElementById("votingResultsPublicBadge");
+  if (btn) {
+    if (currentVotingResultsPublished) {
+      btn.textContent = "Slėpti balsavimo rezultatus (Intriga)";
+      btn.className = "btn-solid btn-sm";
+    } else {
+      btn.textContent = "Rodyti balsavimo rezultatus viešai";
+      btn.className = "btn-outline btn-sm";
+    }
+  }
+  if (badge) {
+    badge.className = currentVotingResultsPublished ? "status-pill status-accepted" : "status-pill status-pending";
+    badge.textContent = currentVotingResultsPublished ? "Balsai vieši" : "Intriga (Balsai paslėpti)";
+  }
+}
+
+async function handleToggleVotingResultsPublic() {
+  const btn = document.getElementById("toggleVotingResultsBtn");
+  const nextVal = !currentVotingResultsPublished;
+  if (btn) btn.disabled = true;
+
+  try {
+    let saved = false;
+    const patch = {
+      showVotingResults: nextVal,
+      updatedAt: new Date().toISOString()
+    };
+    if (db && typeof db.collection === "function") {
+      await db.collection("settings").doc("festival").set(patch, { merge: true });
+      await db.collection("settings").doc("global").set(patch, { merge: true });
+      saved = true;
+    }
+
+    if (await hasBackendServer()) {
+      const callerEmail = sessionStorage.getItem("admin_user_email") || "azuolynasfilmfestival@gmail.com";
+      const res = await fetch("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          settings: { showVotingResults: nextVal },
+          adminEmail: callerEmail
+        })
+      }).catch(() => null);
+      if (res && res.ok) saved = true;
+    }
+
+    if (!saved) throw new Error("Nepavyko atnaujinti balsavimo rezultatų matomumo");
+    currentVotingResultsPublished = nextVal;
+    updateVotingResultsPublicButton();
+    const cfgShowVotingRes = document.getElementById("cfgShowVotingResults");
+    if (cfgShowVotingRes) cfgShowVotingRes.checked = nextVal;
+    showToast(nextVal ? "Balsavimo rezultatai dabar matomi viešai svetainėje!" : "Balsavimo rezultatai paslėpti viešai (išlaikoma intriga).", "success");
+  } catch (err) {
+    showToast("Klaida keičiant balsavimo rezultatų matomumą: " + (err?.message || err), "error");
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
