@@ -4,6 +4,7 @@ import path from 'node:path';
 
 const FONT_REGULAR_PATH = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';
 const FONT_BOLD_PATH = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf';
+const LOGO_CREAM_BG_PATH = path.resolve(process.cwd(), 'public/assets/aistudio/IMG_7102_3932b9fb.png');
 const LOGO_DARK_BG_PATH = path.resolve(process.cwd(), 'assets/azuolynas-logo-tamsiam-fonui.png');
 
 const TRANSLIT_MAP = {
@@ -180,7 +181,15 @@ export async function generateSubmissionPdf(submissionData = {}) {
   doc.rect(startX, bannerTop + bannerHeight - 3, pageWidth, 3).fill(palette.oakGold);
 
   let textOffsetX = startX + 16;
-  if (fs.existsSync(LOGO_DARK_BG_PATH)) {
+  if (fs.existsSync(LOGO_CREAM_BG_PATH)) {
+    try {
+      doc.roundedRect(startX + 14, bannerTop + 13, 50, 50, 5).fillAndStroke(palette.tintLight, palette.oakGold);
+      doc.image(LOGO_CREAM_BG_PATH, startX + 19, bannerTop + 18, { fit: [40, 40], align: 'center', valign: 'center' });
+      textOffsetX = startX + 74;
+    } catch {
+      // Fallback to dark-bg logo or text-only banner
+    }
+  } else if (fs.existsSync(LOGO_DARK_BG_PATH)) {
     try {
       doc.image(LOGO_DARK_BG_PATH, startX + 14, bannerTop + 14, { fit: [48, 48], align: 'center', valign: 'center' });
       textOffsetX = startX + 70;
@@ -245,7 +254,7 @@ export async function generateSubmissionPdf(submissionData = {}) {
   doc.y = stripY + 52;
 
   const drawSectionTitle = (title) => {
-    ensureSpace(44);
+    ensureSpace(72);
     doc.y += 4;
     doc.fillColor(palette.emeraldAccent).font(fBold).fontSize(10)
       .text(title.toUpperCase(), startX, doc.y);
@@ -370,6 +379,7 @@ export async function generateSubmissionPdf(submissionData = {}) {
     { label: isLt ? 'Failo pavadinimas:' : 'File Name:', value: submissionData.videoFileName || '—' },
     { label: isLt ? 'Failo dydis ir formatas:' : 'File Size & Format:', value: `${formatBytes(fileSizeBytes)}${submissionData.videoMimeType ? `  (${submissionData.videoMimeType})` : ''}` },
     { label: isLt ? 'Trukmė ir raiška:' : 'Duration & Resolution:', value: `${submissionData.videoDurationSeconds ? `${submissionData.videoDurationSeconds} s` : '—'}  |  ${submissionData.videoResolution || '—'}` },
+    { label: isLt ? 'Subtitrai anglų kalba:' : 'English Subtitles:', value: submissionData.hasEnglishSubtitles === false ? (isLt ? 'Nepatvirtinta' : 'Not confirmed') : (isLt ? 'Patvirtinta (Privaloma)' : 'Confirmed (Mandatory)') },
     { label: isLt ? 'Vaizdo įrašo nuoroda:' : 'Video URL:', value: submissionData.videoUrl || submissionData.videoLink || '—' },
     { label: isLt ? 'PDF bylos pavadinimas:' : 'Generated PDF Filename:', value: filename }
   ]);

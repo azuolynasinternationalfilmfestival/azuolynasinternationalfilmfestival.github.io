@@ -120,6 +120,14 @@ const STATUS_BADGES = {
     labelLt: "TRANSLIACIJOS ŽETONAS",
     labelEn: "LIVE STREAM PASS"
   },
+  broadcastReminder: {
+    icon: "",
+    color: "#C2AA7E",
+    bg: "rgba(194, 170, 126, 0.18)",
+    border: "#C2AA7E",
+    labelLt: "TIESIOGINĖS TRANSLIACIJOS PRIMINIMAS",
+    labelEn: "LIVE BROADCAST REMINDER"
+  },
   userInvite: {
     icon: "",
     color: "#DDE3D0",
@@ -254,6 +262,15 @@ const emailTexts = {
       note: "Transliacija bus pasiekiama 2027 m. balandžio 27 d. su šiuo asmeniniu žetonu arba jūsų registruotu el. paštu per https://www.azuolynasfilmfestival.lt/live.html. Sekite @azuolynas.iff.",
       ctaText: "Atverti Tiesioginę Transliaciją"
     },
+    broadcastReminder: {
+      sub: "AISFF | Priminimas apie tiesioginę festivalio transliaciją",
+      preheader: "Jūsų asmeninis arba klasės transliacijos kodas, tiesioginė nuoroda ir trumpa balsavimo instrukcija.",
+      heading: "Sveiki, {{name}}!",
+      body: "Primename, kad Ąžuolyno tarptautinio mokinių filmų festivalio (AISFF) filmų peržiūra ir apdovanojimų ceremonija vyks {{eventTime}}. Žemiau rasite savo tiesioginės transliacijos kodą, nuorodą ir trumpą žiūrovų balsavimo instrukciją.",
+      detailsTitle: "Transliacijos ir balsavimo informacija",
+      note: "Kilus klausimų dėl prisijungimo ar transliacijos, rašykite el. paštu azuolynasfilmfestival@gmail.com.",
+      ctaText: "Atidaryti Tiesioginę Transliaciją"
+    },
     userInvite: {
       sub: "AISFF | Kvietimas prisijungti prie komandos",
       preheader: "Jums suteikta prieiga prie AISFF festivalio valdymo platformos.",
@@ -363,6 +380,15 @@ const emailTexts = {
       note: "The broadcast airs live on April 27th, 2027. Accessible with this personal token or your registered email at https://www.azuolynasfilmfestival.lt/live.html. Follow @azuolynas.iff.",
       ctaText: "Open Live Stream Platform"
     },
+    broadcastReminder: {
+      sub: "AISFF | Reminder: Festival Live Broadcast & Access Code",
+      preheader: "Your personal or classroom live broadcast code, direct link, and quick voting instructions.",
+      heading: "Hello, {{name}}!",
+      body: "This is a reminder that the Ąžuolynas International Students Film Festival (AISFF) film screening and awards ceremony takes place on {{eventTime}}. Below you will find your broadcast access code, direct stream link, and short instructions for audience voting.",
+      detailsTitle: "Broadcast & Voting Information",
+      note: "Need help connecting to the stream or voting? Write to us at azuolynasfilmfestival@gmail.com.",
+      ctaText: "Open Live Broadcast"
+    },
     userInvite: {
       sub: "AISFF | Staff Team Invitation",
       preheader: "You have been invited to the AISFF administration portal.",
@@ -389,6 +415,10 @@ const TEMPLATE_KEY_MAP = {
   remoteLivePass: "remoteLivePass",
   remote: "remoteLivePass",
   live_pass: "remoteLivePass",
+  broadcastReminder: "broadcastReminder",
+  broadcast_reminder: "broadcastReminder",
+  streamReminder: "broadcastReminder",
+  preEventReminder: "broadcastReminder",
   eventReminder: "eventReminder",
   userInvite: "userInvite",
   invite: "userInvite",
@@ -467,6 +497,15 @@ function normalizeParams(p1, p2, p3, defaultKey = "submissionReceived") {
     if (!data.videoDurationSeconds && data.duration) data.videoDurationSeconds = data.duration;
     if (!data.location && data.countryCity) data.location = data.countryCity;
     if (!data.attendanceType && data.rsvp) data.attendanceType = data.rsvp;
+    if (!data.liveToken) {
+      data.liveToken = String(data.streamCode || data.token || "").trim();
+    }
+    if (!data.liveStreamUrl && data.streamLink) {
+      data.liveStreamUrl = data.streamLink;
+    }
+    if (!data.eventTime && data.eventDate) {
+      data.eventTime = data.eventDate;
+    }
   }
 
   return { templateKey, lang, data };
@@ -481,6 +520,10 @@ function buildKickerLabel(templateKey, lang, data, badge) {
   }
   if (templateKey === "remoteLivePass") {
     return isLt ? "Nuotolinio dalyvio prieiga · 2027 m. balandžio 27 d." : "Remote Participant Pass · April 27, 2027";
+  }
+  if (templateKey === "broadcastReminder") {
+    const evTime = data.eventTime || (isLt ? EMAIL_THEME.eventDateLt : EMAIL_THEME.eventDateEn);
+    return `${defaultLabel} · ${evTime}`;
   }
   if (templateKey === "adminNotification") {
     return data.id ? `${defaultLabel} · ID: ${data.id}` : defaultLabel;
@@ -727,9 +770,12 @@ function generateEmailHtml(p1, p2, p3) {
   const deviceModel = data.deviceModel || "";
   const duration = data.videoDurationSeconds ? `${data.videoDurationSeconds} s` : null;
   const responseTimeDisplay = data.responseTimeText || (isLt ? "per 5 darbo dienas" : "within 5 business days");
+  const eventTimeDisplay = data.eventTime || data.eventDate || (isLt ? EMAIL_THEME.eventDateLt : EMAIL_THEME.eventDateEn);
 
   const headingText = t.heading.replace("{{name}}", escapeHtml(applicantName));
-  const bodyText = t.body.replace("{{responseTime}}", escapeHtml(responseTimeDisplay));
+  const bodyText = t.body
+    .replace("{{responseTime}}", escapeHtml(responseTimeDisplay))
+    .replace("{{eventTime}}", escapeHtml(eventTimeDisplay));
 
   const juryPlaceNum = Number(data.juryPlace || data.place || 0);
   const juryPlaceLabel = juryPlaceNum > 0
@@ -737,8 +783,37 @@ function generateEmailHtml(p1, p2, p3) {
     : "";
 
   let metaRows = "";
-  metaRows += buildMetaRow(isLt ? "Filmo pavadinimas" : "Film Title", `<span style="color:#234632; font-weight:700;">„${escapeHtml(filmTitle)}“</span>`);
-  metaRows += buildCrewRowsHtml({ ...data, directorName: applicantName }, isLt);
+  if (templateKey !== "broadcastReminder" || (filmTitle && filmTitle !== "-")) {
+    metaRows += buildMetaRow(isLt ? "Filmo pavadinimas" : "Film Title", `<span style="color:#234632; font-weight:700;">„${escapeHtml(filmTitle)}“</span>`);
+  }
+  if (templateKey !== "broadcastReminder") {
+    metaRows += buildCrewRowsHtml({ ...data, directorName: applicantName }, isLt);
+  } else {
+    metaRows += buildMetaRow(isLt ? "Gavėjas / Klasė" : "Recipient / Class", `<strong style="color:#1A261E;">${escapeHtml(applicantName)}</strong>`);
+    const resolvedStreamUrl = data.liveStreamUrl || (data.liveToken ? `${EMAIL_THEME.liveStreamUrl}?t=${encodeURIComponent(data.liveToken)}` : EMAIL_THEME.liveStreamUrl);
+    const votingUrl = `${EMAIL_THEME.siteUrl}voting.html`;
+    metaRows += buildMetaRow(isLt ? "Renginio laikas" : "Event Date & Time", `<strong style="color:#1A261E;">${escapeHtml(eventTimeDisplay)}</strong>`);
+    metaRows += buildMetaRow(
+      isLt ? "Transliacijos kodas" : "Broadcast Code",
+      data.liveToken
+        ? `<code style="background:#F4F1E6; padding:2px 8px; border-radius:4px; border:1px solid #C2AA7E; color:#09140E; font-weight:700;">${escapeHtml(data.liveToken)}</code>`
+        : (isLt ? "Pateiktas atskiru kvietimu" : "Provided with your stream pass")
+    );
+    metaRows += buildMetaRow(
+      isLt ? "Tiesioginė transliacija" : "Direct Stream Link",
+      `<a href="${escapeHtml(resolvedStreamUrl)}" target="_blank" style="color:#234632; font-weight:700; word-break:break-all;">${escapeHtml(resolvedStreamUrl)}</a>`
+    );
+    metaRows += buildMetaRow(
+      isLt ? "Žiūrovų balsavimas" : "Audience Voting",
+      isLt
+        ? `Peržiūros metu atidarykite <a href="${votingUrl}" target="_blank" style="color:#234632; font-weight:700;">voting.html</a> ir savo amžiaus kategorijoje išsirinkite labiausiai patikusį filmą (vienas balsas iš įrenginio).`
+        : `During the screening, open <a href="${votingUrl}" target="_blank" style="color:#234632; font-weight:700;">voting.html</a> and cast one vote per device in your category.`
+    );
+    metaRows += buildMetaRow(
+      isLt ? "Pagalba ir kontaktai" : "Help & Support",
+      `<a href="mailto:${EMAIL_THEME.contactEmail}" style="color:#234632; font-weight:600;">${EMAIL_THEME.contactEmail}</a>`
+    );
+  }
 
   if (data.awardTitle) {
     metaRows += buildMetaRow(
@@ -804,12 +879,15 @@ function generateEmailHtml(p1, p2, p3) {
   let tokenSpotlightHtml = "";
   if (data.liveToken) {
     const streamUrl = data.liveStreamUrl || `${EMAIL_THEME.liveStreamUrl}?t=${encodeURIComponent(data.liveToken)}`;
+    const tokenLabel = templateKey === "broadcastReminder"
+      ? (isLt ? "Jūsų asmeninis / klasės transliacijos kodas" : "Your Personal / Classroom Broadcast Code")
+      : (isLt ? "Jūsų transliacijos žetonas" : "Your Live Stream Pass Token");
     tokenSpotlightHtml = `
       <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #09140E; border: 1px solid #C2AA7E; border-radius: 6px; margin-bottom: 20px;">
         <tr>
           <td style="padding: 20px; text-align: center;">
             <p style="margin: 0 0 6px 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #AEBD9F;">
-              ${isLt ? "Jūsų transliacijos žetonas" : "Your Live Stream Pass Token"}
+              ${tokenLabel}
             </p>
             <p style="margin: 0 0 8px 0; font-family: Arial, Helvetica, sans-serif; font-variant-numeric: tabular-nums; font-size: 24px; font-weight: 700; letter-spacing: 2px; color: #C2AA7E;">
               ${escapeHtml(data.liveToken)}
@@ -864,7 +942,10 @@ function generateEmailHtml(p1, p2, p3) {
   }
 
   const defaultHomeUrl = isLt ? `${EMAIL_THEME.siteUrl}lt/` : `${EMAIL_THEME.siteUrl}en/`;
-  const ctaUrl = data.ctaUrl || data.streamLink || (data.liveToken ? `${EMAIL_THEME.liveStreamUrl}?t=${encodeURIComponent(data.liveToken)}` : defaultHomeUrl);
+  const fallbackStreamUrl = data.liveToken
+    ? `${EMAIL_THEME.liveStreamUrl}?t=${encodeURIComponent(data.liveToken)}`
+    : EMAIL_THEME.liveStreamUrl;
+  const ctaUrl = data.ctaUrl || data.liveStreamUrl || data.streamLink || (data.liveToken || templateKey === "broadcastReminder" ? fallbackStreamUrl : defaultHomeUrl);
   const ctaButtonHtml = `
     <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" class="cta-table" style="margin: 4px auto 18px auto;">
       <tr>
@@ -1280,6 +1361,24 @@ function generateSubmissionPlainText(p1, p2, p3) {
   const { templateKey, lang, data } = normalizeParams(p1, p2, p3, "submissionReceived");
   const isLt = lang === "lt";
   const directorName = data.directorName || [data.directorFirstName, data.directorLastName].filter(Boolean).join(" ") || data.name || "-";
+  if (templateKey === "broadcastReminder") {
+    const eventTimeDisplay = data.eventTime || data.eventDate || (isLt ? EMAIL_THEME.eventDateLt : EMAIL_THEME.eventDateEn);
+    const streamUrl = data.liveStreamUrl || data.streamLink || (data.liveToken ? `${EMAIL_THEME.liveStreamUrl}?t=${encodeURIComponent(data.liveToken)}` : EMAIL_THEME.liveStreamUrl);
+    const votingUrl = `${EMAIL_THEME.siteUrl}voting.html`;
+    return [
+      isLt ? "AISFF | Priminimas apie tiesioginę transliaciją" : "AISFF | Festival Live Broadcast Reminder",
+      "================================================================",
+      isLt ? `Sveiki, ${directorName}!` : `Hello, ${directorName}!`,
+      "",
+      `${isLt ? "Renginio laikas" : "Event time"}: ${eventTimeDisplay}`,
+      data.liveToken ? `${isLt ? "Transliacijos kodas" : "Broadcast code"}: ${data.liveToken}` : null,
+      `${isLt ? "Tiesioginė transliacija" : "Direct stream link"}: ${streamUrl}`,
+      `${isLt ? "Žiūrovų balsavimas" : "Audience voting"}: ${isLt ? `atidarykite ${votingUrl} ir balsuokite savo kategorijoje (1 balsas iš įrenginio).` : `open ${votingUrl} and cast one vote per device in your category.`}`,
+      data.customMessage ? `${isLt ? "Papildoma pastaba" : "Note"}: ${data.customMessage}` : null,
+      "",
+      `${isLt ? "Pagalba" : "Help contact"}: ${EMAIL_THEME.contactEmail}`
+    ].filter(Boolean).join("\n");
+  }
   const cameraName = data.cameraOperatorName || [data.cameraOperatorFirstName, data.cameraOperatorLastName].filter(Boolean).join(" ") || "-";
   const ideaName = data.ideaAuthorName || [data.ideaAuthorFirstName, data.ideaAuthorLastName].filter(Boolean).join(" ") || "-";
   const writerName = data.screenwriterName || [data.screenwriterFirstName, data.screenwriterLastName].filter(Boolean).join(" ") || "-";

@@ -201,6 +201,127 @@ export function buildPdfFromJpegPages(pages) {
   return concatUint8Arrays(chunks);
 }
 
+/**
+ * Applies PNG Sub predictor (type 1) to RGBA ImageData into compact RGB scanlines for FlateDecode.
+ */
+export function pngSubFilterRgbFromImageData(rgbaData, width, height) {
+  const rowBytes = 1 + width * 3;
+  const out = new Uint8Array(rowBytes * height);
+  for (let y = 0; y < height; y += 1) {
+    const outRow = y * rowBytes;
+    const srcRow = y * width * 4;
+    out[outRow] = 1; // PNG filter type 1: Sub
+    for (let x = 0; x < width; x += 1) {
+      const s = srcRow + x * 4;
+      const d = outRow + 1 + x * 3;
+      if (x === 0) {
+        out[d] = rgbaData[s];
+        out[d + 1] = rgbaData[s + 1];
+        out[d + 2] = rgbaData[s + 2];
+      } else {
+        out[d] = (rgbaData[s] - rgbaData[s - 4]) & 0xff;
+        out[d + 1] = (rgbaData[s + 1] - rgbaData[s - 3]) & 0xff;
+        out[d + 2] = (rgbaData[s + 2] - rgbaData[s - 2]) & 0xff;
+      }
+    }
+  }
+  return out;
+}
+
+async function deflateBytes(rawBytes) {
+  if (typeof CompressionStream === "undefined") return null;
+  try {
+    const stream = new Blob([rawBytes]).stream().pipeThrough(new CompressionStream("deflate"));
+    const buf = await new Response(stream).arrayBuffer();
+    return new Uint8Array(buf);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Packs one or more lossless FlateDecode + Predictor 12 pages into a valid binary PDF 1.4 document (A4 portrait).
+ * Each page entry is { compressedRgb: Uint8Array, pixelWidth: number, pixelHeight: number }.
+ */
+export function buildPdfFromFlatePages(pages) {
+  if (!Array.isArray(pages) || pages.length === 0) {
+    throw new Error("PDF generator requires at least one page.");
+  }
+
+  const encoder = new TextEncoder();
+  const PAGE_W = 595.28;
+  const PAGE_H = 841.89;
+  const pageIds = pages.map((_, idx) => 3 + idx * 3);
+  const totalObjects = 2 + pages.length * 3;
+  const chunks = [];
+  const offsets = new Array(totalObjects + 1).fill(0);
+  let bytePos = 0;
+
+  const pushStr = (str) => {
+    const bytes = encoder.encode(str);
+    chunks.push(bytes);
+    bytePos += bytes.length;
+  };
+  const pushBytes = (bytes) => {
+    chunks.push(bytes);
+    bytePos += bytes.length;
+  };
+
+  pushStr("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+
+  const writeObject = (id, bodyParts) => {
+    offsets[id] = bytePos;
+    pushStr(`${id} 0 obj\n`);
+    for (const part of bodyParts) {
+      if (typeof part === "string") pushStr(part);
+      else pushBytes(part);
+    }
+    pushStr("\nendobj\n");
+  };
+
+  writeObject(1, ["<< /Type /Catalog /Pages 2 0 R >>"]);
+  writeObject(2, [`<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pages.length} >>`]);
+
+  pages.forEach((p, idx) => {
+    const pageId = 3 + idx * 3;
+    const imgId = pageId + 1;
+    const contentId = pageId + 2;
+    const imgName = `/Im${idx + 1}`;
+    const streamCmd = `q\n${PAGE_W.toFixed(2)} 0 0 ${PAGE_H.toFixed(2)} 0 0 cm\n${imgName} Do\nQ\n`;
+    const streamBytes = encoder.encode(streamCmd);
+
+    writeObject(pageId, [
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W.toFixed(2)} ${PAGE_H.toFixed(2)}] ` +
+      `/Resources << /XObject << ${imgName} ${imgId} 0 R >> >> /Contents ${contentId} 0 R >>`
+    ]);
+
+    writeObject(imgId, [
+      `<< /Type /XObject /Subtype /Image /Width ${p.pixelWidth} /Height ${p.pixelHeight} ` +
+      `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode ` +
+      `/DecodeParms << /Predictor 12 /Colors 3 /BitsPerComponent 8 /Columns ${p.pixelWidth} >> ` +
+      `/Length ${p.compressedRgb.length} >>\nstream\n`,
+      p.compressedRgb,
+      "\nendstream"
+    ]);
+
+    writeObject(contentId, [
+      `<< /Length ${streamBytes.length} >>\nstream\n`,
+      streamBytes,
+      "\nendstream"
+    ]);
+  });
+
+  const xrefOffset = bytePos;
+  pushStr(`xref\n0 ${totalObjects + 1}\n`);
+  pushStr("0000000000 65535 f \n");
+  for (let id = 1; id <= totalObjects; id += 1) {
+    pushStr(`${String(offsets[id]).padStart(10, "0")} 00000 n \n`);
+  }
+  pushStr(`trailer\n<< /Size ${totalObjects + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
+
+  return concatUint8Arrays(chunks);
+}
+
 function wrapTextLines(ctx, text, maxWidth) {
   const paragraphs = String(text === undefined || text === null || text === "" ? "—" : text).split(/\r?\n/);
   const lines = [];
@@ -257,12 +378,13 @@ export async function generateClientSubmissionPdf(submissionData = {}, options =
   const isLt = submissionData.submissionLang !== "en";
   const filename = buildReadablePdfFilename(submissionData);
   const compact = options && options.compact === true;
-  const jpegQuality = Number(options && options.jpegQuality) || (compact ? 0.76 : 0.92);
+  const forceJpeg = options && options.forceJpeg === true;
+  const jpegQuality = Number(options && options.jpegQuality) || (compact ? 0.84 : 0.94);
 
-  // Logical A4 coordinate canvas (1240 x 1754); compact mode renders at scaled ~106 DPI for lightweight email attachments
+  // Logical A4 coordinate canvas (1240 x 1754); scale 2.0 produces ~300 DPI (2480 x 3508)
   const BASE_W = 1240;
   const BASE_H = 1754;
-  const scale = compact ? 0.70 : 1;
+  const scale = Number(options && options.scale) || (compact ? 1.25 : 2.0);
   const W = BASE_W;
   const H = BASE_H;
   const OUT_W = Math.round(BASE_W * scale);
@@ -288,18 +410,25 @@ export async function generateClientSubmissionPdf(submissionData = {}, options =
 
   async function loadBannerLogoImage() {
     if (typeof Image === "undefined") return null;
-    const candidates = ["assets/azuolynas-logo-tamsiam-fonui.png", "/assets/azuolynas-logo-tamsiam-fonui.png", "../assets/azuolynas-logo-tamsiam-fonui.png"];
+    const candidates = [
+      "/public/assets/aistudio/IMG_7102_3932b9fb.png",
+      "public/assets/aistudio/IMG_7102_3932b9fb.png",
+      "../public/assets/aistudio/IMG_7102_3932b9fb.png",
+      "/assets/azuolynas-logo-tamsiam-fonui.png",
+      "assets/azuolynas-logo-tamsiam-fonui.png",
+      "../assets/azuolynas-logo-tamsiam-fonui.png"
+    ];
     for (const src of candidates) {
       try {
         const img = await new Promise((resolve) => {
           const el = new Image();
           el.crossOrigin = "anonymous";
-          el.onload = () => resolve(el);
+          el.onload = () => resolve({ img: el, src });
           el.onerror = () => resolve(null);
           el.src = src;
           setTimeout(() => resolve(null), 900);
         });
-        if (img && img.naturalWidth > 0) return img;
+        if (img && img.img && img.img.naturalWidth > 0) return img;
       } catch {
         // ignore logo fallback error
       }
@@ -336,7 +465,7 @@ export async function generateClientSubmissionPdf(submissionData = {}, options =
     }
   };
 
-  const bannerLogoImg = await loadBannerLogoImage();
+  const bannerLogoEntry = await loadBannerLogoImage();
   createPage();
 
   const subId = String(submissionData.id || "—");
@@ -357,14 +486,46 @@ export async function generateClientSubmissionPdf(submissionData = {}, options =
   ctx.fillRect(PAD_X, bannerTop + bannerH - 6, CONTENT_W, 6);
 
   let headerTextX = PAD_X + 34;
-  if (bannerLogoImg) {
+  if (bannerLogoEntry && bannerLogoEntry.img) {
     try {
-      const boxH = 92;
-      const aspect = bannerLogoImg.naturalWidth / Math.max(1, bannerLogoImg.naturalHeight);
-      const drawW = Math.min(104, boxH * aspect);
-      const drawH = drawW / aspect;
-      ctx.drawImage(bannerLogoImg, PAD_X + 26, bannerTop + (bannerH - drawH) / 2 - 2, drawW, drawH);
-      headerTextX = PAD_X + 34 + drawW + 14;
+      const logoImg = bannerLogoEntry.img;
+      const useCreamBadge = String(bannerLogoEntry.src || "").includes("IMG_7102");
+      const badgeBox = 100;
+      const badgeX = PAD_X + 26;
+      const badgeY = bannerTop + 28;
+      if (useCreamBadge) {
+        const r = 12;
+        ctx.beginPath();
+        ctx.moveTo(badgeX + r, badgeY);
+        ctx.lineTo(badgeX + badgeBox - r, badgeY);
+        ctx.quadraticCurveTo(badgeX + badgeBox, badgeY, badgeX + badgeBox, badgeY + r);
+        ctx.lineTo(badgeX + badgeBox, badgeY + badgeBox - r);
+        ctx.quadraticCurveTo(badgeX + badgeBox, badgeY + badgeBox, badgeX + badgeBox - r, badgeY + badgeBox);
+        ctx.lineTo(badgeX + r, badgeY + badgeBox);
+        ctx.quadraticCurveTo(badgeX, badgeY + badgeBox, badgeX, badgeY + badgeBox - r);
+        ctx.lineTo(badgeX, badgeY + r);
+        ctx.quadraticCurveTo(badgeX, badgeY, badgeX + r, badgeY);
+        ctx.closePath();
+        ctx.fillStyle = palette.tintLight;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = palette.oakGold;
+        ctx.stroke();
+
+        const inner = 80;
+        const aspect = logoImg.naturalWidth / Math.max(1, logoImg.naturalHeight);
+        const drawW = aspect >= 1 ? inner : inner * aspect;
+        const drawH = aspect >= 1 ? inner / aspect : inner;
+        ctx.drawImage(logoImg, badgeX + (badgeBox - drawW) / 2, badgeY + (badgeBox - drawH) / 2, drawW, drawH);
+        headerTextX = badgeX + badgeBox + 20;
+      } else {
+        const boxH = 92;
+        const aspect = logoImg.naturalWidth / Math.max(1, logoImg.naturalHeight);
+        const drawW = Math.min(104, boxH * aspect);
+        const drawH = drawW / aspect;
+        ctx.drawImage(logoImg, PAD_X + 26, bannerTop + (bannerH - drawH) / 2 - 2, drawW, drawH);
+        headerTextX = PAD_X + 34 + drawW + 14;
+      }
     } catch {
       // keep text-only offset
     }
@@ -436,7 +597,7 @@ export async function generateClientSubmissionPdf(submissionData = {}, options =
   curY += 108;
 
   const drawSectionTitle = (title) => {
-    ensureSpace(88);
+    ensureSpace(136);
     curY += 8;
     ctx.fillStyle = palette.emeraldAccent;
     ctx.font = `700 21px ${FONT_STACK}`;
@@ -588,9 +749,9 @@ export async function generateClientSubmissionPdf(submissionData = {}, options =
     { label: isLt ? "PDF bylos pavadinimas:" : "Generated PDF Filename:", value: filename }
   ]);
 
-  // Draw page footers & encode pages to JPEG bytes
+  // Draw page footers & encode pages cleanly (lossless FlateDecode when supported, high-quality JPEG fallback)
   const pageCount = renderedCanvases.length;
-  const jpegPages = renderedCanvases.map((pgCanvas, idx) => {
+  renderedCanvases.forEach((pgCanvas, idx) => {
     const pCtx = pgCanvas.getContext("2d");
     const footerY = H - 64;
     pCtx.fillStyle = palette.border;
@@ -612,29 +773,62 @@ export async function generateClientSubmissionPdf(submissionData = {}, options =
     const pageNumText = `${idx + 1} / ${pageCount}`;
     const numW = pCtx.measureText(pageNumText).width;
     pCtx.fillText(pageNumText, PAD_X + CONTENT_W - numW, footerY);
-
-    const dataUrl = pgCanvas.toDataURL("image/jpeg", jpegQuality);
-    const base64 = dataUrl.split(",")[1];
-    return {
-      jpegBytes: base64ToUint8Array(base64),
-      pixelWidth: OUT_W,
-      pixelHeight: OUT_H
-    };
   });
 
-  const pdfBytes = buildPdfFromJpegPages(jpegPages);
+  let pdfBytes = null;
+  if (!forceJpeg && typeof CompressionStream !== "undefined") {
+    try {
+      const flatePages = [];
+      for (const pgCanvas of renderedCanvases) {
+        const pCtx = pgCanvas.getContext("2d");
+        const imgData = pCtx.getImageData(0, 0, OUT_W, OUT_H);
+        const filtered = pngSubFilterRgbFromImageData(imgData.data, OUT_W, OUT_H);
+        const compressedRgb = await deflateBytes(filtered);
+        if (!compressedRgb) {
+          flatePages.length = 0;
+          break;
+        }
+        flatePages.push({ compressedRgb, pixelWidth: OUT_W, pixelHeight: OUT_H });
+      }
+      if (flatePages.length === renderedCanvases.length) {
+        pdfBytes = buildPdfFromFlatePages(flatePages);
+      }
+    } catch {
+      pdfBytes = null;
+    }
+  }
+
+  if (!pdfBytes) {
+    const jpegPages = renderedCanvases.map((pgCanvas) => {
+      const dataUrl = pgCanvas.toDataURL("image/jpeg", jpegQuality);
+      const base64 = dataUrl.split(",")[1];
+      return {
+        jpegBytes: base64ToUint8Array(base64),
+        pixelWidth: OUT_W,
+        pixelHeight: OUT_H
+      };
+    });
+    pdfBytes = buildPdfFromJpegPages(jpegPages);
+  }
+
   const blob = new Blob([pdfBytes], { type: "application/pdf" });
   return { blob, bytes: pdfBytes, filename, pageCount };
 }
 
 /**
- * Generates a compact base64-encoded PDF attachment when within maxBytes (fail-safe: returns null on failure or oversize).
+ * Generates a compact base64-encoded PDF attachment when within maxBytes (prefers 300 DPI lossless FlateDecode).
  */
 export async function generateClientSubmissionPdfBase64(submissionData = {}, maxBytes = 500 * 1024) {
   try {
-    let result = await generateClientSubmissionPdf(submissionData, { compact: true, jpegQuality: 0.74 });
+    let result = await generateClientSubmissionPdf(submissionData, { compact: false, scale: 2.0 });
     if (result && result.bytes && result.bytes.length > maxBytes) {
-      result = await generateClientSubmissionPdf(submissionData, { compact: true, jpegQuality: 0.54 });
+      result = await generateClientSubmissionPdf(submissionData, { compact: false, scale: 1.5 });
+    }
+    if (result && result.bytes && result.bytes.length > maxBytes) {
+      result = await generateClientSubmissionPdf(submissionData, { compact: true, scale: 1.25, jpegQuality: 0.86, forceJpeg: true });
+    }
+    if (result && result.bytes && result.bytes.length > maxBytes) {
+      result = await generateClientSubmissionPdf(submissionData, { compact: true, scale: 1.0, jpegQuality: 0.68, forceJpeg: true });
     }
     if (!result || !result.bytes || result.bytes.length > maxBytes) {
       return null;
@@ -656,6 +850,8 @@ if (typeof window !== "undefined") {
     transliteratePdfSlug,
     buildReadablePdfFilename,
     buildPdfFromJpegPages,
+    pngSubFilterRgbFromImageData,
+    buildPdfFromFlatePages,
     generateClientSubmissionPdf,
     generateClientSubmissionPdfBase64
   };

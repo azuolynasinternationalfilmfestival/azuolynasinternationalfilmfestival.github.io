@@ -399,6 +399,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   submissionsOpen: true,
   autoRankings: true,
   selectedYear: "2027",
+  sessionTtlMinutes: 480,
   submissionResponseTime: {
     lt: SUBMISSION_RESPONSE_CONFIG.lt,
     en: SUBMISSION_RESPONSE_CONFIG.en,
@@ -3624,7 +3625,7 @@ app.post('/api/admin/stream/viewers/bulk-create', async (req, res) => {
 // API: Resend stream token email
 app.post('/api/admin/stream/viewers/resend', async (req, res) => {
   try {
-    const { token, adminEmail } = req.body || {};
+    const { token, adminEmail, template, lang, eventTime, customMessage } = req.body || {};
     if (!token) return res.status(400).json({ error: 'Token is required' });
 
     const viewersData = loadLiveViewersData();
@@ -3633,78 +3634,38 @@ app.post('/api/admin/stream/viewers/resend', async (req, res) => {
 
     const baseUrl = getRequestBaseUrl(req);
     const liveLink = viewer.liveStreamUrl || `${baseUrl}/live.html?t=${encodeURIComponent(viewer.token)}`;
+    const tpl = template === 'broadcastReminder' ? 'broadcastReminder' : 'remoteLivePass';
+    const emailLang = lang === 'en' ? 'en' : 'lt';
+    const settings = loadSettingsData();
+    const resolvedEventTime = String(eventTime || settings.eventDate || '').trim();
+    const payload = {
+      name: viewer.classroomLabel || viewer.name || viewer.email,
+      email: viewer.email,
+      liveToken: viewer.token,
+      streamCode: viewer.token,
+      liveStreamUrl: liveLink,
+      streamLink: liveLink,
+      ctaUrl: liveLink,
+      eventTime: resolvedEventTime,
+      customMessage: String(customMessage || '').trim()
+    };
 
-    const emailHtml = `
-<!DOCTYPE html>
-<html lang="lt">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Transliacijos Žetonas &bull; Ąžuolynas Film Fest</title>
-</head>
-<body style="margin:0; padding:0; background-color:#F4F1E6; font-family:Arial, Helvetica, sans-serif; color:#1A261E;">
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F4F1E6; padding:32px 12px;">
-    <tr><td align="center">
-      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px; background:#FFFFFF; border:1px solid #D6D1BC; border-radius:6px; overflow:hidden; text-align:left;">
-        <tr><td align="center" style="background:#09140E; border-bottom:3px solid #C2AA7E; padding:24px;">
-          <img src="https://www.azuolynasfilmfestival.lt/assets/azuolynas-logo-tamsiam-fonui.png" width="64" height="57" style="border:0; display:block; margin:0 auto;" alt="AISFF">
-          <h2 style="color:#DDE3D0; margin:12px 0 4px 0; font-size:21px; letter-spacing:0.02em; font-family:Arial, Helvetica, sans-serif;">AISFF</h2>
-          <p style="color:#AEBD9F; margin:0; font-size:0.85rem; text-transform:uppercase; letter-spacing:0.06em; font-weight:700;">Primenamas Jūsų Transliacijos Žetonas</p>
-        </td></tr>
-        <tr><td style="padding:28px 24px; line-height:1.65; font-size:0.95rem; color:#4A5D50;">
-          <p style="color:#1A261E; font-size:1.05rem; margin-top:0;">Sveiki, <strong>${viewer.name || viewer.email}</strong>!</p>
-          <p>Persiunčiame Jūsų autorizuotą tiesioginės festivalio transliacijos prieigos žetoną:</p>
+    const emailHtml = generateEmailHtml(tpl, emailLang, payload);
+    const subject = getEmailSubject(tpl, emailLang, payload);
+    const text = generateSubmissionPlainText(tpl, emailLang, payload);
 
-          <div style="background:#09140E; border:1px solid #C2AA7E; border-radius:6px; padding:18px; margin:20px 0; text-align:center;">
-            <div style="font-size:0.75rem; color:#AEBD9F; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:6px; font-weight:700;">Jūsų prieigos žetonas:</div>
-            <code style="font-size:1.25rem; color:#C2AA7E; font-weight:700; letter-spacing:1px; display:inline-block; padding:4px 12px; background:#102218; border-radius:4px;">${viewer.token}</code>
-          </div>
-
-          <div style="text-align:center; margin:24px 0;">
-            <a href="${liveLink}" style="background:#C2AA7E; border:1px solid #8C6E49; color:#09140E; text-decoration:none; padding:14px 34px; border-radius:4px; font-weight:700; font-size:1rem; display:inline-block;">
-              Žiūrėti Tiesiogiai
-            </a>
-          </div>
-
-          <div style="background:#F7F5EE; border:1px solid #D6D1BC; border-radius:6px; padding:16px; margin:20px 0; font-size:0.86rem;">
-            <div style="font-weight:700; color:#234632; margin-bottom:8px; text-transform:uppercase; font-size:0.78rem; letter-spacing:0.05em;">Renginio ir transliacijos informacija:</div>
-            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="color:#1A261E; font-size:0.86rem; line-height:1.6;">
-              <tr><td style="width:120px; color:#4A5D50; padding:2px 0;">Transliacijos data:</td><td style="color:#1A261E; font-weight:700; padding:2px 0;">2027 m. balandžio 27 d.</td></tr>
-              <tr><td style="color:#4A5D50; padding:2px 0;">Renginio vieta:</td><td style="padding:2px 0;">Kauno tarptautinė gimnazija (Vytauto pr. 50, Kaunas)</td></tr>
-              <tr><td style="color:#4A5D50; padding:2px 0;">Grotuvas:</td><td style="padding:2px 0;"><a href="${liveLink}" style="color:#234632; word-break:break-all;">${liveLink}</a></td></tr>
-              <tr><td style="color:#4A5D50; padding:2px 0;">Instagram:</td><td style="padding:2px 0;"><a href="https://www.instagram.com/azuolynas.iff" target="_blank" style="color:#234632; font-weight:700;">@azuolynas.iff</a></td></tr>
-            </table>
-          </div>
-
-          <p style="font-size:0.82rem; color:#4A5D50; margin-bottom:0; text-align:center;">
-            Ąžuolynas International Students Film Festival &bull; <a href="mailto:azuolynasfilmfestival@gmail.com" style="color:#234632;">azuolynasfilmfestival@gmail.com</a>
-          </p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>
-    `;
-
-    await sendEmail({
-      to: viewer.email,
-      subject: `Ąžuolynas Film Fest | Jūsų transliacijos žetonas: ${viewer.token}`,
-      html: emailHtml,
-      text: `Sveiki! Jūsų transliacijos nuoroda (2027 m. balandžio 27 d.): ${liveLink} (Žetonas: ${viewer.token}). Naujienos Instagram: @azuolynas.iff`
-    });
-
+    await sendEmail({ to: viewer.email, subject, html: emailHtml, text });
     recordActivityLog({
       action: "STREAM_TOKEN_RESENT",
       category: "stream",
       adminEmail: adminEmail || PRIMARY_SUPERADMIN_EMAIL,
       target: viewer.email,
-      details: `Persiųstas tiesioginės transliacijos žetonas (${viewer.token}) į ${viewer.email}`
+      details: `Išsiųstas transliacijos laiškas (${tpl}, žetonas ${viewer.token}) į ${viewer.email}`
     });
-
-    res.json({ success: true, message: 'Žetonas sėkmingai išsiųstas!' });
+    return res.json({ success: true, template: tpl, message: 'Laiškas sėkmingai išsiųstas!' });
   } catch (err) {
-    res.status(500).json({ error: 'Klaida siunčiant žetoną' });
+    console.error('Error in /api/admin/stream/viewers/resend:', err);
+    return res.status(500).json({ error: 'Nepavyko išsiųsti laiško: ' + err.message });
   }
 });
 
@@ -5630,7 +5591,7 @@ app.post('/api/submissions/record', async (req, res) => {
 // API: Resend live stream link & token to remote participant
 app.post('/api/admin/resend-live-link', async (req, res) => {
   try {
-    const { submissionId, adminEmail, adminName } = req.body || {};
+    const { submissionId, adminEmail, adminName, template, eventTime, customMessage } = req.body || {};
     if (!submissionId) return res.status(400).json({ error: 'submissionId is required' });
 
     const subsData = loadSubmissionsData();
@@ -5646,10 +5607,12 @@ app.post('/api/admin/resend-live-link', async (req, res) => {
     sub.liveTokenSentCount = (sub.liveTokenSentCount || 0) + 1;
     sub.liveTokenLastSentAt = new Date().toISOString();
 
-    // Generate responsive HTML email template
+    const tpl = template === 'broadcastReminder' ? 'broadcastReminder' : 'remoteLivePass';
+    const settings = loadSettingsData();
+    const resolvedEventTime = String(eventTime || settings.eventDate || '').trim();
     const emailLang = (sub.language === 'en' || (sub.location && !sub.location.toLowerCase().includes('lietuva') && !sub.location.toLowerCase().includes('kaun') && !sub.location.toLowerCase().includes('viln'))) ? 'en' : 'lt';
 
-    const emailHtml = generateEmailHtml('remoteLivePass', emailLang, {
+    const payload = {
       name: sub.name,
       filmTitle: sub.filmTitle,
       category: sub.category,
@@ -5657,19 +5620,26 @@ app.post('/api/admin/resend-live-link', async (req, res) => {
       location: sub.location || sub.institution,
       attendanceType: 'remote',
       liveToken: token,
+      streamCode: token,
       liveStreamUrl,
-      ctaUrl: liveStreamUrl
-    });
+      streamLink: liveStreamUrl,
+      ctaUrl: liveStreamUrl,
+      eventTime: resolvedEventTime,
+      customMessage: String(customMessage || '').trim()
+    };
 
-    const subject = emailLang === 'en'
-      ? `Ąžuolynas Film Fest | Your Live Stream Pass & Token: ${token}`
-      : `Ąžuolynas Film Fest | Jūsų tiesioginės transliacijos prieiga ir žetonas: ${token}`;
+    const emailHtml = generateEmailHtml(tpl, emailLang, payload);
+    const subject = tpl === 'broadcastReminder'
+      ? getEmailSubject(tpl, emailLang, payload)
+      : (emailLang === 'en'
+        ? `Ąžuolynas Film Fest | Your Live Stream Pass & Token: ${token}`
+        : `Ąžuolynas Film Fest | Jūsų tiesioginės transliacijos prieiga ir žetonas: ${token}`);
 
     const emailResult = await sendEmail({
       to: sub.email,
       subject,
       html: emailHtml,
-      text: `Sveiki, ${sub.name}! Jūsų Ąžuolynas Film Fest tiesioginės transliacijos asmeninė nuoroda: ${liveStreamUrl} (Žetonas: ${token})`
+      text: generateSubmissionPlainText(tpl, emailLang, payload)
     });
 
     sub.liveTokenLastResult = emailResult.success ? 'sent' : (emailResult.firestoreQueued ? 'queued' : 'fallback');
@@ -5918,6 +5888,15 @@ app.get('/privacy', (req, res) => {
 });
 app.get('/terms', (req, res) => {
   res.sendFile(path.join(__dirname, 'terms-of-service.html'));
+});
+
+app.get('/dash', (req, res) => {
+  res.redirect(302, '/admin.html');
+});
+
+app.get('/dash/:code', (req, res) => {
+  const code = encodeURIComponent(req.params.code || '');
+  res.redirect(302, code ? `/admin.html?dash=${code}` : '/admin.html');
 });
 
 app.get('/', (req, res) => {

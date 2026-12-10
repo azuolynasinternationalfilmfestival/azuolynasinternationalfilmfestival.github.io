@@ -591,6 +591,9 @@ export function renderAuthorizedViewersTable() {
             <button type="button" class="btn-outline btn-xs btn-resend-viewer-token" data-token="${escapeHtml(viewer.token)}" title="Išsiųsti el. laišką su žetonu">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
             </button>
+            <button type="button" class="btn-outline btn-xs btn-remind-viewer-token" data-token="${escapeHtml(viewer.token)}" title="Siųsti priminimą apie transliaciją">
+              <span>Priminimas</span>
+            </button>
             <button type="button" class="btn-outline btn-xs btn-delete-viewer" data-token="${escapeHtml(viewer.token)}" style="color:#f87171; border-color:rgba(239,68,68,0.3);" title="Pašalinti prieigą">
               &times;
             </button>
@@ -646,6 +649,31 @@ export function renderAuthorizedViewersTable() {
         }
       } catch (err) {
         showToast(`Nepavyko siųsti laiško: ${err?.message || "Serveris nepasiekiamas"}`, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    };
+  });
+
+  tableBody.querySelectorAll(".btn-remind-viewer-token").forEach(btn => {
+    btn.onclick = async () => {
+      const token = btn.getAttribute("data-token");
+      if (!token) return;
+      btn.disabled = true;
+      try {
+        showToast("Siunčiamas priminimas apie tiesioginę transliaciją...");
+        const res = await FirebaseClient.request("stream.viewers.resend", {
+          method: "POST",
+          body: { token, template: "broadcastReminder" }
+        });
+        if (res.ok) {
+          showToast("Priminimas apie transliaciją įrašytas į siuntimo eilę.", "success");
+        } else {
+          const msg = await parseApiError(res, "Klaida siunčiant priminimą");
+          showToast(msg, "error");
+        }
+      } catch (err) {
+        showToast(`Nepavyko siųsti priminimo: ${err?.message || "Serveris nepasiekiamas"}`, "error");
       } finally {
         btn.disabled = false;
       }
@@ -961,10 +989,15 @@ export function renderRsvpTable() {
           </div>
         </td>
         <td>
-          <button type="button" class="btn-solid btn-xs btn-resend-token" data-sub-id="${escapeHtml(sub.id)}" title="Išsiųsti el. laišką su žetonu ir nuoroda">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-            <span>Siųsti el. laišką</span>
-          </button>
+          <div style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn-solid btn-xs btn-resend-token" data-sub-id="${escapeHtml(sub.id)}" title="Išsiųsti el. laišką su žetonu ir nuoroda">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+              <span>Siųsti el. laišką</span>
+            </button>
+            <button type="button" class="btn-outline btn-xs btn-remind-rsvp-token" data-sub-id="${escapeHtml(sub.id)}" title="Siųsti priminimą apie transliaciją">
+              <span>Priminimas</span>
+            </button>
+          </div>
         </td>
       </tr>
     `;
@@ -992,7 +1025,14 @@ export function renderRsvpTable() {
   tableBody.querySelectorAll(".btn-resend-token").forEach(btn => {
     btn.addEventListener("click", () => {
       const subId = btn.getAttribute("data-sub-id");
-      resendLiveTokenEmail(subId);
+      resendLiveTokenEmail(subId, "remoteLivePass");
+    });
+  });
+
+  tableBody.querySelectorAll(".btn-remind-rsvp-token").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const subId = btn.getAttribute("data-sub-id");
+      resendLiveTokenEmail(subId, "broadcastReminder");
     });
   });
 }
@@ -1021,16 +1061,16 @@ async function updateStreamState(newState) {
   }
 }
 
-async function resendLiveTokenEmail(submissionId) {
+async function resendLiveTokenEmail(submissionId, template = "remoteLivePass") {
   try {
-    showToast("Siunčiamas el. laiškas dalyviui...");
+    showToast(template === "broadcastReminder" ? "Siunčiamas priminimas apie transliaciją..." : "Siunčiamas el. laiškas dalyviui...");
     const res = await FirebaseClient.request("resend-live-link", {
       method: "POST",
 
-      body: { submissionId }
+      body: { submissionId, template }
     });
     if (res.ok) {
-      showToast("Laiškas su prieigos nuoroda įrašytas į siuntimo eilę.", "success");
+      showToast(template === "broadcastReminder" ? "Priminimas apie transliaciją įrašytas į siuntimo eilę." : "Laiškas su prieigos nuoroda įrašytas į siuntimo eilę.", "success");
       window.dispatchEvent(new CustomEvent("refresh-notifications"));
     } else {
       const msg = await parseApiError(res, "Klaida siunčiant laišką");

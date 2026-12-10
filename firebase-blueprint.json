@@ -25,7 +25,8 @@
         "maintenanceMode": { "type": "boolean", "description": "Whether maintenance mode is active" },
         "selectedYear": { "type": "string", "description": "Active festival edition year" },
         "recordingVideoUrl": { "type": "string", "description": "URL of the festival recording video" },
-        "prizesPhotoUrl": { "type": "string", "description": "URL of the prizes photo" }
+        "prizesPhotoUrl": { "type": "string", "description": "URL of the prizes photo" },
+        "sessionTtlMinutes": { "type": "number", "description": "Admin dashboard device-bound session lifetime in minutes (5-43200)" }
       }
     },
     "FestivalEdition": {
@@ -329,6 +330,26 @@
         "createdAt": { "type": "string", "description": "ISO timestamp of message creation" }
       },
       "required": ["to", "message"]
+    },
+    "AdminSession": {
+      "title": "AdminSession",
+      "description": "Device-bound expiring admin dashboard session mapped to /dash/<code>",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "description": "Unique URL session code for /dash/<code>" },
+        "uid": { "type": "string", "description": "Firebase Auth UID of the authenticated staff member" },
+        "email": { "type": "string", "description": "Authenticated staff email" },
+        "role": { "type": "string", "description": "Staff role" },
+        "deviceId": { "type": "string", "description": "Browser localStorage device identifier binding the session" },
+        "ttlMinutes": { "type": "number", "description": "Configured session lifetime in minutes" },
+        "createdAt": { "type": "string", "description": "ISO creation timestamp" },
+        "lastVerifiedAt": { "type": "string", "description": "ISO timestamp of latest reload verification" },
+        "expiresAt": { "type": "string", "description": "ISO expiration timestamp" },
+        "expiresAtMs": { "type": "number", "description": "Epoch milliseconds expiration timestamp" },
+        "revoked": { "type": "boolean", "description": "Whether session was explicitly signed out or revoked" },
+        "revokedAt": { "type": "string", "description": "ISO revocation timestamp" }
+      },
+      "required": ["code", "uid", "email", "role", "deviceId", "ttlMinutes", "createdAt", "lastVerifiedAt", "expiresAt", "expiresAtMs", "revoked"]
     }
   },
   "firestore": {
@@ -403,6 +424,10 @@
     "/logs/{logId}": {
       "schema": "ActivityLog",
       "description": "Administrative activity and audit logs"
+    },
+    "/admin_sessions/{sessionCode}": {
+      "schema": "AdminSession",
+      "description": "Device-bound expiring admin dashboard sessions"
     }
   }
 }

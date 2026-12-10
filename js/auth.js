@@ -98,6 +98,178 @@ let currentOnLogout = () => {};
 let isAuthStateListenerAttached = false;
 let isAuthDomBound = false;
 
+const DEVICE_STORAGE_KEY = "aisff_admin_device_id";
+const SESSION_CODE_STORAGE_KEY = "aisff_admin_dash_code";
+const PENDING_LOGIN_STORAGE_KEY = "aisff_fresh_login_pending";
+let inMemoryDeviceId = null;
+let inMemorySessionCode = "";
+let pendingFreshLogin = false;
+let activeSessionCode = "";
+let activeSessionExpiresAtMs = 0;
+let sessionMonitorTimer = null;
+
+function generateRandomToken(prefix = "", bytesCount = 12) {
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+      const bytes = new Uint8Array(bytesCount);
+      crypto.getRandomValues(bytes);
+      const hex = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+      return prefix ? `${prefix}${hex}` : hex;
+    }
+  } catch { /* fallback below */ }
+  let out = "";
+  while (out.length < bytesCount * 2) {
+    out += Math.random().toString(36).slice(2);
+  }
+  const trimmed = out.slice(0, bytesCount * 2);
+  return prefix ? `${prefix}${trimmed}` : trimmed;
+}
+
+function getOrCreateDeviceId() {
+  try {
+    if (typeof localStorage !== "undefined" && typeof localStorage.getItem === "function") {
+      let existing = localStorage.getItem(DEVICE_STORAGE_KEY);
+      if (existing && /^[A-Za-z0-9_-]{8,80}$/.test(existing)) {
+        return existing;
+      }
+      existing = generateRandomToken("dev_", 12);
+      if (typeof localStorage.setItem === "function") {
+        localStorage.setItem(DEVICE_STORAGE_KEY, existing);
+      }
+      return existing;
+    }
+  } catch { /* fallback below */ }
+  if (!inMemoryDeviceId) {
+    inMemoryDeviceId = generateRandomToken("dev_", 12);
+  }
+  return inMemoryDeviceId;
+}
+
+function safeSessionGet(key) {
+  try {
+    if (typeof sessionStorage !== "undefined" && typeof sessionStorage.getItem === "function") {
+      return sessionStorage.getItem(key) || "";
+    }
+  } catch { /* ignore */ }
+  return key === SESSION_CODE_STORAGE_KEY ? inMemorySessionCode : "";
+}
+
+function safeSessionSet(key, val) {
+  if (key === SESSION_CODE_STORAGE_KEY) inMemorySessionCode = String(val || "");
+  try {
+    if (typeof sessionStorage !== "undefined" && typeof sessionStorage.setItem === "function") {
+      sessionStorage.setItem(key, String(val || ""));
+    }
+  } catch { /* ignore */ }
+}
+
+function safeSessionRemove(key) {
+  if (key === SESSION_CODE_STORAGE_KEY) inMemorySessionCode = "";
+  try {
+    if (typeof sessionStorage !== "undefined") {
+      if (typeof sessionStorage.removeItem === "function") {
+        sessionStorage.removeItem(key);
+      } else if (typeof sessionStorage.setItem === "function") {
+        sessionStorage.setItem(key, "");
+      }
+    }
+  } catch { /* ignore */ }
+}
+
+function clearAuthSessionKeys() {
+  safeSessionRemove("admin_jwt_token");
+  safeSessionRemove("admin_user_email");
+  safeSessionRemove("admin_user_role");
+  safeSessionRemove("admin_user_name");
+  safeSessionRemove(SESSION_CODE_STORAGE_KEY);
+  activeSessionCode = "";
+  activeSessionExpiresAtMs = 0;
+}
+
+function extractDashCode() {
+  try {
+    if (typeof window === "undefined" || !window.location) return "";
+    if (window.location.search) {
+      const params = new URLSearchParams(window.location.search);
+      const q = (params.get("dash") || "").trim();
+      if (q && /^[A-Za-z0-9_-]{6,80}$/.test(q)) return q;
+    }
+    const pathname = String(window.location.pathname || "");
+    const match = pathname.match(/^\/dash\/([A-Za-z0-9_-]{6,80})\/?$/i);
+    if (match) return match[1];
+  } catch { /* ignore */ }
+  return "";
+}
+
+function setDashUrl(code) {
+  try {
+    if (!code || typeof window === "undefined" || !window.location || !window.history || typeof window.history.replaceState !== "function") {
+      return;
+    }
+    const targetPath = `/dash/${encodeURIComponent(code)}`;
+    if (window.location.pathname !== targetPath || (window.location.search && window.location.search.includes("dash="))) {
+      window.history.replaceState({ dashCode: code }, "", targetPath);
+    }
+  } catch { /* ignore */ }
+}
+
+function clearDashUrl() {
+  try {
+    if (typeof window === "undefined" || !window.location || !window.history || typeof window.history.replaceState !== "function") {
+      return;
+    }
+    const pathname = String(window.location.pathname || "");
+    const search = String(window.location.search || "");
+    if (/^\/dash(\/|$)/i.test(pathname) || search.includes("dash=")) {
+      window.history.replaceState({}, "", "/admin.html");
+    }
+  } catch { /* ignore */ }
+}
+
+function setAuthCheckingOverlay(visible) {
+  if (typeof document === "undefined") return;
+  const overlay = document.getElementById("authCheckingOverlay");
+  if (!overlay) return;
+  if (visible) {
+    overlay.classList.remove("d-none");
+  } else {
+    overlay.classList.add("d-none");
+  }
+}
+
+function stopSessionMonitor() {
+  if (sessionMonitorTimer) {
+    clearInterval(sessionMonitorTimer);
+    sessionMonitorTimer = null;
+  }
+}
+
+async function fetchSessionTtlMinutes() {
+  const DEFAULT_TTL = 480;
+  try {
+    if (db && typeof db.collection === "function") {
+      const snap = await db.collection("settings").doc("festival").get();
+      if (snap && snap.exists) {
+        const val = Number((snap.data() || {}).sessionTtlMinutes);
+        if (Number.isFinite(val) && val >= 5 && val <= 43200) {
+          return Math.round(val);
+        }
+      }
+    }
+  } catch { /* fallback to default */ }
+  return DEFAULT_TTL;
+}
+
+async function revokeSessionRecord(code) {
+  if (!code || !db || typeof db.collection !== "function") return;
+  try {
+    await db.collection("admin_sessions").doc(code).set({
+      revoked: true,
+      revokedAt: new Date().toISOString()
+    }, { merge: true });
+  } catch { /* best-effort revocation */ }
+}
+
 export function initAuth(options = {}) {
   if (typeof options.onLoginSuccess === "function") {
     currentOnLoginSuccess = options.onLoginSuccess;
@@ -150,7 +322,7 @@ export function initAuth(options = {}) {
   // 1. Check for Invitation Token in URL (?invite=... or ?token=...)
   const checkInviteInUrl = async () => {
     if (typeof window === "undefined" || !window.location) return;
-    const urlParams = new URLSearchParams(window.location.search);
+    const urlParams = new URLSearchParams(window.location.search || "");
     const inviteToken = urlParams.get("invite") || urlParams.get("invite_token") || urlParams.get("token");
     const prefillCode = urlParams.get("code");
 
@@ -263,13 +435,17 @@ export function initAuth(options = {}) {
           throw new Error(data.error || "Nepavyko aktyvuoti paskyros.");
         }
         if (data.token) {
-          sessionStorage.setItem("admin_jwt_token", data.token);
+          safeSessionSet("admin_jwt_token", data.token);
         }
         if (activeAuth && email) {
           try {
+            pendingFreshLogin = true;
+            safeSessionSet(PENDING_LOGIN_STORAGE_KEY, "1");
             await activeAuth.signInWithEmailAndPassword(email, password);
             return;
           } catch (authErr) {
+            pendingFreshLogin = false;
+            safeSessionRemove(PENDING_LOGIN_STORAGE_KEY);
             console.info("Direct Firebase signin note after activation:", authErr.message);
           }
         }
@@ -294,6 +470,8 @@ export function initAuth(options = {}) {
           throw new Error("Pakvietime nenurodytas el. pašto adresas.");
         }
 
+        pendingFreshLogin = true;
+        safeSessionSet(PENDING_LOGIN_STORAGE_KEY, "1");
         let userCred = null;
         try {
           userCred = await activeAuth.createUserWithEmailAndPassword(targetEmail, password);
@@ -301,6 +479,8 @@ export function initAuth(options = {}) {
           if (createErr && createErr.code === "auth/email-already-in-use") {
             userCred = await activeAuth.signInWithEmailAndPassword(targetEmail, password);
           } else {
+            pendingFreshLogin = false;
+            safeSessionRemove(PENDING_LOGIN_STORAGE_KEY);
             throw createErr;
           }
         }
@@ -320,7 +500,6 @@ export function initAuth(options = {}) {
         actSuccessMsg.textContent = "Paskyra sėkmingai aktyvuota! Jungiamasi prie sistemos...";
       }
 
-      // Switch back to login form with prefilled email
       setTimeout(() => {
         if (activationFormWrapper) activationFormWrapper.classList.add("d-none");
         if (loginFormWrapper) loginFormWrapper.classList.remove("d-none");
@@ -330,6 +509,8 @@ export function initAuth(options = {}) {
       }, 1500);
 
     } catch (err) {
+      pendingFreshLogin = false;
+      safeSessionRemove(PENDING_LOGIN_STORAGE_KEY);
       console.error("Account activation error:", err);
       displayAuthError(actErrMsg, err.message || "Nepavyko aktyvuoti paskyros.");
     } finally {
@@ -368,7 +549,7 @@ export function initAuth(options = {}) {
       if (e) e.preventDefault();
       const isPassword = loginPassword.type === "password";
       loginPassword.type = isPassword ? "text" : "password";
-      togglePassBtn.textContent = isPassword ? "Slėpti slaptažodį" : "Rodyti slaptažodį";
+      togglePassBtn.textContent = isPassword ? "Slėpti" : "Rodyti";
     };
   }
 
@@ -381,8 +562,8 @@ export function initAuth(options = {}) {
       googleLoginBtn.disabled = true;
       googleLoginBtn.innerHTML = `
         <span style="display:inline-flex; align-items:center; gap:8px;">
-          <span style="display:inline-block; width:16px; height:16px; border:2px solid rgba(127, 166, 126,0.3); border-top-color:var(--accent-light); border-radius:50%; animation:spin 0.8s linear infinite;"></span>
-          <span>Jungiamasi prie Google...</span>
+          <span style="display:inline-block; width:16px; height:16px; border:2px solid rgba(127, 166, 126,0.3); border-top-color:var(--accent-light); border-radius:50%; animation:adminSpin 0.8s linear infinite;"></span>
+          <span>Jungiamasi su Google...</span>
         </span>
       `;
 
@@ -393,6 +574,8 @@ export function initAuth(options = {}) {
         }
         const provider = new firebase.auth.GoogleAuthProvider();
         provider.setCustomParameters({ prompt: "select_account" });
+        pendingFreshLogin = true;
+        safeSessionSet(PENDING_LOGIN_STORAGE_KEY, "1");
         try {
           await activeAuth.signInWithPopup(provider);
         } catch (popupErr) {
@@ -404,6 +587,8 @@ export function initAuth(options = {}) {
         }
         showToast("Sėkmingai prisijungta su Google paskyra!");
       } catch (err) {
+        pendingFreshLogin = false;
+        safeSessionRemove(PENDING_LOGIN_STORAGE_KEY);
         console.error("Google sign-in error:", err);
         displayAuthError(authErrMsg, err, "Nepavyko prisijungti su Google");
       } finally {
@@ -439,16 +624,20 @@ export function initAuth(options = {}) {
       submitBtn.disabled = true;
       submitBtn.innerHTML = `
         <span style="display:inline-flex; align-items:center; gap:8px;">
-          <span style="display:inline-block; width:16px; height:16px; border:2px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:50%; animation:spin 0.8s linear infinite;"></span>
+          <span style="display:inline-block; width:16px; height:16px; border:2px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:50%; animation:adminSpin 0.8s linear infinite;"></span>
           <span>Jungiamasi...</span>
         </span>
       `;
     }
 
     try {
+      pendingFreshLogin = true;
+      safeSessionSet(PENDING_LOGIN_STORAGE_KEY, "1");
       await activeAuth.signInWithEmailAndPassword(email, pass);
       showToast("Sėkmingai prisijungta!");
     } catch (err) {
+      pendingFreshLogin = false;
+      safeSessionRemove(PENDING_LOGIN_STORAGE_KEY);
       console.error("Firebase authentication failed:", err.code, err.message);
       displayAuthError(authErrMsg, err, "Nepavyko prisijungti prie sistemos");
     } finally {
@@ -459,8 +648,6 @@ export function initAuth(options = {}) {
     }
   };
 
-
-  // Bind Submit Button & Enter keys
   if (loginSubmitBtn) {
     loginSubmitBtn.onclick = (e) => {
       if (e) e.preventDefault();
@@ -544,7 +731,7 @@ export function initAuth(options = {}) {
       const originalResetText = sendResetLinkBtn.innerHTML;
       sendResetLinkBtn.innerHTML = `
         <span style="display:inline-flex; align-items:center; gap:8px;">
-          <span style="display:inline-block; width:16px; height:16px; border:2px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:50%; animation:spin 0.8s linear infinite;"></span>
+          <span style="display:inline-block; width:16px; height:16px; border:2px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:50%; animation:adminSpin 0.8s linear infinite;"></span>
           <span>Siunčiama nuoroda...</span>
         </span>
       `;
@@ -569,11 +756,32 @@ export function initAuth(options = {}) {
     };
   }
 
+  const rejectSessionToLogin = async (activeAuth, message) => {
+    stopSessionMonitor();
+    clearAuthSessionKeys();
+    clearDashUrl();
+    try {
+      if (activeAuth && typeof activeAuth.signOut === "function") {
+        await activeAuth.signOut();
+      }
+    } catch { /* ignore */ }
+    if (currentUserBadge) currentUserBadge.classList.add("d-none");
+    if (panelSection) panelSection.classList.add("d-none");
+    if (loginSection) loginSection.classList.remove("d-none");
+    setAuthCheckingOverlay(false);
+    if (message) displayAuthError(authErrMsg, message);
+  };
+
   // 8. Logout Handler
   if (logoutBtn) {
     logoutBtn.onclick = async (e) => {
       if (e) e.preventDefault();
       try {
+        const codeToRevoke = activeSessionCode || safeSessionGet(SESSION_CODE_STORAGE_KEY) || extractDashCode();
+        stopSessionMonitor();
+        clearAuthSessionKeys();
+        clearDashUrl();
+        await revokeSessionRecord(codeToRevoke);
         const activeAuth = getFirebaseAuth() || auth;
         if (activeAuth) await activeAuth.signOut();
         showToast("Sėkmingai atsijungta.");
@@ -583,10 +791,14 @@ export function initAuth(options = {}) {
     };
   }
 
-  // 9. Listen to Auth State Changes
+  // 9. Listen to Auth State Changes (hidden login until session resolved -> zero flash)
   if (!isAuthStateListenerAttached && auth && typeof auth.onAuthStateChanged === "function") {
     isAuthStateListenerAttached = true;
     auth.onAuthStateChanged(async (user) => {
+      stopSessionMonitor();
+      setAuthCheckingOverlay(true);
+      if (loginSection) loginSection.classList.add("d-none");
+
       if (user) {
         const emailLower = (user.email || "").trim().toLowerCase();
         const isSuperAdmin = emailLower === PRIMARY_SUPERADMIN_EMAIL.toLowerCase();
@@ -611,11 +823,7 @@ export function initAuth(options = {}) {
 
         // Check if user is blocked / suspended
         if (userDoc && userDoc.status === "suspended" && !isWhitelistedAdmin) {
-          auth.signOut();
-          if (currentUserBadge) currentUserBadge.classList.add("d-none");
-          if (loginSection) loginSection.classList.remove("d-none");
-          if (panelSection) panelSection.classList.add("d-none");
-          displayAuthError(authErrMsg, "Prieiga apribota: ši paskyra yra užblokuota administratoriaus.");
+          await rejectSessionToLogin(auth, "Prieiga apribota: ši paskyra yra užblokuota administratoriaus.");
           return;
         }
 
@@ -624,106 +832,208 @@ export function initAuth(options = {}) {
           AUTHORIZED_ADMIN_EMAILS.includes(emailLower) ||
           (userDoc && (userDoc.role === "admin" || userDoc.role === "editor" || userDoc.role === "moderator" || userDoc.role === "judge" || userDoc.role === "accountant"));
 
-        if (isAuthorized) {
-          if (db && user.uid) {
-            try {
-              const assignedRole = isWhitelistedAdmin ? "admin" : (userDoc?.role || "admin");
-              await db.collection("users").doc(user.uid).set({
-                email: emailLower,
-                role: assignedRole,
-                status: "active",
-                lastLogin: new Date().toISOString(),
-                uid: user.uid,
-                ...(isWhitelistedAdmin ? { canManageUsers: true } : {})
-              }, { merge: true });
-            } catch (syncErr) {
-              console.warn("UID doc sync notice:", syncErr.message);
-            }
-          }
-
-          const activeRole = isWhitelistedAdmin ? "admin" : (userDoc?.role || "admin");
-          sessionStorage.setItem("admin_user_email", emailLower);
-          sessionStorage.setItem("admin_user_role", activeRole);
-
-          // Only exchange session JWT when Node backend server is active; static pages use Firebase ID token directly
-          if (await hasBackendServer()) {
-            try {
-              const idToken = await user.getIdToken();
-              const tokenRes = await fetch("/api/admin/token", {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  "Authorization": `Bearer ${idToken}`
-                },
-                body: JSON.stringify({ email: emailLower })
-              });
-              if (tokenRes.ok) {
-                const tokenData = await tokenRes.json();
-                if (tokenData && tokenData.token) {
-                  sessionStorage.setItem("admin_jwt_token", tokenData.token);
-                }
-              }
-            } catch (tErr) {
-              console.warn("JWT exchange notice:", tErr.message);
-            }
-          }
-
-          // Update user identity pill in sidebar/topbar
-          if (currentUserBadge) {
-            currentUserBadge.classList.remove("d-none");
-            if (currentUserName) {
-              if (isSuperAdmin) {
-                currentUserName.textContent = "Pagrindinis Administratorius";
-              } else if (userDoc && (userDoc.name || userDoc.surname)) {
-                currentUserName.textContent = `${userDoc.name || ""} ${userDoc.surname || ""}`.trim();
-              } else {
-                currentUserName.textContent = user.displayName || emailLower.split("@")[0];
-              }
-            }
-            if (currentUserRole) {
-              const roleDisplayMap = {
-                admin: isSuperAdmin ? "Vyr. Administratorius" : "Administratorius",
-                editor: "Redaktorius",
-                judge: "Teisėjas (Komisija)",
-                moderator: "Moderatorius",
-                accountant: "Buhalteris",
-                viewer: "Žiūrovas"
-              };
-              currentUserRole.textContent = roleDisplayMap[activeRole] || activeRole;
-            }
-          }
-
-          // If judge logs in, auto switch to voting & judging tab
-          if (activeRole === "judge") {
-            setTimeout(() => {
-              const votingBtn = document.getElementById("tabVotingBtn");
-              if (votingBtn) votingBtn.click();
-            }, 100);
-          }
-
-          if (loginSection) loginSection.classList.add("d-none");
-          if (panelSection) panelSection.classList.remove("d-none");
-          clearAuthError(authErrMsg);
-          currentOnLoginSuccess(user);
-        } else {
-          auth.signOut();
-          sessionStorage.removeItem("admin_jwt_token");
-          sessionStorage.removeItem("admin_user_email");
-          sessionStorage.removeItem("admin_user_role");
-          sessionStorage.removeItem("admin_user_name");
-          if (currentUserBadge) currentUserBadge.classList.add("d-none");
-          if (loginSection) loginSection.classList.remove("d-none");
-          if (panelSection) panelSection.classList.add("d-none");
-          displayAuthError(authErrMsg, `Prieiga apribota: vartotojui ${emailLower} nesuteiktos administratoriaus teisės.`);
+        if (!isAuthorized) {
+          await rejectSessionToLogin(auth, `Prieiga apribota: vartotojui ${emailLower} nesuteiktos administratoriaus teisės.`);
+          return;
         }
+
+        const activeRole = isWhitelistedAdmin ? "admin" : (userDoc?.role || "admin");
+        const deviceId = getOrCreateDeviceId();
+        const freshFlag = pendingFreshLogin || safeSessionGet(PENDING_LOGIN_STORAGE_KEY) === "1";
+        pendingFreshLogin = false;
+        safeSessionRemove(PENDING_LOGIN_STORAGE_KEY);
+
+        const urlDashCode = extractDashCode();
+        const storedDashCode = safeSessionGet(SESSION_CODE_STORAGE_KEY);
+        const existingCode = urlDashCode || storedDashCode;
+
+        let sessionCode = "";
+        let expiresAtMs = 0;
+
+        // Validate existing /dash/<kodas> or stored session unless this is a brand-new login
+        if (!freshFlag && existingCode) {
+          if (db && typeof db.collection === "function") {
+            try {
+              const sSnap = await db.collection("admin_sessions").doc(existingCode).get();
+              if (!sSnap || !sSnap.exists) {
+                await rejectSessionToLogin(auth, "Sesijos kodas negalioja arba nerastas. Prisijunkite iš naujo.");
+                return;
+              }
+              const sData = sSnap.data() || {};
+              if (sData.revoked === true) {
+                await rejectSessionToLogin(auth, "Ši sesija jau uždaryta. Prisijunkite iš naujo.");
+                return;
+              }
+              if (sData.uid && user.uid && sData.uid !== user.uid) {
+                await rejectSessionToLogin(auth, "Ši sesija priklauso kitai paskyrai. Prisijunkite iš naujo.");
+                return;
+              }
+              if (!sData.deviceId || sData.deviceId !== deviceId) {
+                await rejectSessionToLogin(auth, "Sesijos kodas galioja tik tame įrenginyje, kuriame buvo prisijungta. Prisijunkite iš naujo.");
+                return;
+              }
+              const exp = Number(sData.expiresAtMs || 0);
+              if (!exp || exp <= Date.now()) {
+                await rejectSessionToLogin(auth, "Sesijos galiojimo laikas baigėsi. Prisijunkite iš naujo.");
+                return;
+              }
+              sessionCode = existingCode;
+              expiresAtMs = exp;
+              try {
+                await db.collection("admin_sessions").doc(sessionCode).set({
+                  lastVerifiedAt: new Date().toISOString()
+                }, { merge: true });
+              } catch { /* non-blocking heartbeat */ }
+            } catch (sessErr) {
+              console.warn("Session validation notice:", sessErr);
+              await rejectSessionToLogin(auth, "Nepavyko patvirtinti sesijos. Prisijunkite iš naujo.");
+              return;
+            }
+          } else {
+            sessionCode = existingCode;
+            expiresAtMs = Date.now() + 480 * 60 * 1000;
+          }
+        } else {
+          // Mint a brand new unique session code bound to this device
+          sessionCode = generateRandomToken("", 12);
+          const ttlMinutes = await fetchSessionTtlMinutes();
+          const nowMs = Date.now();
+          expiresAtMs = nowMs + ttlMinutes * 60 * 1000;
+          if (db && typeof db.collection === "function") {
+            try {
+              await db.collection("admin_sessions").doc(sessionCode).set({
+                code: sessionCode,
+                uid: user.uid || "",
+                email: emailLower,
+                role: activeRole,
+                deviceId,
+                ttlMinutes,
+                createdAt: new Date(nowMs).toISOString(),
+                lastVerifiedAt: new Date(nowMs).toISOString(),
+                expiresAt: new Date(expiresAtMs).toISOString(),
+                expiresAtMs,
+                revoked: false
+              });
+            } catch (sessWriteErr) {
+              console.warn("Admin session write notice:", sessWriteErr?.message || sessWriteErr);
+            }
+          }
+        }
+
+        // Sync user doc AFTER admin_sessions so user record stays up to date
+        if (db && user.uid) {
+          try {
+            const assignedRole = isWhitelistedAdmin ? "admin" : (userDoc?.role || "admin");
+            await db.collection("users").doc(user.uid).set({
+              email: emailLower,
+              role: assignedRole,
+              status: "active",
+              lastLogin: new Date().toISOString(),
+              uid: user.uid,
+              ...(isWhitelistedAdmin ? { canManageUsers: true } : {})
+            }, { merge: true });
+          } catch (syncErr) {
+            console.warn("UID doc sync notice:", syncErr.message);
+          }
+        }
+
+        activeSessionCode = sessionCode;
+        activeSessionExpiresAtMs = expiresAtMs;
+        safeSessionSet("admin_user_email", emailLower);
+        safeSessionSet("admin_user_role", activeRole);
+        safeSessionSet(SESSION_CODE_STORAGE_KEY, sessionCode);
+        setDashUrl(sessionCode);
+
+        const sessionNoteEl = typeof document !== "undefined" ? document.getElementById("adminSessionStatusNote") : null;
+        if (sessionNoteEl && expiresAtMs) {
+          const expLabel = new Date(expiresAtMs).toLocaleString("lt-LT");
+          sessionNoteEl.textContent = `Seanso kodas: ${sessionCode.slice(0, 10)}… · Galioja šiame įrenginyje iki ${expLabel}`;
+        }
+
+        // Monitor session expiry in background while dashboard stays open
+        if (expiresAtMs > Date.now() && typeof setInterval === "function") {
+          sessionMonitorTimer = setInterval(() => {
+            if (activeSessionExpiresAtMs && Date.now() >= activeSessionExpiresAtMs) {
+              rejectSessionToLogin(auth, "Administratoriaus sesijos laikas baigėsi. Prisijunkite iš naujo.");
+            }
+          }, 30000);
+          if (sessionMonitorTimer && typeof sessionMonitorTimer.unref === "function") {
+            sessionMonitorTimer.unref();
+          }
+        }
+
+        // Only exchange session JWT when Node backend server is active; static pages use Firebase ID token directly
+        if (await hasBackendServer()) {
+          try {
+            const idToken = await user.getIdToken();
+            const tokenRes = await fetch("/api/admin/token", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${idToken}`
+              },
+              body: JSON.stringify({ email: emailLower })
+            });
+            if (tokenRes.ok) {
+              const tokenData = await tokenRes.json();
+              if (tokenData && tokenData.token) {
+                safeSessionSet("admin_jwt_token", tokenData.token);
+              }
+            }
+          } catch (tErr) {
+            console.warn("JWT exchange notice:", tErr.message);
+          }
+        }
+
+        // Update user identity pill in sidebar/topbar
+        if (currentUserBadge) {
+          currentUserBadge.classList.remove("d-none");
+          if (currentUserName) {
+            if (isSuperAdmin) {
+              currentUserName.textContent = "Pagrindinis Administratorius";
+            } else if (userDoc && (userDoc.name || userDoc.surname)) {
+              currentUserName.textContent = `${userDoc.name || ""} ${userDoc.surname || ""}`.trim();
+            } else {
+              currentUserName.textContent = user.displayName || emailLower.split("@")[0];
+            }
+          }
+          if (currentUserRole) {
+            const roleDisplayMap = {
+              admin: isSuperAdmin ? "Vyr. Administratorius" : "Administratorius",
+              editor: "Redaktorius",
+              judge: "Teisėjas (Komisija)",
+              moderator: "Moderatorius",
+              accountant: "Buhalteris",
+              viewer: "Žiūrovas"
+            };
+            currentUserRole.textContent = roleDisplayMap[activeRole] || activeRole;
+          }
+        }
+
+        // If judge logs in, auto switch to voting & judging tab
+        if (activeRole === "judge") {
+          setTimeout(() => {
+            const votingBtn = document.getElementById("tabVotingBtn");
+            if (votingBtn) votingBtn.click();
+          }, 100);
+        }
+
+        setAuthCheckingOverlay(false);
+        if (loginSection) loginSection.classList.add("d-none");
+        if (panelSection) panelSection.classList.remove("d-none");
+        clearAuthError(authErrMsg);
+        currentOnLoginSuccess(user);
       } else {
-        sessionStorage.removeItem("admin_jwt_token");
-        sessionStorage.removeItem("admin_user_email");
-        sessionStorage.removeItem("admin_user_role");
-        sessionStorage.removeItem("admin_user_name");
+        const rejectedUrlDash = extractDashCode();
+        clearAuthSessionKeys();
+        clearDashUrl();
         if (currentUserBadge) currentUserBadge.classList.add("d-none");
-        if (loginSection) loginSection.classList.remove("d-none");
         if (panelSection) panelSection.classList.add("d-none");
+        if (loginSection) loginSection.classList.remove("d-none");
+        setAuthCheckingOverlay(false);
+        if (rejectedUrlDash) {
+          displayAuthError(authErrMsg, "Sesija pasibaigė arba ši nuoroda nebegalioja. Prisijunkite iš naujo.");
+        }
         currentOnLogout();
       }
     });

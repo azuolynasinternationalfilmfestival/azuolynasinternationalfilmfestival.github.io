@@ -1519,3 +1519,268 @@ test('AI and independent student work rules, intrigue voting toggle, layout fixe
   assert.match(page404, /\/voting\.html/);
   assert.match(page404, /dash/);
 });
+
+test('No-flash admin auth, device-bound /dash/<code> sessions, 404 /dash redirect, and admin_sessions rules', async () => {
+  const adminHtml = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+  assert.ok(adminHtml.includes('id="authCheckingOverlay"'), 'admin.html must render #authCheckingOverlay while checking session');
+  assert.match(adminHtml, /<div id="loginSection"[^>]*\bd-none\b/, '#loginSection must start hidden with d-none to prevent login flash');
+  assert.match(adminHtml, /<div id="panelSection"[^>]*\bd-none\b/, '#panelSection must start hidden with d-none');
+  assert.ok(adminHtml.includes('id="cfgSessionTtlMinutes"'), 'admin.html must include session TTL selector');
+  assert.ok(adminHtml.includes('value="broadcastReminder"'), 'admin.html email selects must include broadcastReminder');
+
+  const page404 = fs.readFileSync(new URL('../404.html', import.meta.url), 'utf8');
+  assert.match(page404, /replace\('\/admin\.html\?dash=' \+ code \+ extra\)/);
+  assert.match(page404, /window\.location\.replace\('\/admin\.html'\s*\+/);
+
+  const serverJs = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
+  assert.match(serverJs, /app\.get\('\/dash'/);
+  assert.match(serverJs, /app\.get\('\/dash\/:code'/);
+
+  const firestoreRules = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  assert.match(firestoreRules, /match \/admin_sessions\/\{sessionCode\}/);
+  assert.match(firestoreRules, /isValidAdminSession\(incoming\(\), sessionCode\)/);
+
+  // Simulate device-bound /dash/<code> login, valid reload, cross-device rejection, and logout revocation
+  const store = new Map([
+    ['settings/festival', { sessionTtlMinutes: 60 }]
+  ]);
+  const makeDb = () => ({
+    collection: (col) => ({
+      doc: (id) => ({
+        get: async () => {
+          const val = store.get(`${col}/${id}`);
+          return { exists: Boolean(val), data: () => val };
+        },
+        set: async (data, opts) => {
+          const key = `${col}/${id}`;
+          const prev = (opts && opts.merge && store.get(key)) || {};
+          store.set(key, { ...prev, ...data });
+        }
+      })
+    })
+  });
+  const makeDom = () => {
+    const els = new Map();
+    return {
+      readyState: 'loading',
+      addEventListener() {},
+      getElementById(id) {
+        if (!els.has(id)) {
+          const cls = new Set(id === 'authCheckingOverlay' ? [] : ['d-none']);
+          els.set(id, {
+            value: '',
+            textContent: '',
+            innerHTML: '',
+            style: {},
+            classList: {
+              add: (c) => cls.add(c),
+              remove: (c) => cls.delete(c),
+              contains: (c) => cls.has(c)
+            },
+            addEventListener() {},
+            setAttribute() {},
+            click() {}
+          });
+        }
+        return els.get(id);
+      }
+    };
+  };
+
+  const authSrc = fs.readFileSync(new URL('../js/auth.js', import.meta.url), 'utf8')
+    .replace(/^import .*;\n/gm, '')
+    .replace(/^export /gm, '');
+
+  const localStore1 = new Map();
+  const sessStore1 = new Map();
+  let urlPath = '/admin.html';
+  let urlSearch = '';
+  let authCb = null;
+  let signedOutCalls = 0;
+  const user = { email: 'azuolynasfilmfestival@gmail.com', uid: 'uid_admin_1' };
+  const fakeAuth = {
+    currentUser: user,
+    onAuthStateChanged(cb) { authCb = cb; },
+    async signOut() { signedOutCalls += 1; }
+  };
+  const doc1 = makeDom();
+  const win1 = {
+    location: {
+      get pathname() { return urlPath; },
+      get search() { return urlSearch; }
+    },
+    history: {
+      replaceState(_st, _t, next) {
+        const [p, q] = String(next).split('?');
+        urlPath = p;
+        urlSearch = q ? `?${q}` : '';
+      }
+    }
+  };
+  const makeFactory = (d, w, ls, ss) => new Function(
+    'defaultAuth', 'getFirebaseAuth', 'db', 'AUTHORIZED_ADMIN_EMAILS', 'PRIMARY_SUPERADMIN_EMAIL',
+    'auth', 'document', 'window', 'localStorage', 'sessionStorage', 'showToast',
+    authSrc + '\nreturn initAuth;'
+  )(
+    fakeAuth, () => fakeAuth, makeDb(),
+    ['azuolynasfilmfestival@gmail.com', 'karina.brdar@gmail.com'],
+    'azuolynasfilmfestival@gmail.com',
+    fakeAuth, doc1, w, ls, ss, () => {}
+  );
+
+  // 1. Fresh login issues a /dash/<code> URL and hides checking overlay + loginSection
+  const init1 = makeFactory(doc1, win1, {
+    getItem: (k) => localStore1.get(k) || null,
+    setItem: (k, v) => localStore1.set(k, String(v))
+  }, {
+    getItem: (k) => sessStore1.get(k) || null,
+    setItem: (k, v) => sessStore1.set(k, String(v)),
+    removeItem: (k) => sessStore1.delete(k)
+  });
+  let loggedInCount = 0;
+  init1({ onLoginSuccess: () => { loggedInCount += 1; } });
+  await authCb(user);
+  assert.equal(loggedInCount, 1);
+  assert.match(urlPath, /^\/dash\/[a-f0-9]{24}$/);
+  assert.equal(doc1.getElementById('authCheckingOverlay').classList.contains('d-none'), true);
+  assert.equal(doc1.getElementById('loginSection').classList.contains('d-none'), true);
+  assert.equal(doc1.getElementById('panelSection').classList.contains('d-none'), false);
+
+  const mintedCode = urlPath.replace('/dash/', '');
+  const sessionDoc = store.get(`admin_sessions/${mintedCode}`);
+  assert.ok(sessionDoc && sessionDoc.deviceId && sessionDoc.expiresAtMs > Date.now());
+  assert.equal(sessionDoc.ttlMinutes, 60);
+
+  // 2. Reload on SAME device accepts /dash/<code> without flashing login
+  await authCb(user);
+  assert.equal(loggedInCount, 2);
+  assert.equal(signedOutCalls, 0);
+
+  // 3. Opening same /dash/<code> on a DIFFERENT device rejects back to login and signs out
+  const doc2 = makeDom();
+  let urlPath2 = `/dash/${mintedCode}`;
+  let urlSearch2 = `?dash=${mintedCode}`;
+  let authCb2 = null;
+  let signedOut2 = 0;
+  const fakeAuth2 = {
+    currentUser: user,
+    onAuthStateChanged(cb) { authCb2 = cb; },
+    async signOut() { signedOut2 += 1; }
+  };
+  const win2 = {
+    location: {
+      get pathname() { return urlPath2; },
+      get search() { return urlSearch2; }
+    },
+    history: {
+      replaceState(_st, _t, next) {
+        urlPath2 = String(next);
+        urlSearch2 = '';
+      }
+    }
+  };
+  const localStore2 = new Map([['aisff_admin_device_id', 'dev_other_browser_9999']]);
+  const sessStore2 = new Map();
+  const init2 = new Function(
+    'defaultAuth', 'getFirebaseAuth', 'db', 'AUTHORIZED_ADMIN_EMAILS', 'PRIMARY_SUPERADMIN_EMAIL',
+    'auth', 'document', 'window', 'localStorage', 'sessionStorage', 'showToast',
+    authSrc + '\nreturn initAuth;'
+  )(
+    fakeAuth2, () => fakeAuth2, makeDb(),
+    ['azuolynasfilmfestival@gmail.com', 'karina.brdar@gmail.com'],
+    'azuolynasfilmfestival@gmail.com',
+    fakeAuth2, doc2, win2,
+    { getItem: (k) => localStore2.get(k) || null, setItem: (k, v) => localStore2.set(k, String(v)) },
+    { getItem: (k) => sessStore2.get(k) || null, setItem: (k, v) => sessStore2.set(k, String(v)), removeItem: (k) => sessStore2.delete(k) },
+    () => {}
+  );
+  init2();
+  await authCb2(user);
+  assert.equal(signedOut2, 1, 'Cross-device /dash/<code> must force signOut');
+  assert.equal(urlPath2, '/admin.html', 'Rejected session must clear /dash/<code> URL');
+  assert.equal(doc2.getElementById('loginSection').classList.contains('d-none'), false);
+  assert.equal(doc2.getElementById('panelSection').classList.contains('d-none'), true);
+
+  // 4. Logout marks admin_sessions/{code} revoked: true
+  await doc1.getElementById('logoutBtn').onclick({ preventDefault() {} });
+  assert.equal(store.get(`admin_sessions/${mintedCode}`).revoked, true);
+});
+
+test('broadcastReminder pre-event email template includes event time, code, stream link, voting guide, and help contact', () => {
+  const emailCtx = vm.createContext({ module: { exports: {} }, exports: {} });
+  emailCtx.window = emailCtx;
+  vm.runInContext(fs.readFileSync(new URL('../email-templates.js', import.meta.url), 'utf8'), emailCtx);
+  const { generateEmailHtml, getEmailSubject, generateSubmissionPlainText } = emailCtx;
+
+  const payload = {
+    name: '8b klasė',
+    eventTime: '2027 m. balandžio 27 d., 14:00',
+    liveToken: 'aisff_cls_abc123',
+    liveStreamUrl: 'https://www.azuolynasfilmfestival.lt/live.html?t=aisff_cls_abc123'
+  };
+
+  const subjLt = getEmailSubject('broadcastReminder', 'lt', payload);
+  const htmlLt = generateEmailHtml('broadcastReminder', 'lt', payload);
+  const txtLt = generateSubmissionPlainText('broadcastReminder', 'lt', payload);
+  assert.match(subjLt, /Priminimas/);
+  for (const body of [htmlLt, txtLt]) {
+    assert.match(body, /2027 m\. balandžio 27 d\., 14:00/);
+    assert.match(body, /aisff_cls_abc123/);
+    assert.match(body, /live\.html\?t=aisff_cls_abc123/);
+    assert.match(body, /voting\.html/);
+    assert.match(body, /azuolynasfilmfestival@gmail\.com/);
+  }
+
+  const htmlEn = generateEmailHtml('broadcastReminder', 'en', payload);
+  const txtEn = generateSubmissionPlainText('broadcastReminder', 'en', payload);
+  for (const body of [htmlEn, txtEn]) {
+    assert.match(body, /aisff_cls_abc123/);
+    assert.match(body, /voting\.html/);
+    assert.match(body, /azuolynasfilmfestival@gmail\.com/);
+  }
+});
+
+test('Lossless 300 DPI FlateDecode client PDF encoder & pdfkit generator emit valid PDF with oak logo framing', async () => {
+  const pdfClient = await import('../js/submission-pdf-client.js');
+  const zlib = await import('node:zlib');
+
+  const w = 4;
+  const h = 2;
+  const rgba = new Uint8Array([
+    10, 20, 30, 255,   15, 25, 35, 255,   15, 25, 35, 255,   100, 120, 140, 255,
+    244, 241, 230, 255, 244, 241, 230, 255, 0, 0, 0, 255,    255, 255, 255, 255
+  ]);
+  const filtered = pdfClient.pngSubFilterRgbFromImageData(rgba, w, h);
+  assert.equal(filtered.length, (1 + w * 3) * h);
+  assert.equal(filtered[0], 1);
+  assert.equal(filtered[1], 10);
+  assert.equal(filtered[4], 5);
+
+  const compressedRgb = zlib.deflateSync(filtered);
+  const flatePdf = pdfClient.buildPdfFromFlatePages([{ compressedRgb, pixelWidth: w, pixelHeight: h }]);
+  const asciiPdf = Buffer.from(flatePdf).toString('latin1');
+  assert.ok(asciiPdf.startsWith('%PDF-1.4'));
+  assert.match(asciiPdf, /\/Filter \/FlateDecode \/DecodeParms << \/Predictor 12 \/Colors 3 \/BitsPerComponent 8 \/Columns 4 >>/);
+  assert.ok(asciiPdf.trimEnd().endsWith('%%EOF'));
+
+  const clientSrc = fs.readFileSync(new URL('../js/submission-pdf-client.js', import.meta.url), 'utf8');
+  assert.match(clientSrc, /compact\s*\?\s*1\.25\s*:\s*2\.0/);
+  assert.match(clientSrc, /IMG_7102_3932b9fb\.png/);
+
+  const { generateSubmissionPdf } = await import('../pdf-generator.js');
+  const serverPdf = await generateSubmissionPdf({
+    id: 'sub_test_1',
+    submissionLang: 'lt',
+    directorFirstName: 'Ąžuolas',
+    directorLastName: 'Žukauskas',
+    filmTitle: 'Šviesos šešėliai',
+    email: 'azuolas@example.lt',
+    category: 'II Kategorija (14–18 m.)',
+    hasEnglishSubtitles: true,
+    synopsis: 'Trumpas filmo aprašymas su lietuviškomis raidėmis ąčęėįšųūž.'
+  });
+  assert.ok(serverPdf.buffer.length > 5000);
+  assert.ok(serverPdf.buffer.subarray(0, 5).toString('ascii') === '%PDF-');
+  assert.equal(serverPdf.filename, 'Azuolas_Zukauskas_-_Sviesos_seseliai.pdf');
+});
+

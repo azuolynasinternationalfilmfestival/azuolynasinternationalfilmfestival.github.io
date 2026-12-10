@@ -2801,6 +2801,69 @@ footer {
   flex: 1;
 }
 
+.admin-auth-checking {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: var(--bg-color, #09140E);
+  color: var(--text-color, #DDE3D0);
+  padding: 24px;
+  text-align: center;
+}
+
+.admin-auth-checking.d-none {
+  display: none !important;
+}
+
+.admin-auth-checking-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 28px 34px;
+  background: var(--surface-card, #0D1B13);
+  border: 1px solid var(--border-color, #234632);
+  border-radius: var(--site-radius, 8px);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  min-width: 240px;
+}
+
+.admin-auth-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid rgba(194, 170, 126, 0.22);
+  border-top-color: #C2AA7E;
+  border-radius: 50%;
+  animation: adminSpin 0.8s linear infinite;
+}
+
+@keyframes adminSpin {
+  to { transform: rotate(360deg); }
+}
+
+.admin-auth-checking-text {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-muted, #9FB09D);
+}
+
+.admin-cream-logo-badge {
+  background: #F4F1E6;
+  border: 1px solid #C2AA7E;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
 .admin-auth-container {
   display: flex;
   flex-direction: column;

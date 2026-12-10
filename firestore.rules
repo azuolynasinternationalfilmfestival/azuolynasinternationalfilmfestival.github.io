@@ -435,5 +435,52 @@ service cloud.firestore {
         incoming().keys().hasAll(['action', 'timestamp']) &&
         incoming().action is string && incoming().action.size() > 0 && incoming().action.size() <= 100;
     }
+
+    function isValidAdminSession(data, sessionCode) {
+      return data.keys().hasAll([
+          'code', 'uid', 'email', 'role', 'deviceId',
+          'ttlMinutes', 'createdAt', 'lastVerifiedAt',
+          'expiresAt', 'expiresAtMs', 'revoked'
+        ]) &&
+        data.keys().hasOnly([
+          'code', 'uid', 'email', 'role', 'deviceId',
+          'ttlMinutes', 'createdAt', 'lastVerifiedAt',
+          'expiresAt', 'expiresAtMs', 'revoked', 'revokedAt'
+        ]) &&
+        data.code is string && data.code == sessionCode && data.code.size() >= 6 && data.code.size() <= 80 &&
+        data.uid is string && data.uid == request.auth.uid && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        isValidEmail(data.email) &&
+        data.role in ['admin', 'editor', 'moderator', 'judge', 'accountant', 'viewer'] &&
+        data.deviceId is string && data.deviceId.size() >= 8 && data.deviceId.size() <= 80 &&
+        data.ttlMinutes is int && data.ttlMinutes >= 5 && data.ttlMinutes <= 43200 &&
+        data.createdAt is string && data.createdAt.size() <= 64 &&
+        data.lastVerifiedAt is string && data.lastVerifiedAt.size() <= 64 &&
+        data.expiresAt is string && data.expiresAt.size() <= 64 &&
+        data.expiresAtMs is int && data.expiresAtMs > 0 &&
+        data.revoked is bool &&
+        isOptString(data, 'revokedAt', 64);
+    }
+
+    // 13. Admin Device-Bound Sessions: Staff own sessions (get/list/create/heartbeat/revoke), Super Admin manage
+    match /admin_sessions/{sessionCode} {
+      allow get: if isValidId(sessionCode) && (
+        isSuperAdmin() ||
+        (isStaff() && (resource == null || resource.data.uid == request.auth.uid))
+      );
+      allow list: if isSuperAdmin() || (isStaff() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(sessionCode) && isStaff() &&
+        isValidAdminSession(incoming(), sessionCode) &&
+        incoming().revoked == false;
+      allow update: if isValidId(sessionCode) && isStaff() &&
+        isValidAdminSession(incoming(), sessionCode) &&
+        existing().uid == request.auth.uid &&
+        incoming().uid == existing().uid &&
+        incoming().deviceId == existing().deviceId &&
+        incoming().code == existing().code && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['lastVerifiedAt']) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['revoked', 'revokedAt']) && incoming().revoked == true)
+        );
+      allow delete: if isSuperAdmin() && isValidId(sessionCode);
+    }
   }
 }

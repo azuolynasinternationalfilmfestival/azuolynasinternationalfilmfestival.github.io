@@ -180,28 +180,33 @@
     }
   }
 
-  async function queueLivePassMail(db, { to, name, token, lang = 'lt', expiresAtIso }) {
+  async function queueLivePassMail(db, { to, name, token, lang = 'lt', expiresAtIso, template = 'remoteLivePass', eventTime = '', customMessage = '' }) {
     if (!to || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(String(to).trim())) {
       throw new Error('Neteisingas gavėjo el. pašto adresas.');
     }
     const cleanLang = lang === 'en' ? 'en' : 'lt';
+    const tpl = template === 'broadcastReminder' ? 'broadcastReminder' : 'remoteLivePass';
     const liveLink = `${buildOrigin()}/live.html?t=${encodeURIComponent(token)}`;
     const payload = {
       name: name || (cleanLang === 'en' ? 'Guest' : 'Žiūrove'),
       email: String(to).trim(),
       liveToken: token,
+      streamCode: token,
       liveStreamUrl: liveLink,
+      streamLink: liveLink,
       ctaUrl: liveLink,
-      expiresAt: expiresAtIso || ''
+      expiresAt: expiresAtIso || '',
+      eventTime: String(eventTime || '').trim(),
+      customMessage: String(customMessage || '').trim()
     };
     const subject = typeof window.getEmailSubject === 'function'
-      ? window.getEmailSubject('remoteLivePass', cleanLang, payload)
-      : (cleanLang === 'en' ? 'FEST 2027 LIVE Stream Access Pass' : 'FEST 2027 TIESIOGINĖS transliacijos prieiga');
+      ? window.getEmailSubject(tpl, cleanLang, payload)
+      : (cleanLang === 'en' ? 'AISFF | Live Broadcast Access & Reminder' : 'AISFF | Priminimas apie tiesioginę transliaciją');
     const html = typeof window.generateEmailHtml === 'function'
-      ? window.generateEmailHtml('remoteLivePass', cleanLang, payload)
+      ? window.generateEmailHtml(tpl, cleanLang, payload)
       : `<p>${cleanLang === 'en' ? 'Your LIVE stream access code:' : 'Jūsų tiesioginės transliacijos kodas:'} <strong>${token}</strong></p><p><a href="${liveLink}">${liveLink}</a></p>`;
     const text = typeof window.generateSubmissionPlainText === 'function'
-      ? window.generateSubmissionPlainText('remoteLivePass', cleanLang, payload)
+      ? window.generateSubmissionPlainText(tpl, cleanLang, payload)
       : `${subject}\n${token}\n${liveLink}`;
 
     if (window.MailClient && typeof window.MailClient.buildMail === 'function') {
@@ -518,9 +523,12 @@
           name: viewer.classroomLabel || viewer.name,
           token,
           lang: body.lang === 'en' ? 'en' : 'lt',
-          expiresAtIso: viewer.expiresAt || ''
+          expiresAtIso: viewer.expiresAt || '',
+          template: body.template,
+          eventTime: body.eventTime,
+          customMessage: body.customMessage
         });
-        await writeAdminLog(db, 'stream_token_resent', { email: viewer.email });
+        await writeAdminLog(db, 'stream_token_resent', { email: viewer.email, template: body.template || 'remoteLivePass' });
         return jsonResponse({ success: true, queued: true });
       }
 
@@ -547,9 +555,12 @@
               name: matchedViewer.classroomLabel || matchedViewer.name || cleanEmail,
               token: matchedViewer.token,
               lang,
-              expiresAtIso: matchedViewer.expiresAt || ''
+              expiresAtIso: matchedViewer.expiresAt || '',
+              template: body.template,
+              eventTime: body.eventTime,
+              customMessage: body.customMessage
             });
-            await writeAdminLog(db, 'stream_token_resent', { email: cleanEmail });
+            await writeAdminLog(db, 'stream_token_resent', { email: cleanEmail, template: body.template || 'remoteLivePass' });
             return jsonResponse({ success: true, queued: true, token: matchedViewer.token });
           }
 
@@ -591,9 +602,12 @@
             to: sub.email || cleanEmail,
             name: sub.name || [sub.directorFirstName, sub.directorLastName].filter(Boolean).join(' '),
             token,
-            lang
+            lang,
+            template: body.template,
+            eventTime: body.eventTime,
+            customMessage: body.customMessage
           });
-          await writeAdminLog(db, 'submission_live_link_resent', { submissionId: matchedSubSnap.id, email: sub.email || cleanEmail });
+          await writeAdminLog(db, 'submission_live_link_resent', { submissionId: matchedSubSnap.id, email: sub.email || cleanEmail, template: body.template || 'remoteLivePass' });
           return jsonResponse({ success: true, queued: true, token });
         }
 
@@ -648,9 +662,12 @@
           to: sub.email,
           name: sub.name || [sub.directorFirstName, sub.directorLastName].filter(Boolean).join(' '),
           token,
-          lang
+          lang,
+          template: body.template,
+          eventTime: body.eventTime,
+          customMessage: body.customMessage
         });
-        await writeAdminLog(db, 'submission_live_link_resent', { submissionId, email: sub.email });
+        await writeAdminLog(db, 'submission_live_link_resent', { submissionId, email: sub.email, template: body.template || 'remoteLivePass' });
         return jsonResponse({ success: true, queued: true, token });
       }
 

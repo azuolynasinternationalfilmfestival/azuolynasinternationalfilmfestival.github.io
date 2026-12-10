@@ -8,20 +8,20 @@
   <meta name="robots" content="noindex, follow">
 
   <script>
-    /* =========================================================================
-       FUTURE STAGE REDIRECT HOOK (e.g. /dash/<kodas> on GitHub Pages)
-       Uncomment and adjust target route when participant/jury dashboards land:
-
-       (function () {
-         var path = window.location.pathname || '';
-         var dashMatch = path.match(/^\/dash\/([^/?#]+)\/?$/i);
-         if (dashMatch) {
-           var code = encodeURIComponent(dashMatch[1]);
-           var extra = window.location.search ? '&' + window.location.search.slice(1) : '';
-           window.location.replace('/dashboard.html?code=' + code + extra);
-         }
-       })();
-       ========================================================================= */
+    /* SPA redirect strictly for admin /dash/<kodas> routes on GitHub Pages */
+    (function () {
+      var path = window.location.pathname || '';
+      if (/^\/dash\/?$/i.test(path)) {
+        window.location.replace('/admin.html' + (window.location.search || ''));
+        return;
+      }
+      var dashMatch = path.match(/^\/dash\/([^/?#]+)\/?$/i);
+      if (dashMatch) {
+        var code = encodeURIComponent(decodeURIComponent(dashMatch[1]));
+        var extra = window.location.search ? '&' + window.location.search.replace(/^\?/, '') : '';
+        window.location.replace('/admin.html?dash=' + code + extra);
+      }
+    })();
   </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">

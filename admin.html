@@ -27,26 +27,39 @@
 <body class="admin-viewport">
 
   <!-- =========================================================================
-       LOGIN & AUTHENTICATION SECTION
+       SESSION CHECKING OVERLAY (prevents login form flash on reload)
        ========================================================================= -->
-  <div id="loginSection" class="admin-auth-container">
-    <div class="admin-auth-card">
-      <div class="logo-badge" style="width:64px; height:64px; margin:0 auto 14px auto; padding:6px;">
-        <img src="assets/azuolynas-logo-tamsesnis.svg" alt="AISFF" width="52" height="52" style="width:100%; height:100%; object-fit:contain; display:block;">
+  <div id="authCheckingOverlay" class="admin-auth-checking" role="status" aria-live="polite">
+    <div class="admin-auth-checking-box">
+      <div class="admin-cream-logo-badge" style="width:56px; height:56px; padding:6px;">
+        <img src="public/assets/aistudio/IMG_7102_3932b9fb.png" alt="AISFF" width="44" height="44" style="width:100%; height:100%; object-fit:contain; display:block;">
       </div>
-      <h2 class="admin-auth-title">Administravimo Portalas</h2>
-      <p class="admin-auth-sub">Autorizuota prieiga &bull; Kauno Tarptautinė Gimnazija</p>
+      <div class="admin-auth-spinner" aria-hidden="true"></div>
+      <p class="admin-auth-checking-text">Tikrinama prieiga…</p>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       LOGIN & AUTHENTICATION SECTION (hidden until auth check resolves)
+       ========================================================================= -->
+  <div id="loginSection" class="admin-auth-container d-none">
+    <div class="admin-auth-card">
+      <div class="admin-cream-logo-badge" style="width:68px; height:68px; margin:0 auto 14px auto; padding:7px;">
+        <img src="public/assets/aistudio/IMG_7102_3932b9fb.png" alt="AISFF" width="54" height="54" style="width:100%; height:100%; object-fit:contain; display:block;">
+      </div>
+      <h2 class="admin-auth-title">Festivalio administravimas</h2>
+      <p class="admin-auth-sub">Kauno tarptautinės gimnazijos organizatorių ir žiuri prieiga</p>
 
       <div id="loginFormWrapper">
         <form id="adminAuthForm" action="javascript:void(0);" onsubmit="event.preventDefault(); return false;">
           <div class="input-cell">
-            <label for="loginEmail">Identifikatorius (El. paštas)</label>
-            <input type="email" id="loginEmail" class="field" autocomplete="username" placeholder="el.pastas@domenas.lt" required>
+            <label for="loginEmail">El. paštas</label>
+            <input type="email" id="loginEmail" class="field" autocomplete="username" placeholder="vardas@mokykla.lt" required>
           </div>
           <div class="input-cell">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <label for="loginPassword" style="margin-bottom:0;">Slaptažodis</label>
-              <button type="button" id="togglePasswordVisibilityBtn" style="background:transparent; border:none; color:var(--accent-light); font-size:0.75rem; cursor:pointer; padding:0;">Rodyti slaptažodį</button>
+              <button type="button" id="togglePasswordVisibilityBtn" style="background:transparent; border:none; color:var(--accent-light); font-size:0.75rem; cursor:pointer; padding:0;">Rodyti</button>
             </div>
             <input type="password" id="loginPassword" class="field" autocomplete="current-password" placeholder="••••••••" style="margin-top:6px;" required>
           </div>
@@ -68,7 +81,7 @@
         </button>
 
         <div style="margin-top:14px;">
-          <button type="button" id="showForgotBtn" class="btn-outline btn-full btn-sm">Nustatyti / Pamiršau slaptažodį</button>
+          <button type="button" id="showForgotBtn" class="btn-outline btn-full btn-sm">Pamiršote slaptažodį?</button>
         </div>
       </div>
 
@@ -1887,6 +1900,24 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
                 </div>
               </label>
             </div>
+
+            <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border-color); display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px; align-items:end;">
+              <div class="input-cell" style="margin-bottom:0;">
+                <label for="cfgSessionTtlMinutes">Administratoriaus sesijos galiojimo laikas (<code>/dash/&lt;kodas&gt;</code>)</label>
+                <select id="cfgSessionTtlMinutes" class="field">
+                  <option value="30">30 minučių</option>
+                  <option value="60">1 valanda</option>
+                  <option value="240">4 valandos</option>
+                  <option value="480" selected>8 valandos (Numatytoji)</option>
+                  <option value="1440">24 valandos (1 para)</option>
+                  <option value="10080">7 dienos</option>
+                </select>
+              </div>
+              <div style="background:#0D1B13; border:1px solid #234632; border-radius:var(--site-radius); padding:10px 14px; font-size:0.8rem; color:var(--text-muted);">
+                <div style="color:var(--accent-light); font-weight:600; margin-bottom:2px;">Įrenginio sesijos apsauga</div>
+                <div id="adminSessionStatusNote">Kiekvienam prisijungimui sukuriamas unikalus kodas, galiojantis tik šioje naršyklėje.</div>
+              </div>
+            </div>
           </div>
 
           <div class="content-card">
@@ -2014,6 +2045,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
                     <label for="directEmailTemplate">Šablonas</label>
                     <select id="directEmailTemplate" class="field">
                       <option value="custom">Individualus laiškas</option>
+                      <option value="broadcastReminder">Priminimas apie tiesioginę transliaciją</option>
                       <option value="accepted">Priėmimo patvirtinimas</option>
                       <option value="semiFinalist">Pusfinalio žinia</option>
                       <option value="finalist">Finalo žinia</option>
@@ -2028,6 +2060,22 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
                       <option value="lt" selected>Lietuvių (LT)</option>
                       <option value="en">English (EN)</option>
                     </select>
+                  </div>
+                </div>
+                <div id="directEmailBroadcastFields" class="d-none" style="background:rgba(194,170,126,0.06); border:1px solid #234632; border-radius:var(--site-radius); padding:10px 12px; margin-bottom:8px;">
+                  <div class="input-row" style="margin-bottom:6px;">
+                    <div class="input-cell" style="margin-bottom:0;">
+                      <label for="directEmailLiveToken">Asmeninis / klasės transliacijos kodas</label>
+                      <input type="text" id="directEmailLiveToken" class="field" placeholder="Palikite tuščią – pritaikysime iš sistemos">
+                    </div>
+                    <div class="input-cell" style="margin-bottom:0;">
+                      <label for="directEmailEventTime">Renginio data ir laikas</label>
+                      <input type="text" id="directEmailEventTime" class="field" placeholder="2027 m. balandžio 27 d., 12:00 val.">
+                    </div>
+                  </div>
+                  <div class="input-cell" style="margin-bottom:0;">
+                    <label for="directEmailStreamUrl">Tiesioginės transliacijos nuoroda (nebūtina)</label>
+                    <input type="url" id="directEmailStreamUrl" class="field" placeholder="https://www.azuolynasfilmfestival.lt/live.html">
                   </div>
                 </div>
                 <div class="input-cell" style="margin-bottom:8px;" id="directEmailSubjectWrap">
@@ -2395,6 +2443,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
               <option value="finalist">Finalo žinia</option>
               <option value="winner">Nugalėtojo diplomas</option>
               <option value="rejected">Neatrankos pranešimas</option>
+              <option value="broadcastReminder">Priminimas apie tiesioginę transliaciją</option>
               <option value="eventReminder">Renginio įrašo priminimas</option>
             </select>
           </div>

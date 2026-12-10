@@ -303,6 +303,19 @@ function applySettingsToForm(d) {
   const recUrlElem = document.getElementById("cfgRecordingUrl");
   if (recUrlElem) recUrlElem.value = d.recordingVideoUrl || "";
 
+  const ttlElem = document.getElementById("cfgSessionTtlMinutes");
+  if (ttlElem) {
+    const rawTtl = Number(d.sessionTtlMinutes || 480);
+    const validTtl = Number.isFinite(rawTtl) && rawTtl >= 5 && rawTtl <= 43200 ? String(Math.round(rawTtl)) : "480";
+    if (!Array.from(ttlElem.options || []).some(o => o.value === validTtl)) {
+      const opt = document.createElement("option");
+      opt.value = validTtl;
+      opt.textContent = `${validTtl} min.`;
+      ttlElem.appendChild(opt);
+    }
+    ttlElem.value = validTtl;
+  }
+
   const ltTopicElem = document.getElementById("cfgLtTopic");
   if (ltTopicElem) ltTopicElem.value = lt.topic || "Mano pašaukimas";
   const ltTopicDescElem = document.getElementById("cfgLtTopicDesc");
@@ -432,8 +445,12 @@ async function saveSettings() {
   const enDates = (document.getElementById("cfgEnDates")?.value || "").trim() || "November 1, 2026 – April 5, 2027";
   const enTopicDesc = (document.getElementById("cfgEnTopicDesc")?.value || "").trim() || "What do you want to do with your life, and how do you find your true calling? We are looking for stories about discovering your path, making career choices, and overcoming self-doubt. Tell us what it takes to follow your passion when the people around you expect something different—whether it is family pressure to pursue a \"serious\" career like medicine or law, or your own fear of stepping into the arts, music, or creative fields. Show the reality of this journey, the obstacles along the way, and the exact moment you or your characters realized what you were meant to do.";
 
+  const rawTtlInput = Number(document.getElementById("cfgSessionTtlMinutes")?.value || 480);
+  const sessionTtlMinutes = Number.isFinite(rawTtlInput) ? Math.min(43200, Math.max(5, Math.round(rawTtlInput))) : 480;
+
   const updated = {
     selectedYear: "2027",
+    sessionTtlMinutes,
     maintenanceMode: maintenanceChecked,
     votingActive: votingChecked,
     archiveVisibility: archiveChecked,
@@ -552,16 +569,23 @@ export function bindEmailSenderControls() {
   }
 
   const tplSelect = document.getElementById("directEmailTemplate");
+  const broadcastFieldsWrap = document.getElementById("directEmailBroadcastFields");
   if (tplSelect) {
-    tplSelect.addEventListener("change", (e) => {
-      const isCustom = e.target.value === "custom";
+    const syncDirectEmailFields = (val) => {
+      const isCustom = val === "custom";
+      const isBroadcastReminder = val === "broadcastReminder";
       const subjInput = document.getElementById("directEmailSubject");
       if (subjInput && !isCustom) {
         subjInput.placeholder = "Šablono tema paruošta automatiškai";
       } else if (subjInput) {
         subjInput.placeholder = "Ąžuolynas Film Fest | Pranešimas";
       }
-    });
+      if (broadcastFieldsWrap) {
+        broadcastFieldsWrap.classList.toggle("d-none", !isBroadcastReminder);
+      }
+    };
+    tplSelect.addEventListener("change", (e) => syncDirectEmailFields(e.target.value));
+    syncDirectEmailFields(tplSelect.value);
   }
 }
 
@@ -688,13 +712,62 @@ async function handleSendDirectEmail() {
   try {
     const callerEmail = sessionStorage.getItem("admin_user_email") || PRIMARY_SUPERADMIN_EMAIL;
     const escape = value => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    const templateData = { name: to.split("@")[0], customMessage: body };
+    let liveToken = (document.getElementById("directEmailLiveToken")?.value || "").trim();
+    const eventTime = (document.getElementById("directEmailEventTime")?.value || "").trim();
+    let streamUrlInput = (document.getElementById("directEmailStreamUrl")?.value || "").trim();
+    let resolvedName = to.split("@")[0];
+
+    if (template === "broadcastReminder" && db && typeof db.collection === "function") {
+      try {
+        const cleanTo = to.toLowerCase();
+        if (!liveToken) {
+          const viewerSnap = await db.collection("live_viewers").where("email", "==", cleanTo).get();
+          if (viewerSnap && viewerSnap.docs && viewerSnap.docs.length > 0) {
+            const vData = viewerSnap.docs[0].data() || {};
+            liveToken = vData.token || viewerSnap.docs[0].id || "";
+            if (vData.classroomLabel || vData.name) resolvedName = vData.classroomLabel || vData.name;
+          }
+        }
+        if (!liveToken) {
+          const subSnap = await db.collection("submissions").where("email", "==", cleanTo).get();
+          if (subSnap && subSnap.docs && subSnap.docs.length > 0) {
+            const sData = subSnap.docs[0].data() || {};
+            liveToken = sData.liveToken || "";
+            if (sData.name || sData.directorFirstName) {
+              resolvedName = [sData.directorFirstName, sData.directorLastName].filter(Boolean).join(" ").trim() || sData.name;
+            }
+          }
+        }
+      } catch { /* fallback cleanly without token */ }
+    }
+
+    const origin = (typeof window !== "undefined" && window.location && window.location.origin)
+      ? window.location.origin
+      : "https://www.azuolynasfilmfestival.lt";
+    const resolvedStreamUrl = streamUrlInput || (liveToken ? `${origin}/live.html?t=${encodeURIComponent(liveToken)}` : `${origin}/live.html`);
+
+    const templateData = {
+      name: resolvedName,
+      email: to,
+      customMessage: body,
+      ...(liveToken ? { liveToken, streamCode: liveToken } : {}),
+      ...(eventTime ? { eventTime, eventDate: eventTime } : {}),
+      ...(template === "broadcastReminder" ? { liveStreamUrl: resolvedStreamUrl, streamLink: resolvedStreamUrl, ctaUrl: resolvedStreamUrl } : {})
+    };
+
+    const resolvedSubject = subject || window.getEmailSubject(template, lang, templateData);
+    const resolvedHtml = template === 'custom'
+      ? `<div style="font-family:sans-serif;padding:24px;"><p>${escape(body).replace(/\n/g, '<br>')}</p></div>`
+      : window.generateEmailHtml(template, lang, templateData);
+    const resolvedText = template === 'custom'
+      ? (body || resolvedSubject)
+      : (typeof window.generateSubmissionPlainText === "function" ? window.generateSubmissionPlainText(template, lang, templateData) : (body || resolvedSubject));
+
     const data = await window.MailClient.send(db, {
       to,
-      subject: subject || window.getEmailSubject(template, lang, templateData),
-      html: template === 'custom' ? `<div style="font-family:sans-serif;padding:24px;"><p>${escape(body).replace(/\n/g, '<br>')}</p></div>`
-        : window.generateEmailHtml(template, lang, templateData),
-      text: body || subject
+      subject: resolvedSubject,
+      html: resolvedHtml,
+      text: resolvedText
     });
     if (data.success) {
       showToast(data.message || `El. laiškas sėkmingai išsiųstas į ${to}!`, "success");
