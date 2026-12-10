@@ -1429,7 +1429,10 @@ async function pushFilmToLiveBroadcast() {
     title: film.filmTitle || film.title || "Filmas",
     director: participant,
     category: film.category || "Bendroji",
-    country: film.location || film.country || "Lietuva"
+    country: film.location || film.country || "Lietuva",
+    sponsorName: film.sponsorName || "",
+    sponsorLogoUrl: film.sponsorLogoUrl || "",
+    sponsorInfo: film.sponsorInfo || ""
   };
 
   try {

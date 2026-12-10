@@ -1,0 +1,912 @@
+/**
+ * js/ceremony.js
+ * Unified HTML Ceremony Presentation Controller
+ * Sequence: Intro -> Category I & Films -> Category II & Films -> Nominations Intro & Categories -> Outro + QR
+ */
+
+(function (root) {
+  "use strict";
+
+  const FS_BASE = "https://firestore.googleapis.com/v1/projects/filmfest-509606/databases/ai-studio-azuolynasinterna-cd7ce36e-5213-4751-8aa0-a7141d397a83/documents";
+  const VOTING_URL = "https://www.azuolynasfilmfestival.lt/voting.html";
+  const VOTING_DISPLAY_URL = "www.azuolynasfilmfestival.lt/voting.html";
+  const TRANSPARENT_LOGO_SRC = "assets/azuolynas-logo-tamsiam-fonui.png";
+
+  const DEFAULT_FESTIVAL_META = {
+    editionYear: "2027",
+    festivalName: "Ąžuolynas",
+    festivalSubtitle: "International Students Film Festival",
+    organizer: "Kauno Tarptautinė Gimnazija · Vytauto pr. 50, Kaunas",
+    themeLt: "Mano pašaukimas",
+    themeEn: "My Purpose",
+    dateText: "2027 m. pavasaris · Kaunas"
+  };
+
+  let state = {
+    films: [],
+    meta: { ...DEFAULT_FESTIVAL_META },
+    slides: [],
+    currentIndex: 0,
+    autoPlay: false,
+    autoIntervalMs: 12000,
+    autoTimerId: null,
+    pollTimerId: null
+  };
+
+  function escapeHtml(str) {
+    if (str === undefined || str === null) return "";
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function safeImageUrl(rawUrl) {
+    if (!rawUrl) return "";
+    const trimmed = String(rawUrl).trim();
+    if (/^https:\/\//i.test(trimmed) || /^assets\//i.test(trimmed) || /^public\//i.test(trimmed)) {
+      return trimmed;
+    }
+    return "";
+  }
+
+  function formatStudentName(film) {
+    if (!film) return "";
+    const joined = [film.directorFirstName, film.directorLastName]
+      .filter((v) => typeof v === "string" && v.trim())
+      .join(" ")
+      .trim();
+    return joined || String(film.director || film.directorName || film.author || film.name || "Jaunasis kūrėjas").trim();
+  }
+
+  function classifyCategory(film) {
+    const cat = String((film && film.category) || "").toLowerCase();
+    if (
+      /\bii\b/.test(cat) ||
+      cat.includes("senior") ||
+      cat.includes("14-18") ||
+      cat.includes("14–18") ||
+      cat.includes("antroji")
+    ) {
+      return "cat2";
+    }
+    if (
+      /\bi\b/.test(cat) ||
+      cat.includes("junior") ||
+      cat.includes("10-13") ||
+      cat.includes("10–13") ||
+      cat.includes("pirmoji")
+    ) {
+      return "cat1";
+    }
+    const age = Number(film && film.age);
+    if (!Number.isNaN(age) && age >= 14) return "cat2";
+    return "cat1";
+  }
+
+  function formatCategoryDisplay(film) {
+    const key = classifyCategory(film);
+    return key === "cat2" ? "II Kategorija · 14–18 m." : "I Kategorija · 10–13 m.";
+  }
+
+  function padTwo(num) {
+    return String(Math.max(0, Number(num) || 0)).padStart(2, "0");
+  }
+
+  function groupFilmsForCeremony(rawFilms) {
+    const list = Array.isArray(rawFilms) ? rawFilms : [];
+    const eligible = list.filter((item) => {
+      if (!item || typeof item !== "object") return false;
+      const st = String(item.status || "").toLowerCase();
+      if (st === "rejected" || st === "draft") return false;
+      return (
+        item.inVoting === true ||
+        item.isWinner === true ||
+        st === "winner" ||
+        st === "final" ||
+        st === "semifinal" ||
+        st === "accepted"
+      );
+    });
+
+    const sortByTitle = (a, b) =>
+      String(a.filmTitle || a.title || "").localeCompare(String(b.filmTitle || b.title || ""), "lt");
+
+    const cat1Films = eligible.filter((f) => classifyCategory(f) === "cat1").sort(sortByTitle);
+    const cat2Films = eligible.filter((f) => classifyCategory(f) === "cat2").sort(sortByTitle);
+
+    const winnersAll = eligible.filter((f) => f.isWinner === true || String(f.status || "").toLowerCase() === "winner");
+    const sortWinners = (a, b) => {
+      const pa = Number(a.juryPlace || 99);
+      const pb = Number(b.juryPlace || 99);
+      if (pa !== pb) return pa - pb;
+      return Number(b.votesCount || b.votes || 0) - Number(a.votesCount || a.votes || 0);
+    };
+
+    const cat1Winners = winnersAll.filter((f) => classifyCategory(f) === "cat1").sort(sortWinners);
+    const cat2Winners = winnersAll.filter((f) => classifyCategory(f) === "cat2").sort(sortWinners);
+    const specialWinners = winnersAll.filter((f) => {
+      const aw = String(f.awardTitle || "").toLowerCase();
+      return aw.includes("žiūrov") || aw.includes("audience") || aw.includes("special");
+    }).sort(sortWinners);
+
+    return {
+      eligible,
+      cat1Films,
+      cat2Films,
+      winnersAll,
+      cat1Winners,
+      cat2Winners,
+      specialWinners
+    };
+  }
+
+  function buildCeremonySlides(options = {}) {
+    const meta = { ...DEFAULT_FESTIVAL_META, ...(options.festivalMeta || {}) };
+    const grouped = groupFilmsForCeremony(options.films || []);
+    const slides = [];
+
+    slides.push({
+      id: "intro",
+      type: "intro",
+      sectionLabel: "Festivalio Atidarymas",
+      drawerLabel: "Festivalio Intro",
+      meta
+    });
+
+    slides.push({
+      id: "cat-1-intro",
+      type: "category",
+      categoryKey: "cat1",
+      numeral: "01",
+      eyebrow: "I Kategorija · Junior",
+      title: "Jaunieji kino kūrėjai",
+      ageRange: "10–13 m.",
+      maxDuration: "Iki 3 min.",
+      formatNote: "Telefonas arba planšetė",
+      description: `Pirmosios amžiaus grupės mokinių darbai, savarankiškai atskleidžiantys 2027 m. temą „${meta.themeLt}“.`,
+      filmCount: grouped.cat1Films.length,
+      sectionLabel: "I Kategorija · 10–13 m.",
+      drawerLabel: "I Kategorija (10–13 m.) · Pristatymas"
+    });
+
+    grouped.cat1Films.forEach((film, idx) => {
+      slides.push({
+        id: `film-${film.id || `c1_${idx}`}`,
+        type: "film",
+        categoryKey: "cat1",
+        categoryTitle: "I Kategorija · Junior · 10–13 m.",
+        indexInCategory: idx + 1,
+        totalInCategory: grouped.cat1Films.length,
+        film,
+        sectionLabel: "I Kategorija · Filmai",
+        drawerLabel: `I kat. · ${film.filmTitle || film.title || `Filmas #${idx + 1}`}`
+      });
+    });
+
+    slides.push({
+      id: "cat-2-intro",
+      type: "category",
+      categoryKey: "cat2",
+      numeral: "02",
+      eyebrow: "II Kategorija · Senior",
+      title: "Vyresnieji kino kūrėjai",
+      ageRange: "14–18 m.",
+      maxDuration: "Iki 3 min.",
+      formatNote: "Telefonas arba planšetė",
+      description: `Antrosios amžiaus grupės mokinių filmai, perteikiantys asmeninį požiūrį į temą „${meta.themeLt}“.`,
+      filmCount: grouped.cat2Films.length,
+      sectionLabel: "II Kategorija · 14–18 m.",
+      drawerLabel: "II Kategorija (14–18 m.) · Pristatymas"
+    });
+
+    grouped.cat2Films.forEach((film, idx) => {
+      slides.push({
+        id: `film-${film.id || `c2_${idx}`}`,
+        type: "film",
+        categoryKey: "cat2",
+        categoryTitle: "II Kategorija · Senior · 14–18 m.",
+        indexInCategory: idx + 1,
+        totalInCategory: grouped.cat2Films.length,
+        film,
+        sectionLabel: "II Kategorija · Filmai",
+        drawerLabel: `II kat. · ${film.filmTitle || film.title || `Filmas #${idx + 1}`}`
+      });
+    });
+
+    slides.push({
+      id: "nominations-intro",
+      type: "nominations-intro",
+      sectionLabel: "Nominacijos ir Laureatai",
+      drawerLabel: "Nominacijų Pristatymas (Intro)",
+      meta,
+      winnersCount: grouped.winnersAll.length,
+      filmsCount: grouped.eligible.length
+    });
+
+    slides.push({
+      id: "nominations-cat1",
+      type: "nomination-group",
+      categoryKey: "cat1",
+      eyebrow: "Nominacijos ir Nugalėtojai · I Kategorija",
+      title: "I Kategorija (10–13 m.)",
+      subtitle: "Komisijos įvertinti laureatai ir nominuoti šios kategorijos filmai",
+      winners: grouped.cat1Winners,
+      nominees: grouped.cat1Films,
+      sectionLabel: "Nominacijos · I Kategorija",
+      drawerLabel: "Nominacijos · I Kategorija"
+    });
+
+    slides.push({
+      id: "nominations-cat2",
+      type: "nomination-group",
+      categoryKey: "cat2",
+      eyebrow: "Nominacijos ir Nugalėtojai · II Kategorija",
+      title: "II Kategorija (14–18 m.)",
+      subtitle: "Komisijos įvertinti laureatai ir nominuoti šios kategorijos filmai",
+      winners: grouped.cat2Winners,
+      nominees: grouped.cat2Films,
+      sectionLabel: "Nominacijos · II Kategorija",
+      drawerLabel: "Nominacijos · II Kategorija"
+    });
+
+    if (grouped.specialWinners.length > 0) {
+      slides.push({
+        id: "nominations-special",
+        type: "nomination-group",
+        categoryKey: "special",
+        eyebrow: "Specialiosios Nominacijos",
+        title: "Žiūrovų simpatijos ir specialūs prizai",
+        subtitle: "Publikos balsavimo bei festivalio partnerių paskirti apdovanojimai",
+        winners: grouped.specialWinners,
+        nominees: grouped.eligible,
+        sectionLabel: "Nominacijos · Specialūs prizai",
+        drawerLabel: "Nominacijos · Žiūrovų ir specialūs prizai"
+      });
+    }
+
+    slides.push({
+      id: "outro",
+      type: "outro",
+      sectionLabel: "Ceremonijos Pabaiga · QR Balsavimas",
+      drawerLabel: "Outro · Žiūrovų Balsavimo QR",
+      meta,
+      votingUrl: VOTING_URL,
+      votingDisplayUrl: VOTING_DISPLAY_URL
+    });
+
+    return slides;
+  }
+
+  function renderSlideMarkup(slide) {
+    if (!slide) return "";
+
+    if (slide.type === "intro") {
+      const m = slide.meta || DEFAULT_FESTIVAL_META;
+      return `
+        <section class="intro-scene">
+          <div class="intro-logo-wrap">
+            <img
+              src="${TRANSPARENT_LOGO_SRC}"
+              alt="Ąžuolynas International Students Film Festival"
+              class="intro-logo-img"
+              width="240"
+              height="210"
+            >
+          </div>
+          <div class="intro-eyebrow">${escapeHtml(m.organizer)}</div>
+          <h1 class="intro-title">${escapeHtml(m.festivalName)}</h1>
+          <div class="intro-subtitle">${escapeHtml(m.festivalSubtitle)}</div>
+          <div class="intro-rule" aria-hidden="true"></div>
+          <div class="intro-theme-block">
+            <div class="intro-theme-kicker">${escapeHtml(m.editionYear)} m. festivalio tema</div>
+            <div class="intro-theme-value">„${escapeHtml(m.themeLt)}“ · ${escapeHtml(m.themeEn)}</div>
+          </div>
+          <div class="intro-meta-row">
+            <span>Tarptautinis mokinių filmų festivalis</span>
+            <span>·</span>
+            <span>${escapeHtml(m.dateText)}</span>
+          </div>
+        </section>
+      `;
+    }
+
+    if (slide.type === "category") {
+      return `
+        <section class="category-scene">
+          <div class="cat-numeral-box">
+            <div class="cat-numeral">${escapeHtml(slide.numeral)}</div>
+            <div class="cat-numeral-label">Kategorija</div>
+          </div>
+          <div class="cat-body">
+            <div class="cat-eyebrow">${escapeHtml(slide.eyebrow)}</div>
+            <h2 class="cat-heading">${escapeHtml(slide.title)}</h2>
+            <p class="cat-desc">${escapeHtml(slide.description)}</p>
+            <div class="cat-stats-row">
+              <div class="cat-stat-item">
+                <span class="cat-stat-lbl">Dalyvių amžius</span>
+                <span class="cat-stat-val">${escapeHtml(slide.ageRange)}</span>
+              </div>
+              <div class="cat-stat-item">
+                <span class="cat-stat-lbl">Trukmė ir formatas</span>
+                <span class="cat-stat-val">${escapeHtml(slide.maxDuration)} · ${escapeHtml(slide.formatNote)}</span>
+              </div>
+              <div class="cat-stat-item">
+                <span class="cat-stat-lbl">Atrinkti filmai</span>
+                <span class="cat-stat-val">${slide.filmCount}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    if (slide.type === "film") {
+      const f = slide.film || {};
+      const studentName = formatStudentName(f);
+      const ageText = f.age ? `${f.age} m.` : "—";
+      const locationText = f.location || f.countryCity || f.country || "Lietuva";
+      const schoolText = f.institution || f.school || "Nepateikta";
+      const durationText = f.videoDurationSeconds ? `${f.videoDurationSeconds} s` : "Iki 3 min.";
+      const synopsisText = f.synopsis || "Konkursinis mokinio trumpametražis filmas festivalio programoje.";
+
+      const sponsorLogo = safeImageUrl(f.sponsorLogoUrl || "");
+      const sponsorName = String(f.sponsorName || "").trim();
+      const sponsorInfo = String(f.sponsorInfo || "").trim();
+      const hasSponsor = Boolean(sponsorLogo || sponsorName || sponsorInfo);
+
+      const sponsorHtml = hasSponsor ? `
+        <aside class="film-sponsor-col" aria-label="Filmo rėmėjas">
+          <div class="sponsor-kicker">Kūrybos rėmėjas</div>
+          ${sponsorLogo ? `
+            <div class="sponsor-white-card">
+              <img src="${escapeHtml(sponsorLogo)}" alt="${escapeHtml(sponsorName || "Rėmėjo logotipas")}">
+            </div>
+          ` : ""}
+          ${sponsorName ? `<div class="sponsor-title">${escapeHtml(sponsorName)}</div>` : ""}
+          ${sponsorInfo ? `<p class="sponsor-note">${escapeHtml(sponsorInfo)}</p>` : ""}
+        </aside>
+      ` : "";
+
+      return `
+        <section class="film-scene ${hasSponsor ? "" : "no-sponsor"}">
+          <div class="film-main-col">
+            <div class="film-kicker-bar">
+              <span class="film-cat-label">${escapeHtml(slide.categoryTitle)}</span>
+              <span class="film-index-readout">${padTwo(slide.indexInCategory)} / ${padTwo(slide.totalInCategory)}</span>
+            </div>
+
+            <div>
+              <h2 class="film-title">„${escapeHtml(f.filmTitle || f.title || "Be pavadinimo")}“</h2>
+              <div class="film-director-line">${escapeHtml(studentName)}</div>
+            </div>
+
+            <div class="film-meta-grid">
+              <div class="film-meta-cell">
+                <span class="film-meta-label">Amžius</span>
+                <span class="film-meta-value">${escapeHtml(ageText)}</span>
+              </div>
+              <div class="film-meta-cell">
+                <span class="film-meta-label">Miestas / Šalis</span>
+                <span class="film-meta-value">${escapeHtml(locationText)}</span>
+              </div>
+              <div class="film-meta-cell">
+                <span class="film-meta-label">Mokykla / Studija</span>
+                <span class="film-meta-value">${escapeHtml(schoolText)}</span>
+              </div>
+              <div class="film-meta-cell">
+                <span class="film-meta-label">Trukmė</span>
+                <span class="film-meta-value">${escapeHtml(durationText)}</span>
+              </div>
+            </div>
+
+            <p class="film-synopsis">${escapeHtml(synopsisText)}</p>
+          </div>
+          ${sponsorHtml}
+        </section>
+      `;
+    }
+
+    if (slide.type === "nominations-intro") {
+      const m = slide.meta || DEFAULT_FESTIVAL_META;
+      return `
+        <section class="intro-scene">
+          <div class="intro-logo-wrap">
+            <img
+              src="${TRANSPARENT_LOGO_SRC}"
+              alt="Ąžuolynas International Students Film Festival"
+              class="intro-logo-img"
+              width="240"
+              height="210"
+            >
+          </div>
+          <div class="intro-eyebrow">${escapeHtml(m.editionYear)} m. Apdovanojimų Ceremonija</div>
+          <h2 class="intro-title">Nominacijos ir Laureatai</h2>
+          <div class="intro-subtitle">Geriausi ${escapeHtml(m.editionYear)} m. mokinių darbai pagal kategorijas</div>
+          <div class="intro-rule" aria-hidden="true"></div>
+          <div class="intro-meta-row">
+            <span>I Kategorija (10–13 m.)</span>
+            <span>·</span>
+            <span>II Kategorija (14–18 m.)</span>
+            <span>·</span>
+            <span>Atrinkti filmai: ${slide.filmsCount}</span>
+          </div>
+        </section>
+      `;
+    }
+
+    if (slide.type === "nomination-group") {
+      const winners = Array.isArray(slide.winners) ? slide.winners : [];
+      const nominees = Array.isArray(slide.nominees) ? slide.nominees : [];
+
+      const cardsHtml = winners.length > 0
+        ? winners.map((w, idx) => {
+            const placeText = w.juryPlace ? `${w.juryPlace}-oji vieta` : `Laureatas #${idx + 1}`;
+            const awardText = w.awardTitle || placeText;
+            const student = formatStudentName(w);
+            const school = [w.institution, w.location].filter(Boolean).join(" · ");
+            const sLogo = safeImageUrl(w.sponsorLogoUrl || "");
+            const sName = String(w.sponsorName || "").trim();
+            return `
+              <article class="nom-card is-winner">
+                <div class="nom-award-row">
+                  <span>${escapeHtml(awardText)}</span>
+                  <span>${escapeHtml(placeText)}</span>
+                </div>
+                <div class="nom-film-title">„${escapeHtml(w.filmTitle || w.title || "Filmas")}“</div>
+                <div class="nom-film-author">${escapeHtml(student)}</div>
+                ${school ? `<div class="nom-film-school">${escapeHtml(school)}</div>` : ""}
+                ${(sLogo || sName) ? `
+                  <div class="nom-sponsor-inline">
+                    ${sLogo ? `<span class="nom-sponsor-thumb"><img src="${escapeHtml(sLogo)}" alt="${escapeHtml(sName || "Rėmėjas")}"></span>` : ""}
+                    <span>Rėmėjas: <strong>${escapeHtml(sName || "Partneris")}</strong></span>
+                  </div>
+                ` : ""}
+              </article>
+            `;
+          }).join("")
+        : nominees.slice(0, 6).map((n, idx) => {
+            const student = formatStudentName(n);
+            const school = [n.institution, n.location].filter(Boolean).join(" · ");
+            return `
+              <article class="nom-card">
+                <div class="nom-award-row">
+                  <span>Kandidatas · ${padTwo(idx + 1)}</span>
+                  <span>${escapeHtml(formatCategoryDisplay(n))}</span>
+                </div>
+                <div class="nom-film-title">„${escapeHtml(n.filmTitle || n.title || "Filmas")}“</div>
+                <div class="nom-film-author">${escapeHtml(student)}</div>
+                ${school ? `<div class="nom-film-school">${escapeHtml(school)}</div>` : ""}
+              </article>
+            `;
+          }).join("");
+
+      const emptyFallback = nominees.length === 0 && winners.length === 0
+        ? `<div class="nom-card"><div class="nom-film-title">Šios kategorijos filmai ir laureatai bus paskelbti tiesioginės transliacijos metu.</div></div>`
+        : "";
+
+      const nomineeNamesLine = nominees.length > 0
+        ? nominees.map((n) => `„${n.filmTitle || n.title || "Filmas"}“ (${formatStudentName(n)})`).join("  ·  ")
+        : "Nominuotų darbų sąrašas atnaujinamas iš festivalio sistemos.";
+
+      return `
+        <section class="nominations-scene">
+          <div class="nom-header">
+            <div>
+              <div class="nom-eyebrow">${escapeHtml(slide.eyebrow)}</div>
+              <h2 class="nom-heading">${escapeHtml(slide.title)}</h2>
+            </div>
+            <div class="nom-subtitle">${escapeHtml(slide.subtitle)}</div>
+          </div>
+
+          <div class="nom-grid">
+            ${cardsHtml || emptyFallback}
+          </div>
+
+          ${winners.length > 0 && nominees.length > 0 ? `
+            <div class="nom-nominees-footer">
+              <div class="nom-nominees-lbl">Visi šios kategorijos nominuoti filmai (${nominees.length})</div>
+              <div class="nom-nominees-list">${escapeHtml(nomineeNamesLine)}</div>
+            </div>
+          ` : ""}
+        </section>
+      `;
+    }
+
+    if (slide.type === "outro") {
+      const m = slide.meta || DEFAULT_FESTIVAL_META;
+      return `
+        <section class="outro-scene">
+          <div class="outro-text-col">
+            <div class="outro-eyebrow">Ačiū visiems kūrėjams ir žiūrovams</div>
+            <h2 class="outro-heading">Atiduokite balsą už mėgstamiausią filmą</h2>
+            <p class="outro-body">
+              Nuskenuokite QR kodą telefonu arba apsilankykite balsavimo puslapyje ir išrinkite žiūrovų simpatijų laureatą.
+            </p>
+            <div class="outro-url-box">
+              <span class="outro-url-label">Žiūrovų balsavimas</span>
+              <span class="outro-url-val">${escapeHtml(slide.votingDisplayUrl || VOTING_DISPLAY_URL)}</span>
+            </div>
+            <div class="outro-credits">
+              ${escapeHtml(m.organizer)} · ${escapeHtml(m.festivalName)} ${escapeHtml(m.editionYear)}
+            </div>
+          </div>
+          <div class="outro-qr-col">
+            <div class="outro-qr-frame">
+              <div id="outroQrContainer" style="width:220px; height:220px; display:flex; align-items:center; justify-content:center;"></div>
+            </div>
+            <div class="outro-qr-caption">Skenuokite ir balsuokite</div>
+          </div>
+        </section>
+      `;
+    }
+
+    return "";
+  }
+
+  function decodeFirestoreValue(val) {
+    if (!val || typeof val !== "object") return undefined;
+    if ("stringValue" in val) return val.stringValue;
+    if ("booleanValue" in val) return val.booleanValue;
+    if ("integerValue" in val) return Number(val.integerValue);
+    if ("doubleValue" in val) return Number(val.doubleValue);
+    if ("nullValue" in val) return null;
+    if ("arrayValue" in val) return (val.arrayValue.values || []).map(decodeFirestoreValue);
+    if ("mapValue" in val) {
+      const out = {};
+      const fields = val.mapValue.fields || {};
+      Object.keys(fields).forEach((k) => {
+        out[k] = decodeFirestoreValue(fields[k]);
+      });
+      return out;
+    }
+    return undefined;
+  }
+
+  function decodeFirestoreDoc(doc) {
+    const id = (doc.name || "").split("/").pop();
+    const fields = doc.fields || {};
+    const out = { id };
+    Object.keys(fields).forEach((k) => {
+      out[k] = decodeFirestoreValue(fields[k]);
+    });
+    return out;
+  }
+
+  async function fetchFirestoreWithAppCheck(url, options = {}) {
+    const headers = new Headers(options.headers || {});
+    try {
+      let acToken = null;
+      if (root.FestivalFirebasePublic && typeof root.FestivalFirebasePublic.getAppCheckToken === "function") {
+        acToken = await root.FestivalFirebasePublic.getAppCheckToken();
+      }
+      if (acToken) {
+        headers.set("X-Firebase-AppCheck", acToken);
+      }
+    } catch {}
+    return fetch(url, { ...options, headers });
+  }
+
+  async function loadFestivalMetaAndFilms() {
+    const meta = { ...DEFAULT_FESTIVAL_META };
+    const mergedFilms = new Map();
+
+    // 1. Hydrate content/home, content/2027, settings/festival for current theme/year
+    try {
+      const [homeRes, ed2027Res, settingsRes] = await Promise.all([
+        fetchFirestoreWithAppCheck(`${FS_BASE}/content/home`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetchFirestoreWithAppCheck(`${FS_BASE}/content/2027`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetchFirestoreWithAppCheck(`${FS_BASE}/settings/festival`).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      ]);
+      const home = homeRes && homeRes.fields ? decodeFirestoreDoc(homeRes) : null;
+      const ed2027 = ed2027Res && ed2027Res.fields ? decodeFirestoreDoc(ed2027Res) : null;
+      const festSet = settingsRes && settingsRes.fields ? decodeFirestoreDoc(settingsRes) : null;
+
+      if (festSet && festSet.selectedYear) meta.editionYear = String(festSet.selectedYear);
+      if (ed2027 && ed2027.theme) meta.themeLt = ed2027.theme;
+      else if (home && home.theme) meta.themeLt = home.theme;
+      if (ed2027 && ed2027.themeEn) meta.themeEn = ed2027.themeEn;
+      else if (home && home.themeEn) meta.themeEn = home.themeEn;
+      if (ed2027 && ed2027.date) meta.dateText = ed2027.date;
+    } catch {}
+
+    // 2. Express /api/submissions when local server exists
+    let loadedFromServer = false;
+    try {
+      const hasServer = root.FestivalApi && typeof root.FestivalApi.hasServer === "function"
+        ? await root.FestivalApi.hasServer().catch(() => false)
+        : false;
+      if (hasServer) {
+        const res = await fetch("/api/submissions").catch(() => null);
+        if (res && res.ok) {
+          const data = await res.json().catch(() => null);
+          const rows = (data && data.submissions) || [];
+          rows.forEach((row) => {
+            if (row && row.id) mergedFilms.set(row.id, row);
+          });
+          loadedFromServer = rows.length > 0;
+        }
+      }
+    } catch {}
+
+    // 3. Public Firestore REST query (inVoting == true || isWinner == true)
+    if (!loadedFromServer) {
+      try {
+        const queryBody = (field) => JSON.stringify({
+          structuredQuery: {
+            from: [{ collectionId: "submissions" }],
+            where: {
+              fieldFilter: {
+                field: { fieldPath: field },
+                op: "EQUAL",
+                value: { booleanValue: true }
+              }
+            }
+          }
+        });
+        const [inVotingRes, winnerRes] = await Promise.all([
+          fetchFirestoreWithAppCheck(`${FS_BASE}:runQuery`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: queryBody("inVoting")
+          }).catch(() => null),
+          fetchFirestoreWithAppCheck(`${FS_BASE}:runQuery`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: queryBody("isWinner")
+          }).catch(() => null)
+        ]);
+
+        for (const res of [inVotingRes, winnerRes]) {
+          if (!res || !res.ok) continue;
+          const rows = await res.json().catch(() => []);
+          if (!Array.isArray(rows)) continue;
+          rows.forEach((row) => {
+            if (!row || !row.document) return;
+            const d = decodeFirestoreDoc(row.document);
+            // Strip applicant PII before keeping in ceremony memory
+            delete d.email;
+            delete d.phone;
+            mergedFilms.set(d.id, d);
+          });
+        }
+      } catch {}
+    }
+
+    return {
+      meta,
+      films: Array.from(mergedFilms.values())
+    };
+  }
+
+  function renderCurrentSlide() {
+    const slide = state.slides[state.currentIndex];
+    const rootEl = document.getElementById("ceremonySlideRoot");
+    const topSection = document.getElementById("ceremonyTopSection");
+    const topEdition = document.getElementById("ceremonyTopEdition");
+    const topCounter = document.getElementById("ceremonyTopCounter");
+    const hudCounter = document.getElementById("hudSlideCounter");
+    if (!slide || !rootEl) return;
+
+    rootEl.style.animation = "none";
+    void rootEl.offsetWidth;
+    rootEl.style.animation = "";
+    rootEl.innerHTML = renderSlideMarkup(slide);
+
+    const counterLabel = `${padTwo(state.currentIndex + 1)} / ${padTwo(state.slides.length)}`;
+    if (topSection) topSection.textContent = slide.sectionLabel || "Ceremonija";
+    if (topEdition) topEdition.textContent = `${state.meta.editionYear} m.`;
+    if (topCounter) topCounter.textContent = counterLabel;
+    if (hudCounter) hudCounter.textContent = counterLabel;
+
+    if (slide.type === "outro") {
+      const qrBox = document.getElementById("outroQrContainer");
+      if (qrBox && root.FestivalQR && typeof root.FestivalQR.render === "function") {
+        root.FestivalQR.render(slide.votingUrl || VOTING_URL, qrBox, {
+          size: 220,
+          colorDark: "#09140E"
+        });
+      }
+    }
+
+    renderDrawerList();
+  }
+
+  function renderDrawerList() {
+    const listEl = document.getElementById("sceneDrawerList");
+    if (!listEl) return;
+    listEl.innerHTML = state.slides.map((s, idx) => `
+      <button
+        type="button"
+        class="scene-jump-btn ${idx === state.currentIndex ? "current" : ""}"
+        data-slide-idx="${idx}"
+      >
+        <span>${escapeHtml(s.drawerLabel || s.sectionLabel || `Scena ${idx + 1}`)}</span>
+        <span class="scene-jump-idx">${padTwo(idx + 1)}</span>
+      </button>
+    `).join("");
+  }
+
+  function goToSlide(idx) {
+    if (!state.slides.length) return;
+    const total = state.slides.length;
+    state.currentIndex = ((idx % total) + total) % total;
+    renderCurrentSlide();
+  }
+
+  function nextSlide() {
+    goToSlide(state.currentIndex + 1);
+  }
+
+  function prevSlide() {
+    goToSlide(state.currentIndex - 1);
+  }
+
+  function setAutoPlay(enabled) {
+    state.autoPlay = Boolean(enabled);
+    if (state.autoTimerId) {
+      clearInterval(state.autoTimerId);
+      state.autoTimerId = null;
+    }
+    if (state.autoPlay) {
+      state.autoTimerId = setInterval(nextSlide, state.autoIntervalMs);
+    }
+    const btn = document.getElementById("btnAutoPlay");
+    if (btn) {
+      btn.classList.toggle("active", state.autoPlay);
+      btn.textContent = state.autoPlay ? "⏸ Pauzė" : "▶ Automatiškai";
+    }
+  }
+
+  async function refreshCeremonyData(preserveActiveSlide = true) {
+    const prevSlideId = preserveActiveSlide && state.slides[state.currentIndex]
+      ? state.slides[state.currentIndex].id
+      : null;
+
+    const { meta, films } = await loadFestivalMetaAndFilms();
+    state.meta = meta;
+    state.films = films;
+    state.slides = buildCeremonySlides({ films: state.films, festivalMeta: state.meta });
+
+    if (prevSlideId) {
+      const matched = state.slides.findIndex((s) => s.id === prevSlideId);
+      state.currentIndex = matched >= 0 ? matched : Math.min(state.currentIndex, state.slides.length - 1);
+    } else {
+      state.currentIndex = 0;
+    }
+
+    renderCurrentSlide();
+  }
+
+  function bindPresenterControls() {
+    const prevBtn = document.getElementById("btnPrevSlide");
+    const nextBtn = document.getElementById("btnNextSlide");
+    const autoBtn = document.getElementById("btnAutoPlay");
+    const intervalSel = document.getElementById("selectAutoInterval");
+    const drawerBtn = document.getElementById("btnToggleDrawer");
+    const closeDrawerBtn = document.getElementById("btnCloseDrawer");
+    const drawer = document.getElementById("sceneDrawer");
+    const drawerList = document.getElementById("sceneDrawerList");
+    const refreshBtn = document.getElementById("btnRefreshData");
+    const fsBtn = document.getElementById("btnFullscreen");
+    const hideBtn = document.getElementById("btnHideHud");
+
+    if (prevBtn) prevBtn.addEventListener("click", prevSlide);
+    if (nextBtn) nextBtn.addEventListener("click", nextSlide);
+    if (autoBtn) autoBtn.addEventListener("click", () => setAutoPlay(!state.autoPlay));
+    if (intervalSel) {
+      intervalSel.addEventListener("change", (e) => {
+        state.autoIntervalMs = Math.max(3000, Number(e.target.value) || 12000);
+        if (state.autoPlay) setAutoPlay(true);
+      });
+    }
+    if (drawerBtn && drawer) {
+      drawerBtn.addEventListener("click", () => drawer.classList.toggle("open"));
+    }
+    if (closeDrawerBtn && drawer) {
+      closeDrawerBtn.addEventListener("click", () => drawer.classList.remove("open"));
+    }
+    if (drawerList) {
+      drawerList.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-slide-idx]");
+        if (!btn) return;
+        goToSlide(Number(btn.dataset.slideIdx || 0));
+        if (drawer) drawer.classList.remove("open");
+      });
+    }
+    if (refreshBtn) {
+      refreshBtn.addEventListener("click", () => refreshCeremonyData(true));
+    }
+    if (fsBtn) {
+      fsBtn.addEventListener("click", () => {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+    }
+    if (hideBtn) {
+      hideBtn.addEventListener("click", () => document.body.classList.toggle("hud-hidden"));
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA")) {
+        return;
+      }
+      if (e.key === "ArrowRight" || e.key === " ") {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        prevSlide();
+      } else if (e.key === "h" || e.key === "H") {
+        document.body.classList.toggle("hud-hidden");
+      } else if (e.key === "p" || e.key === "P") {
+        setAutoPlay(!state.autoPlay);
+      } else if (e.key === "m" || e.key === "M") {
+        if (drawer) drawer.classList.toggle("open");
+      } else if (e.key === "r" || e.key === "R") {
+        refreshCeremonyData(true);
+      } else if (e.key === "f" || e.key === "F") {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      } else if (e.key === "Escape" && drawer) {
+        drawer.classList.remove("open");
+      }
+    });
+  }
+
+  async function initCeremony() {
+    if (typeof document === "undefined") return;
+    const params = new URLSearchParams(root.location ? root.location.search : "");
+    if (params.get("obs") === "1") {
+      document.body.classList.add("obs-clean");
+    }
+
+    // Immediate initial render with Intro slide so there is zero blank flash
+    state.slides = buildCeremonySlides({ films: [], festivalMeta: state.meta });
+    renderCurrentSlide();
+    bindPresenterControls();
+
+    await refreshCeremonyData(false);
+
+    const requestedSlide = params.get("slide");
+    if (requestedSlide) {
+      const idx = state.slides.findIndex((s) => s.id === requestedSlide);
+      if (idx >= 0) goToSlide(idx);
+      else if (!Number.isNaN(Number(requestedSlide))) goToSlide(Number(requestedSlide));
+    }
+
+    if (params.get("auto") === "1") {
+      setAutoPlay(true);
+    }
+
+    state.pollTimerId = setInterval(() => {
+      refreshCeremonyData(true);
+    }, 15000);
+  }
+
+  root.FestivalCeremony = {
+    classifyCategory,
+    groupFilmsForCeremony,
+    buildCeremonySlides,
+    renderSlideMarkup,
+    formatStudentName,
+    VOTING_URL,
+    TRANSPARENT_LOGO_SRC
+  };
+
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initCeremony);
+    } else {
+      initCeremony();
+    }
+  }
+})(typeof window !== "undefined" ? window : globalThis);

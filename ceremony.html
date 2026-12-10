@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+  <script src="js/server-api.min.js" defer></script>
+  <script src="config.min.js" defer></script>
+  <script src="js/firebase-public-lazy.min.js" defer></script>
+  <script src="qr-code.js" defer></script>
+  <script src="js/ceremony.js" defer></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ceremonijos Pristatymas | Ąžuolynas International Students Film Festival</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="public/assets/aistudio/IMG_7102_3932b9fb.png">
+  <link rel="apple-touch-icon" href="public/assets/aistudio/IMG_7102_3932b9fb.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #09140E;
+      --bg-deep: #060D09;
+      --surf: #102218;
+      --surf-elevated: #142B1E;
+      --moss: #234632;
+      --leaf: #7FA67E;
+      --oak: #C2AA7E;
+      --bark: #8C6E49;
+      --paper: #DDE3D0;
+      --muted: #9FB09D;
+      --sage: #AEBD9F;
+      --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+      --font-ui: 'Schibsted Grotesk', system-ui, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--paper);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background-image:
+        radial-gradient(ellipse 75% 58% at 50% 42%, rgba(35, 70, 50, 0.42) 0%, rgba(9, 20, 14, 0) 70%),
+        radial-gradient(circle at 18% 82%, rgba(194, 170, 126, 0.08) 0%, rgba(9, 20, 14, 0) 48%),
+        linear-gradient(160deg, var(--bg) 0%, var(--bg-deep) 100%);
+    }
+
+    /* Subtle structural frame lines */
+    .ceremony-frame-grid {
+      position: fixed;
+      inset: 22px;
+      border: 1px solid rgba(35, 70, 50, 0.65);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .ceremony-frame-grid::before {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border: 1px solid rgba(194, 170, 126, 0.14);
+    }
+
+    /* Top Minimal Broadcast Chrome */
+    .ceremony-top-bar {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 36px 56px 14px;
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .ceremony-top-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-weight: 700;
+      color: var(--oak);
+    }
+
+    .ceremony-top-divider {
+      width: 24px;
+      height: 1px;
+      background: rgba(194, 170, 126, 0.45);
+    }
+
+    .ceremony-top-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-variant-numeric: tabular-nums;
+      color: var(--sage);
+      font-weight: 600;
+    }
+
+    /* Main Stage */
+    .ceremony-stage {
+      position: relative;
+      z-index: 4;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 56px 76px;
+      min-height: 0;
+    }
+
+    .slide-surface {
+      width: 100%;
+      max-width: 1360px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: sceneReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes sceneReveal {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes introLogoRise {
+      0% {
+        opacity: 0;
+        transform: scale(0.92) translateY(20px);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    @keyframes introRuleExpand {
+      from {
+        transform: scaleX(0);
+        opacity: 0;
+      }
+      to {
+        transform: scaleX(1);
+        opacity: 1;
+      }
+    }
+
+    /* 1. INTRO & NOMINATIONS INTRO (Transparent Logo, NO White Box) */
+    .intro-scene {
+      text-align: center;
+      max-width: 980px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .intro-logo-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px;
+      animation: introLogoRise 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .intro-logo-wrap::before {
+      content: "";
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(194, 170, 126, 0.16) 0%, rgba(127, 166, 126, 0.08) 45%, transparent 72%);
+      z-index: 0;
+    }
+
+    .intro-logo-img {
+      position: relative;
+      z-index: 1;
+      width: clamp(160px, 22vh, 240px);
+      height: auto;
+      object-fit: contain;
+      background: transparent;
+      filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.55));
+    }
+
+    .intro-eyebrow {
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--oak);
+    }
+
+    .intro-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.8rem, 6vw, 5.1rem);
+      font-weight: 800;
+      line-height: 1.02;
+      letter-spacing: -0.03em;
+      color: var(--paper);
+      text-transform: uppercase;
+    }
+
+    .intro-subtitle {
+      font-family: var(--font-display);
+      font-size: clamp(1.15rem, 2.2vw, 1.8rem);
+      font-weight: 500;
+      color: var(--sage);
+      letter-spacing: -0.01em;
+    }
+
+    .intro-rule {
+      width: 140px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--oak), transparent);
+      transform-origin: center;
+      animation: introRuleExpand 0.8s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .intro-theme-block {
+      margin-top: 6px;
+      padding: 18px 32px;
+      border-top: 1px solid rgba(194, 170, 126, 0.35);
+      border-bottom: 1px solid rgba(194, 170, 126, 0.35);
+      background: rgba(16, 34, 24, 0.55);
+    }
+
+    .intro-theme-kicker {
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .intro-theme-value {
+      font-family: var(--font-display);
+      font-size: clamp(1.25rem, 2.5vw, 2rem);
+      font-weight: 700;
+      color: var(--oak);
+    }
+
+    .intro-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px 26px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* 2. CATEGORY INTRO SCENE */
+    .category-scene {
+      width: 100%;
+      max-width: 1120px;
+      background: linear-gradient(155deg, rgba(16, 34, 24, 0.94) 0%, rgba(9, 20, 14, 0.96) 100%);
+      border: 1px solid var(--moss);
+      border-top: 2px solid var(--oak);
+      border-radius: 6px;
+      padding: clamp(32px, 5vw, 60px);
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: clamp(24px, 4vw, 54px);
+      align-items: center;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6);
+    }
+
+    .cat-numeral-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding-right: clamp(20px, 3vw, 44px);
+      border-right: 1px solid rgba(194, 170, 126, 0.32);
+    }
+
+    .cat-numeral {
+      font-family: var(--font-display);
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(4.5rem, 9vw, 7.5rem);
+      font-weight: 800;
+      line-height: 0.9;
+      color: var(--oak);
+      letter-spacing: -0.04em;
+    }
+
+    .cat-numeral-label {
+      margin-top: 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .cat-body {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .cat-eyebrow {
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--leaf);
+    }
+
+    .cat-heading {
+      font-family: var(--font-display);
+      font-size: clamp(2.1rem, 4.2vw, 3.6rem);
+      font-weight: 800;
+      line-height: 1.06;
+      letter-spacing: -0.025em;
+      color: var(--paper);
+    }
+
+    .cat-desc {
+      font-size: clamp(1rem, 1.5vw, 1.22rem);
+      line-height: 1.55;
+      color: var(--sage);
+      max-width: 62ch;
+    }
+
+    .cat-stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(120px, 1fr));
+      gap: 16px;
+      margin-top: 10px;
+      padding-top: 18px;
+      border-top: 1px solid var(--moss);
+    }
+
+    .cat-stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .cat-stat-lbl {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+    }
+
+    .cat-stat-val {
+      font-family: var(--font-display);
+      font-variant-numeric: tabular-nums;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--paper);
+    }
+
+    /* 3. FILM SHOWCASE SCENE */
+    .film-scene {
+      width: 100%;
+      max-width: 1280px;
+      background: linear-gradient(155deg, rgba(16, 34, 24, 0.95) 0%, rgba(9, 20, 14, 0.97) 100%);
+      border: 1px solid var(--moss);
+      border-top: 2px solid var(--oak);
+      border-radius: 6px;
+      padding: clamp(28px, 4vw, 52px);
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.85fr);
+      gap: clamp(24px, 3.5vw, 48px);
+      align-items: stretch;
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.65);
+    }
+
+    .film-scene.no-sponsor {
+      grid-template-columns: 1fr;
+      max-width: 1080px;
+    }
+
+    .film-main-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .film-kicker-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(35, 70, 50, 0.85);
+    }
+
+    .film-cat-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--oak);
+    }
+
+    .film-index-readout {
+      font-family: var(--font-display);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .film-title {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 3.8vw, 3.4rem);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      color: var(--paper);
+      overflow-wrap: anywhere;
+    }
+
+    .film-director-line {
+      font-family: var(--font-display);
+      font-size: clamp(1.15rem, 1.9vw, 1.55rem);
+      font-weight: 600;
+      color: var(--leaf);
+    }
+
+    .film-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px 22px;
+      padding: 16px 0;
+      border-top: 1px solid rgba(35, 70, 50, 0.75);
+      border-bottom: 1px solid rgba(35, 70, 50, 0.75);
+    }
+
+    .film-meta-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .film-meta-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .film-meta-value {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--paper);
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .film-synopsis {
+      font-size: clamp(0.98rem, 1.35vw, 1.15rem);
+      line-height: 1.62;
+      color: var(--sage);
+      max-width: 68ch;
+      display: -webkit-box;
+      -webkit-line-clamp: 5;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Per-Film Sponsor Side Panel */
+    .film-sponsor-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      background: rgba(9, 20, 14, 0.68);
+      border: 1px solid rgba(194, 170, 126, 0.38);
+      border-radius: 6px;
+      text-align: center;
+    }
+
+    .sponsor-kicker {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--oak);
+    }
+
+    .sponsor-white-card {
+      background: #FFFFFF;
+      border: 1px solid rgba(194, 170, 126, 0.85);
+      border-radius: 6px;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 140px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .sponsor-white-card img {
+      max-width: 100%;
+      max-height: 170px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .sponsor-title {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--paper);
+    }
+
+    .sponsor-note {
+      font-size: 0.92rem;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    /* 4. NOMINATIONS & LAUREATES BY CATEGORY */
+    .nominations-scene {
+      width: 100%;
+      max-width: 1280px;
+      background: linear-gradient(155deg, rgba(16, 34, 24, 0.95) 0%, rgba(9, 20, 14, 0.97) 100%);
+      border: 1px solid var(--moss);
+      border-top: 2px solid var(--oak);
+      border-radius: 6px;
+      padding: clamp(26px, 3.8vw, 46px);
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.65);
+      max-height: 100%;
+      overflow: hidden;
+    }
+
+    .nom-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--moss);
+    }
+
+    .nom-eyebrow {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--oak);
+      margin-bottom: 4px;
+    }
+
+    .nom-heading {
+      font-family: var(--font-display);
+      font-size: clamp(1.7rem, 3vw, 2.5rem);
+      font-weight: 800;
+      color: var(--paper);
+      line-height: 1.1;
+    }
+
+    .nom-subtitle {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .nom-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .nom-card {
+      background: rgba(9, 20, 14, 0.72);
+      border: 1px solid var(--moss);
+      border-radius: 6px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .nom-card.is-winner {
+      border-color: var(--oak);
+      background: linear-gradient(155deg, rgba(24, 52, 37, 0.9) 0%, rgba(11, 24, 17, 0.92) 100%);
+    }
+
+    .nom-award-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--oak);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .nom-film-title {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--paper);
+      line-height: 1.2;
+    }
+
+    .nom-film-author {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--leaf);
+    }
+
+    .nom-film-school {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .nom-sponsor-inline {
+      margin-top: 6px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(35, 70, 50, 0.75);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--sage);
+    }
+
+    .nom-sponsor-thumb {
+      background: #FFFFFF;
+      border-radius: 3px;
+      padding: 3px 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nom-sponsor-thumb img {
+      max-height: 22px;
+      max-width: 68px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .nom-nominees-footer {
+      padding-top: 12px;
+      border-top: 1px solid rgba(35, 70, 50, 0.85);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nom-nominees-lbl {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .nom-nominees-list {
+      font-size: 0.92rem;
+      color: var(--sage);
+      line-height: 1.5;
+    }
+
+    /* 5. OUTRO + QR CODE SCENE */
+    .outro-scene {
+      width: 100%;
+      max-width: 1120px;
+      background: linear-gradient(155deg, rgba(16, 34, 24, 0.95) 0%, rgba(9, 20, 14, 0.97) 100%);
+      border: 1px solid var(--moss);
+      border-top: 2px solid var(--oak);
+      border-radius: 6px;
+      padding: clamp(30px, 4.5vw, 56px);
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) auto;
+      gap: clamp(24px, 4vw, 54px);
+      align-items: center;
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.65);
+    }
+
+    .outro-text-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .outro-eyebrow {
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--oak);
+    }
+
+    .outro-heading {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 4vw, 3.3rem);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      color: var(--paper);
+    }
+
+    .outro-body {
+      font-size: clamp(1rem, 1.4vw, 1.18rem);
+      line-height: 1.6;
+      color: var(--sage);
+      max-width: 52ch;
+    }
+
+    .outro-url-box {
+      padding: 12px 16px;
+      background: rgba(9, 20, 14, 0.72);
+      border: 1px solid rgba(194, 170, 126, 0.45);
+      border-radius: 4px;
+      display: inline-flex;
+      flex-direction: column;
+      gap: 3px;
+      align-self: flex-start;
+    }
+
+    .outro-url-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+    }
+
+    .outro-url-val {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--oak);
+    }
+
+    .outro-credits {
+      font-size: 0.86rem;
+      color: var(--muted);
+      padding-top: 8px;
+      border-top: 1px solid var(--moss);
+    }
+
+    .outro-qr-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .outro-qr-frame {
+      background: #FFFFFF;
+      border: 2px solid var(--oak);
+      border-radius: 8px;
+      padding: 18px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .outro-qr-caption {
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--oak);
+      text-align: center;
+    }
+
+    /* PRESENTER HUD CONTROLS (Hidden automatically in ?obs=1) */
+    .ceremony-hud {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(9, 20, 14, 0.92);
+      border: 1px solid rgba(194, 170, 126, 0.45);
+      border-radius: 6px;
+      padding: 8px 12px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    body.obs-clean .ceremony-hud,
+    body.hud-hidden .ceremony-hud {
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 16px);
+    }
+
+    .hud-btn {
+      appearance: none;
+      border: 1px solid var(--moss);
+      background: var(--surf);
+      color: var(--paper);
+      font-family: var(--font-ui);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .hud-btn:hover {
+      background: var(--surf-elevated);
+      border-color: var(--oak);
+    }
+
+    .hud-btn.active {
+      background: var(--oak);
+      color: var(--bg);
+      border-color: var(--oak);
+    }
+
+    .hud-select {
+      appearance: none;
+      border: 1px solid var(--moss);
+      background: var(--surf);
+      color: var(--paper);
+      font-family: var(--font-ui);
+      font-size: 0.76rem;
+      padding: 7px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .hud-counter {
+      font-family: var(--font-display);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--oak);
+      padding: 0 8px;
+      min-width: 64px;
+      text-align: center;
+    }
+
+    /* Scene Drawer Menu */
+    .scene-drawer {
+      position: fixed;
+      right: 28px;
+      bottom: 84px;
+      width: min(380px, calc(100vw - 40px));
+      max-height: 62vh;
+      overflow-y: auto;
+      background: rgba(9, 20, 14, 0.96);
+      border: 1px solid var(--oak);
+      border-radius: 6px;
+      padding: 14px;
+      z-index: 25;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.8);
+    }
+
+    .scene-drawer.open {
+      display: flex;
+    }
+
+    .scene-drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 8px;
+      margin-bottom: 4px;
+      border-bottom: 1px solid var(--moss);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--oak);
+    }
+
+    .scene-jump-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--sage);
+      padding: 8px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: var(--font-ui);
+      font-size: 0.82rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .scene-jump-btn:hover {
+      background: var(--surf);
+      border-color: var(--moss);
+      color: var(--paper);
+    }
+
+    .scene-jump-btn.current {
+      background: var(--surf-elevated);
+      border-color: var(--oak);
+      color: var(--paper);
+      font-weight: 700;
+    }
+
+    .scene-jump-idx {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.74rem;
+      color: var(--oak);
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 920px) {
+      .ceremony-top-bar {
+        padding: 28px 28px 10px;
+      }
+      .ceremony-stage {
+        padding: 12px 24px 76px;
+      }
+      .category-scene,
+      .film-scene,
+      .outro-scene {
+        grid-template-columns: 1fr;
+      }
+      .cat-numeral-box {
+        border-right: none;
+        border-bottom: 1px solid rgba(194, 170, 126, 0.32);
+        padding-right: 0;
+        padding-bottom: 16px;
+      }
+      .ceremony-hud {
+        flex-wrap: wrap;
+        justify-content: center;
+        max-width: calc(100vw - 24px);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide-surface,
+      .intro-logo-wrap,
+      .intro-rule {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ceremony-frame-grid" aria-hidden="true"></div>
+
+  <header class="ceremony-top-bar">
+    <div class="ceremony-top-left">
+      <span id="ceremonyTopBrand">AISFF · Ceremonija</span>
+      <span class="ceremony-top-divider" aria-hidden="true"></span>
+      <span id="ceremonyTopSection">Pristatymas</span>
+    </div>
+    <div class="ceremony-top-right">
+      <span id="ceremonyTopEdition">2027 m.</span>
+      <span id="ceremonyTopCounter">01 / 01</span>
+    </div>
+  </header>
+
+  <main class="ceremony-stage" id="ceremonyStage" aria-live="polite">
+    <div class="slide-surface" id="ceremonySlideRoot">
+      <div class="intro-scene">
+        <div class="intro-logo-wrap">
+          <img
+            src="assets/azuolynas-logo-tamsiam-fonui.png"
+            alt="Ąžuolynas International Students Film Festival"
+            class="intro-logo-img"
+            width="240"
+            height="210"
+          >
+        </div>
+        <div class="intro-eyebrow">Kauno Tarptautinė Gimnazija · AISFF</div>
+        <h1 class="intro-title">Ąžuolynas</h1>
+        <div class="intro-subtitle">International Students Film Festival</div>
+        <div class="intro-rule" aria-hidden="true"></div>
+        <div class="intro-theme-block">
+          <div class="intro-theme-kicker">2027 m. festivalio tema</div>
+          <div class="intro-theme-value">„Mano pašaukimas“ · My Purpose</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <aside class="scene-drawer" id="sceneDrawer" aria-label="Ceremonijos scenų sąrašas">
+    <div class="scene-drawer-header">
+      <span>Ceremonijos Scenos</span>
+      <button type="button" class="hud-btn" id="btnCloseDrawer" style="padding:3px 8px;">Uždaryti</button>
+    </div>
+    <div id="sceneDrawerList" style="display:flex; flex-direction:column; gap:4px;"></div>
+  </aside>
+
+  <nav class="ceremony-hud" id="ceremonyHud" aria-label="Ceremonijos valdymas">
+    <button type="button" class="hud-btn" id="btnPrevSlide" title="Ankstesnė scena (Rodyklė kairėn)">← Atgal</button>
+    <span class="hud-counter" id="hudSlideCounter">01 / 01</span>
+    <button type="button" class="hud-btn" id="btnNextSlide" title="Kita scena (Rodyklė dešinėn / Space)">Pirmyn →</button>
+    <button type="button" class="hud-btn" id="btnAutoPlay" title="Automatinis ciklas (P)">▶ Automatiškai</button>
+    <select class="hud-select" id="selectAutoInterval" title="Skaidrės trukmė">
+      <option value="8000">8 sek.</option>
+      <option value="12000" selected>12 sek.</option>
+      <option value="18000">18 sek.</option>
+      <option value="25000">25 sek.</option>
+    </select>
+    <button type="button" class="hud-btn" id="btnToggleDrawer" title="Scenų sąrašas (M)">Scenos</button>
+    <button type="button" class="hud-btn" id="btnRefreshData" title="Atnaujinti duomenis (R)">Atnaujinti</button>
+    <button type="button" class="hud-btn" id="btnFullscreen" title="Visas ekranas (F)">Visas ekranas</button>
+    <button type="button" class="hud-btn" id="btnHideHud" title="Slėpti valdymą (H)">Slėpti (H)</button>
+  </nav>
+</body>
+</html>

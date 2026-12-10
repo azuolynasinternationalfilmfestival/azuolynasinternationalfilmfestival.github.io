@@ -16,6 +16,7 @@
     :root {
       --bg: #09140E;
       --surf: #102218;
+      --surf-elevated: #142B1E;
       --moss: #234632;
       --leaf: #7FA67E;
       --oak: #C2AA7E;
@@ -32,7 +33,7 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      pointer-events: none !important; /* STRICT REQUIREMENT: Viewer CANNOT click anything */
+      pointer-events: none !important;
       user-select: none;
     }
 
@@ -46,24 +47,25 @@
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      padding: 30px;
+      padding: 28px 34px;
     }
 
-    /* Lower-Third Overlay Banner Container */
+    /* Lower-Third Broadcast Container */
     .overlay-banner-wrapper {
-      background: var(--bg);
-      border: 1px solid var(--moss);
+      background: linear-gradient(155deg, rgba(9, 20, 14, 0.96) 0%, rgba(16, 34, 24, 0.96) 100%);
+      border: 1px solid rgba(194, 170, 126, 0.42);
+      border-top: 2px solid var(--oak);
       border-radius: 8px;
-      padding: 22px 28px;
-      box-shadow: 0 20px 52px rgba(0, 0, 0, 0.85);
+      padding: 22px 26px 20px;
+      box-shadow: inset 0 1px 0 rgba(221, 227, 208, 0.08), 0 24px 60px rgba(0, 0, 0, 0.85);
       width: 100%;
-      max-width: 1100px;
+      max-width: 1160px;
       margin: 0 auto;
       animation: slideInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     @keyframes slideInUp {
-      from { transform: translateY(50px); opacity: 0; }
+      from { transform: translateY(42px); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
     }
 
@@ -72,44 +74,85 @@
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px 14px;
-      margin-bottom: 14px;
-      border-bottom: 1px solid #172B1F;
-      padding-bottom: 10px;
+      gap: 14px 20px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid rgba(35, 70, 50, 0.9);
+      padding-bottom: 14px;
     }
 
     .overlay-brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 16px;
+      min-width: 0;
     }
 
-    .overlay-brand img {
-      width: 32px;
-      height: 32px;
-      border-radius: 5px;
-      object-fit: cover;
-      border: 1px solid var(--moss);
-      background: var(--surf);
+    /* Crisp White Logo Card for Maximum Contrast & Clarity in OBS */
+    .overlay-logo-frame {
+      background: #FFFFFF;
+      border: 1px solid rgba(194, 170, 126, 0.9);
+      border-radius: 6px;
+      padding: 7px 10px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .overlay-logo-frame img {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .overlay-brand-text {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .overlay-kicker {
+      font-family: var(--font-ui);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--oak);
     }
 
     .overlay-title {
       font-family: var(--font-display);
-      font-size: 1.25rem;
+      font-size: 1.32rem;
       font-weight: 700;
       color: var(--paper);
       letter-spacing: -0.02em;
-      text-transform: uppercase;
+      line-height: 1.15;
+    }
+
+    .overlay-subtitle {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .overlay-status-cluster {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px 16px;
     }
 
     .overlay-badge {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      background: rgba(140, 110, 73, 0.18);
-      border: 1px solid var(--bark);
+      gap: 8px;
+      background: rgba(194, 170, 126, 0.12);
+      border: 1px solid rgba(194, 170, 126, 0.45);
       color: var(--oak);
-      padding: 4px 10px;
+      padding: 6px 12px;
       border-radius: 4px;
       font-size: 0.72rem;
       font-family: var(--font-ui);
@@ -122,8 +165,151 @@
     .overlay-live-dot {
       width: 6px;
       height: 6px;
-      border-radius: 50%;
+      border-radius: 1px;
       background: var(--oak);
+    }
+
+    .overlay-total-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      padding-left: 14px;
+      border-left: 1px solid var(--moss);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .overlay-total-label {
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .overlay-total-value {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--paper);
+      line-height: 1.1;
+    }
+
+    /* Active Broadcast Lower-Third Strip */
+    .overlay-now-playing {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 14px;
+      padding: 12px 16px;
+      background: linear-gradient(90deg, rgba(20, 43, 30, 0.96) 0%, rgba(16, 34, 24, 0.92) 100%);
+      border: 1px solid rgba(194, 170, 126, 0.55);
+      border-radius: 6px;
+    }
+
+    .overlay-now-playing.visible {
+      display: flex;
+    }
+
+    .np-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .np-kicker {
+      font-family: var(--font-ui);
+      font-size: 0.66rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--oak);
+      margin-bottom: 2px;
+    }
+
+    .np-film-title {
+      font-family: var(--font-display);
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--paper);
+      line-height: 1.25;
+    }
+
+    .np-film-meta {
+      font-size: 0.8rem;
+      color: var(--sage);
+      margin-top: 2px;
+    }
+
+    .np-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .np-sponsor-pill {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: rgba(9, 20, 14, 0.72);
+      border: 1px solid rgba(194, 170, 126, 0.35);
+      border-radius: 4px;
+      padding: 6px 10px;
+    }
+
+    .np-sponsor-pill.visible {
+      display: inline-flex;
+    }
+
+    .np-sponsor-logo-wrap {
+      background: #FFFFFF;
+      border-radius: 4px;
+      padding: 3px 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 84px;
+      height: 30px;
+    }
+
+    .np-sponsor-logo-wrap img {
+      max-width: 72px;
+      max-height: 24px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .np-sponsor-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      max-width: 180px;
+    }
+
+    .np-sponsor-lbl {
+      font-size: 0.58rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--oak);
+      font-weight: 700;
+    }
+
+    .np-sponsor-name {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--paper);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .np-next-hint {
+      text-align: right;
+      font-family: var(--font-ui);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.76rem;
+      color: var(--muted);
+      max-width: 260px;
     }
 
     /* Real-Time Ranking Leaderboard Rows */
@@ -140,23 +326,24 @@
       background: var(--surf);
       border: 1px solid var(--moss);
       border-radius: 6px;
-      padding: 8px 14px;
-      transition: all 0.4s ease;
+      padding: 9px 14px;
+      transition: border-color 0.35s ease, background-color 0.35s ease;
     }
 
     .leaderboard-row.leader {
-      border-color: var(--oak);
-      background: #152C20;
+      border-color: rgba(194, 170, 126, 0.78);
+      background: var(--surf-elevated);
     }
 
     .row-rank {
       font-family: var(--font-display);
       font-variant-numeric: tabular-nums;
-      font-size: 1.1rem;
+      font-size: 1.05rem;
       font-weight: 700;
-      width: 32px;
+      width: 34px;
       text-align: center;
       color: var(--paper);
+      flex-shrink: 0;
     }
 
     .row-info {
@@ -167,15 +354,16 @@
 
     .row-title-row {
       display: flex;
-      align-items: center;
+      align-items: baseline;
       flex-wrap: wrap;
-      gap: 4px 8px;
-      margin-bottom: 4px;
+      gap: 4px 10px;
+      margin-bottom: 5px;
     }
 
     .row-title {
+      font-family: var(--font-display);
       font-weight: 700;
-      font-size: 0.95rem;
+      font-size: 0.98rem;
       color: var(--paper);
       white-space: nowrap;
       overflow: hidden;
@@ -183,29 +371,26 @@
     }
 
     .row-author {
-      font-size: 0.75rem;
+      font-size: 0.76rem;
       color: var(--muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .row-leader-badge {
-      background: rgba(194, 170, 126, 0.16);
-      border: 1px solid var(--oak);
+    .row-leader-tag {
       color: var(--oak);
-      font-size: 0.65rem;
-      padding: 2px 6px;
-      border-radius: 4px;
+      font-size: 0.68rem;
       font-weight: 700;
       text-transform: uppercase;
+      letter-spacing: 0.08em;
       font-family: var(--font-ui);
     }
 
     .row-progress-container {
-      height: 6px;
+      height: 5px;
       background: #172B1F;
-      border-radius: 4px;
+      border-radius: 3px;
       overflow: hidden;
       position: relative;
     }
@@ -213,21 +398,23 @@
     .row-progress-bar {
       height: 100%;
       background: linear-gradient(90deg, var(--leaf) 0%, var(--oak) 100%);
-      border-radius: 4px;
-      transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+      border-radius: 3px;
+      transition: width 0.55s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .row-votes-box {
-      min-width: 80px;
+      min-width: 82px;
       text-align: right;
+      flex-shrink: 0;
     }
 
     .row-votes-num {
-      font-size: 1.1rem;
+      font-size: 1.12rem;
       font-weight: 700;
       color: var(--paper);
       font-family: var(--font-display);
       font-variant-numeric: tabular-nums;
+      line-height: 1.1;
     }
 
     .row-votes-percent {
@@ -237,106 +424,117 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .overlay-now-playing {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 12px;
-      padding: 10px 14px;
-      background: var(--surf);
-      border: 1px solid var(--bark);
-      border-radius: 6px;
-    }
-
-    .overlay-now-playing.visible {
-      display: flex;
-    }
-
-    .np-kicker {
-      font-family: var(--font-ui);
-      font-size: 0.68rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--oak);
-    }
-
-    .np-film-title {
-      font-family: var(--font-display);
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--paper);
-    }
-
-    .np-film-meta {
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
     .overlay-footer-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 6px 12px;
-      margin-top: 12px;
-      font-size: 0.75rem;
+      gap: 6px 14px;
+      margin-top: 14px;
+      font-size: 0.76rem;
       color: var(--muted);
       font-family: var(--font-ui);
-      padding-top: 10px;
-      border-top: 1px solid #172B1F;
+      padding-top: 11px;
+      border-top: 1px solid rgba(35, 70, 50, 0.9);
       overflow-wrap: anywhere;
     }
 
-    @media (max-width: 640px) {
+    .overlay-footer-row strong {
+      color: var(--oak);
+      font-weight: 700;
+    }
+
+    @media (max-width: 720px) {
       body {
         padding: 12px;
       }
       .overlay-banner-wrapper {
         padding: 14px;
       }
-      .overlay-brand {
-        min-width: 0;
+      .overlay-logo-frame {
+        padding: 5px 7px;
+      }
+      .overlay-logo-frame img {
+        width: 34px;
+        height: 34px;
       }
       .overlay-title {
-        font-size: 1rem;
+        font-size: 1.02rem;
+      }
+      .overlay-now-playing {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .np-right {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .overlay-banner-wrapper {
+        animation: none;
+      }
+      .leaderboard-row,
+      .row-progress-bar {
+        transition: none;
       }
     }
   </style>
 </head>
 <body>
 
-  <!-- OBS Lower-Third / Main Overlay Banner -->
+  <!-- OBS Lower-Third Broadcast Overlay -->
   <div class="overlay-banner-wrapper">
     <div class="overlay-top-header">
       <div class="overlay-brand">
-        <img src="assets/azuolynas-logo-tamsiam-fonui.png" alt="Logo" width="32" height="32" decoding="async">
-        <div style="min-width:0;">
-          <div class="overlay-title">AISFF &bull; Tiesioginiai Rezultatai</div>
-          <div style="font-size:0.75rem; color:#9FB09D;">Atrinkti finalo filmai ir žiūrovų simpatijos (Live Voting)</div>
+        <div class="overlay-logo-frame">
+          <img
+            src="public/assets/aistudio/IMG_7102_3932b9fb.png"
+            alt="Ąžuolynas International Students Film Festival"
+            width="44"
+            height="44"
+            decoding="async"
+          >
+        </div>
+        <div class="overlay-brand-text">
+          <span class="overlay-kicker">Ąžuolynas International Students Film Festival</span>
+          <div class="overlay-title">Tiesioginės transliacijos rezultatai</div>
+          <div class="overlay-subtitle">Atrinkti finalo filmai ir žiūrovų simpatijų balsavimas</div>
         </div>
       </div>
 
-      <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px;">
+      <div class="overlay-status-cluster">
         <div class="overlay-badge">
           <span class="overlay-live-dot"></span>
-          <span>Tiesiogiai Ekrane</span>
+          <span>Tiesiogiai eteryje</span>
         </div>
-        <div style="font-size:0.85rem; font-weight:700; color:#DDE3D0; font-family:var(--font-ui); font-variant-numeric:tabular-nums;">
-          Balsų suma: <span id="overlayTotalVotes">0</span>
+        <div class="overlay-total-box">
+          <span class="overlay-total-label">Balsų suma</span>
+          <span class="overlay-total-value" id="overlayTotalVotes">0</span>
         </div>
       </div>
     </div>
 
     <!-- Active Broadcast Lower-Third Strip -->
     <div class="overlay-now-playing" id="overlayNowPlayingStrip">
-      <div>
-        <div class="np-kicker">DABAR ETERIS</div>
+      <div class="np-main">
+        <div class="np-kicker">Dabar eteryje</div>
         <div class="np-film-title" id="overlayNpTitle"></div>
         <div class="np-film-meta" id="overlayNpMeta"></div>
       </div>
-      <div style="text-align:right; font-family:var(--font-ui); font-variant-numeric:tabular-nums; font-size:0.74rem; color:#9FB09D;" id="overlayNextHint"></div>
+      <div class="np-right">
+        <div class="np-sponsor-pill" id="overlayNpSponsor">
+          <div class="np-sponsor-logo-wrap" id="overlayNpSponsorLogoWrap">
+            <img id="overlayNpSponsorLogo" src="" alt="" width="72" height="24">
+          </div>
+          <div class="np-sponsor-meta">
+            <span class="np-sponsor-lbl">Rėmėjas</span>
+            <span class="np-sponsor-name" id="overlayNpSponsorName"></span>
+          </div>
+        </div>
+        <div class="np-next-hint" id="overlayNextHint"></div>
+      </div>
     </div>
 
     <!-- Real-Time Dynamic Leaderboard Rows -->
@@ -347,7 +545,7 @@
     </div>
 
     <div class="overlay-footer-row">
-      <span>Balsuokite savo įrenginyje: <strong>www.azuolynasfilmfestival.lt/voting</strong></span>
+      <span>Balsuokite savo įrenginyje: <strong>www.azuolynasfilmfestival.lt/voting.html</strong></span>
       <span>Kauno Tarptautinė Gimnazija &bull; AISFF</span>
     </div>
   </div>
@@ -355,6 +553,7 @@
   <script>
     const FS_BASE = "https://firestore.googleapis.com/v1/projects/filmfest-509606/databases/ai-studio-azuolynasinterna-cd7ce36e-5213-4751-8aa0-a7141d397a83/documents";
     let films = [];
+    let latestBroadcastDoc = null;
 
     function decodeFirestoreValue(val) {
       if (!val || typeof val !== "object") return undefined;
@@ -394,15 +593,30 @@
       return full || film.director || film.directorName || film.author || film.name || "";
     }
 
+    function safeImageUrl(rawUrl) {
+      if (!rawUrl) return "";
+      const trimmed = String(rawUrl).trim();
+      if (/^https:\/\//i.test(trimmed) || /^public\//i.test(trimmed) || /^assets\//i.test(trimmed)) {
+        return trimmed;
+      }
+      return "";
+    }
+
     function updateNowPlayingBanner(broadcast) {
+      if (broadcast) latestBroadcastDoc = broadcast;
+      const source = broadcast || latestBroadcastDoc;
       const strip = document.getElementById("overlayNowPlayingStrip");
       const npTitle = document.getElementById("overlayNpTitle");
       const npMeta = document.getElementById("overlayNpMeta");
       const nextHint = document.getElementById("overlayNextHint");
+      const sponsorBox = document.getElementById("overlayNpSponsor");
+      const sponsorLogoWrap = document.getElementById("overlayNpSponsorLogoWrap");
+      const sponsorLogo = document.getElementById("overlayNpSponsorLogo");
+      const sponsorName = document.getElementById("overlayNpSponsorName");
       if (!strip || !npTitle || !npMeta) return;
 
-      const np = broadcast && broadcast.nowPlaying;
-      if (broadcast && broadcast.isPublicVisible === false) {
+      const np = source && source.nowPlaying;
+      if (source && source.isPublicVisible === false) {
         strip.classList.remove("visible");
         return;
       }
@@ -411,18 +625,47 @@
         strip.classList.add("visible");
         npTitle.textContent = `„${np.title}“`;
         const parts = [];
-        if (np.director) parts.push(`Dalyvis: ${np.director}`);
+        if (np.director) parts.push(np.director);
         if (np.category) parts.push(np.category);
         if (np.awardTitle) parts.push(np.awardTitle);
-        npMeta.textContent = parts.join(" • ");
+        npMeta.textContent = parts.join(" · ");
+
+        // Match sponsor from nowPlaying or loaded submissions cache
+        const matchedFilm = films.find((f) =>
+          (np.id && f.id === np.id) ||
+          (np.filmId && f.id === np.filmId) ||
+          (np.title && f.filmTitle && String(f.filmTitle).trim().toLowerCase() === String(np.title).trim().toLowerCase())
+        );
+        const sLogo = safeImageUrl(np.sponsorLogoUrl || (matchedFilm && matchedFilm.sponsorLogoUrl) || "");
+        const sName = String(np.sponsorName || (matchedFilm && matchedFilm.sponsorName) || "").trim();
+
+        if (sponsorBox && (sLogo || sName)) {
+          sponsorBox.classList.add("visible");
+          if (sponsorLogoWrap && sponsorLogo) {
+            if (sLogo) {
+              sponsorLogo.src = sLogo;
+              sponsorLogo.alt = sName || "Rėmėjas";
+              sponsorLogoWrap.style.display = "flex";
+            } else {
+              sponsorLogoWrap.style.display = "none";
+            }
+          }
+          if (sponsorName) {
+            sponsorName.textContent = sName || "Rėmėjas";
+          }
+        } else if (sponsorBox) {
+          sponsorBox.classList.remove("visible");
+        }
+
         if (nextHint) {
-          const next = broadcast.nextFilm;
+          const next = source.nextFilm;
           nextHint.textContent = (next && next.title)
             ? `Kitas: ${next.title}${next.director ? ` (${next.director})` : ""}`
             : "";
         }
       } else {
         strip.classList.remove("visible");
+        if (sponsorBox) sponsorBox.classList.remove("visible");
       }
     }
 
@@ -435,12 +678,12 @@
         return;
       }
 
-      // Calculate total votes
       const totalVotes = films.reduce((acc, f) => acc + Number(f.votes || f.votesCount || 0), 0);
       document.getElementById("overlayTotalVotes").textContent = totalVotes;
 
-      // Sort films by podium placement or votes descending
-      const sorted = [...films].sort((a, b) => Number(b.votes || b.votesCount || 0) - Number(a.votes || a.votesCount || 0)).slice(0, 5);
+      const sorted = [...films]
+        .sort((a, b) => Number(b.votes || b.votesCount || 0) - Number(a.votes || a.votesCount || 0))
+        .slice(0, 5);
 
       container.innerHTML = sorted.map((film, index) => {
         const votes = Number(film.votes || film.votesCount || 0);
@@ -455,7 +698,7 @@
           : `<span style="color:#9FB09D;">#${index + 1}</span>`;
 
         const participantName = formatParticipantFullName(film);
-        const badgeLabel = film.isWinner && film.awardTitle
+        const tagLabel = film.isWinner && film.awardTitle
           ? film.awardTitle
           : (isLeader ? "Lyderis" : "");
 
@@ -465,8 +708,8 @@
             <div class="row-info">
               <div class="row-title-row">
                 <span class="row-title">„${escapeHtml(film.filmTitle || film.title || 'Be pavadinimo')}“</span>
-                <span class="row-author">${escapeHtml(participantName)}${film.category ? ` • ${escapeHtml(film.category)}` : ''}</span>
-                ${badgeLabel ? `<span class="row-leader-badge">${escapeHtml(badgeLabel)}</span>` : ''}
+                <span class="row-author">${escapeHtml(participantName)}${film.category ? ` · ${escapeHtml(film.category)}` : ''}</span>
+                ${tagLabel ? `<span class="row-leader-tag">· ${escapeHtml(tagLabel)}</span>` : ''}
               </div>
               <div class="row-progress-container">
                 <div class="row-progress-bar" style="width: ${percent}%;"></div>
@@ -479,6 +722,10 @@
           </div>
         `;
       }).join("");
+
+      if (latestBroadcastDoc) {
+        updateNowPlayingBanner(latestBroadcastDoc);
+      }
     }
 
     function escapeHtml(str) {
@@ -504,7 +751,6 @@
 
     async function fetchFirestoreOverlayData() {
       try {
-        // 1. Fetch stream_config/broadcast
         fetchFirestoreWithAppCheck(`${FS_BASE}/stream_config/broadcast`)
           .then((r) => (r.ok ? r.json() : null))
           .then((doc) => {
@@ -514,7 +760,6 @@
           })
           .catch(() => {});
 
-        // 2. Query public finalists / winners in submissions (allowed by security rules)
         const queryBody = (field) => JSON.stringify({
           structuredQuery: {
             from: [{ collectionId: "submissions" }],
@@ -583,7 +828,6 @@
       await fetchFirestoreOverlayData();
     }
 
-    // Connect to Server-Sent Events (SSE) for Real-Time Updates when backend server exists
     async function connectSSE() {
       try {
         const hasServer = window.FestivalApi && typeof window.FestivalApi.hasServer === "function"

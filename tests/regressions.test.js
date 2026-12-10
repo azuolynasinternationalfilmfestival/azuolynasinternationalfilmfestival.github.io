@@ -1784,3 +1784,164 @@ test('Lossless 300 DPI FlateDecode client PDF encoder & pdfkit generator emit va
   assert.equal(serverPdf.filename, 'Azuolas_Zukauskas_-_Sviesos_seseliai.pdf');
 });
 
+test('stream-overlay.html renders festival logo on a crisp white card and supports per-film sponsor strip', () => {
+  const overlayHtml = fs.readFileSync(new URL('../stream-overlay.html', import.meta.url), 'utf8');
+  assert.match(overlayHtml, /\.overlay-logo-frame\s*\{[\s\S]*background:\s*#FFFFFF;/i);
+  assert.match(overlayHtml, /<div class="overlay-logo-frame">\s*<img[\s\S]*src="public\/assets\/aistudio\/IMG_7102_3932b9fb\.png"/);
+  assert.match(overlayHtml, /id="overlayNpSponsor"/);
+  assert.match(overlayHtml, /id="overlayNpSponsorLogo"/);
+  assert.match(overlayHtml, /pointer-events:\s*none\s*!important/);
+  assert.match(overlayHtml, /prefers-reduced-motion:\s*reduce/);
+});
+
+test('ceremony.html and js/ceremony.js build Intro -> Category I & Films -> Category II & Films -> Nominations -> Outro + QR', () => {
+  const ceremonyHtml = fs.readFileSync(new URL('../ceremony.html', import.meta.url), 'utf8');
+  assert.match(ceremonyHtml, /src="qr-code\.js"/);
+  assert.match(ceremonyHtml, /src="js\/ceremony\.js"/);
+  assert.match(ceremonyHtml, /id="ceremonyHud"/);
+  assert.match(ceremonyHtml, /id="sceneDrawer"/);
+  assert.match(ceremonyHtml, /body\.obs-clean \.ceremony-hud/);
+
+  const ctx = vm.createContext({
+    URLSearchParams,
+    Headers,
+    fetch: async () => ({ ok: false })
+  });
+  ctx.window = ctx;
+  vm.runInContext(fs.readFileSync(new URL('../js/ceremony.js', import.meta.url), 'utf8'), ctx);
+  const ceremony = ctx.FestivalCeremony;
+
+  const sampleFilms = [
+    {
+      id: 'sub_cat1_a',
+      filmTitle: 'Mažas žingsnis',
+      directorFirstName: 'Ugnė',
+      directorLastName: 'Vaitkutė',
+      age: 12,
+      category: 'I Kategorija (10-13 m.)',
+      location: 'Kaunas, Lietuva',
+      institution: 'Ąžuolyno progimnazija',
+      videoDurationSeconds: 118,
+      synopsis: 'Filmas apie drąsą žengti pirmąjį žingsnį.',
+      status: 'winner',
+      inVoting: true,
+      isWinner: true,
+      awardTitle: '1-oji vieta — I Kategorija',
+      juryPlace: 1,
+      sponsorName: 'Kauno Kino Partneris',
+      sponsorLogoUrl: 'https://example.test/partner-logo.png',
+      sponsorInfo: 'Specialusis rėmėjo prizas už idėją'
+    },
+    {
+      id: 'sub_cat2_a',
+      filmTitle: 'Kelio ženklai',
+      directorFirstName: 'Matas',
+      directorLastName: 'Kazlauskas',
+      age: 17,
+      category: 'II Kategorija (14-18 m.)',
+      location: 'Vilnius, Lietuva',
+      institution: 'Licėjus',
+      videoDurationSeconds: 165,
+      synopsis: 'Istorija apie pasirinkimą baigus mokyklą.',
+      status: 'final',
+      inVoting: true
+    },
+    {
+      id: 'sub_rejected',
+      filmTitle: 'Atmestas darbas',
+      directorFirstName: 'Jonas',
+      directorLastName: 'Atmestaitis',
+      age: 16,
+      category: 'II Kategorija (14-18 m.)',
+      status: 'rejected',
+      inVoting: false
+    }
+  ];
+
+  const slides = ceremony.buildCeremonySlides({
+    films: sampleFilms,
+    festivalMeta: { themeLt: 'Mano pašaukimas', themeEn: 'My Purpose', editionYear: '2027' }
+  });
+
+  assert.deepEqual(
+    Array.from(slides.map(s => s.id)),
+    [
+      'intro',
+      'cat-1-intro',
+      'film-sub_cat1_a',
+      'cat-2-intro',
+      'film-sub_cat2_a',
+      'nominations-intro',
+      'nominations-cat1',
+      'nominations-cat2',
+      'outro'
+    ]
+  );
+
+  // Intro & Nominations Intro use transparent backgroundless oak+film logo
+  const introHtml = ceremony.renderSlideMarkup(slides[0]);
+  assert.match(introHtml, /src="assets\/azuolynas-logo-tamsiam-fonui\.png"/);
+  assert.doesNotMatch(introHtml, /IMG_7102_3932b9fb\.png/);
+  assert.match(introHtml, /Mano pašaukimas/);
+
+  const nomIntroHtml = ceremony.renderSlideMarkup(slides.find(s => s.id === 'nominations-intro'));
+  assert.match(nomIntroHtml, /src="assets\/azuolynas-logo-tamsiam-fonui\.png"/);
+  assert.match(nomIntroHtml, /Nominacijos ir Laureatai/);
+
+  // Film with sponsor shows sponsor banner card, film without sponsor omits it
+  const cat1FilmHtml = ceremony.renderSlideMarkup(slides.find(s => s.id === 'film-sub_cat1_a'));
+  assert.match(cat1FilmHtml, /Ugnė Vaitkutė/);
+  assert.match(cat1FilmHtml, /Kauno Kino Partneris/);
+  assert.match(cat1FilmHtml, /https:\/\/example\.test\/partner-logo\.png/);
+  assert.match(cat1FilmHtml, /Specialusis rėmėjo prizas už idėją/);
+
+  const cat2FilmHtml = ceremony.renderSlideMarkup(slides.find(s => s.id === 'film-sub_cat2_a'));
+  assert.match(cat2FilmHtml, /film-scene no-sponsor/);
+  assert.doesNotMatch(cat2FilmHtml, /film-sponsor-col/);
+
+  // Nominations grouped by category contain winner details
+  const nomCat1Html = ceremony.renderSlideMarkup(slides.find(s => s.id === 'nominations-cat1'));
+  assert.match(nomCat1Html, /1-oji vieta — I Kategorija/);
+  assert.match(nomCat1Html, /Mažas žingsnis/);
+
+  // Outro contains QR mount target and voting URL
+  const outroSlide = slides.find(s => s.id === 'outro');
+  const outroHtml = ceremony.renderSlideMarkup(outroSlide);
+  assert.equal(outroSlide.votingUrl, 'https://www.azuolynasfilmfestival.lt/voting.html');
+  assert.match(outroHtml, /id="outroQrContainer"/);
+  assert.match(outroHtml, /www\.azuolynasfilmfestival\.lt\/voting\.html/);
+});
+
+test('Admin modal & Firebase security rules support per-film sponsor assignment and ceremony OBS links', () => {
+  const adminHtml = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+  for (const id of [
+    'mSponsorName',
+    'mSponsorLogoUrl',
+    'mSponsorLogoFile',
+    'mSponsorLogoClearBtn',
+    'mSponsorPreviewWrap',
+    'mSponsorInfo',
+    'btnCopyCeremonyObsUrl'
+  ]) {
+    assert.ok(adminHtml.includes(`id="${id}"`), `admin.html missing #${id}`);
+  }
+  assert.match(adminHtml, /href="\/ceremony\.html"/);
+
+  const subsJs = fs.readFileSync(new URL('../js/submissions.js', import.meta.url), 'utf8');
+  assert.match(subsJs, /sponsorName:\s*sponsorNameVal/);
+  assert.match(subsJs, /sponsors\/\$\{currentEntry\.id\}/);
+  assert.match(subsJs, /updateSponsorPreview/);
+
+  const streamAdminJs = fs.readFileSync(new URL('../js/stream-admin.js', import.meta.url), 'utf8');
+  assert.match(streamAdminJs, /btnCopyCeremonyObsUrl/);
+  assert.match(streamAdminJs, /ceremony\.html\?obs=1/);
+
+  const fsRules = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  assert.match(fsRules, /!\('sponsorName' in data\)/);
+  assert.match(fsRules, /!\('sponsorLogoUrl' in data\)/);
+
+  const stRules = fs.readFileSync(new URL('../storage.rules', import.meta.url), 'utf8');
+  assert.match(stRules, /match \/sponsors\/\{allPaths=\*\*\}/);
+});
+
+

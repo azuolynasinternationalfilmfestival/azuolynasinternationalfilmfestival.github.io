@@ -132,7 +132,11 @@
         "inVoting": { "type": "boolean", "description": "Whether film is active in public voting" },
         "isWinner": { "type": "boolean", "description": "Whether film is an official laureate" },
         "awardTitle": { "type": "string", "description": "Award or nomination title" },
-        "votesCount": { "type": "number", "description": "Audience votes counter" }
+        "votesCount": { "type": "number", "description": "Audience votes counter" },
+        "sponsorName": { "type": "string", "description": "Assigned ceremony sponsor name for this film" },
+        "sponsorLogoUrl": { "type": "string", "description": "Assigned sponsor logo or banner image URL for this film" },
+        "sponsorInfo": { "type": "string", "description": "Optional sponsor note or prize note displayed during the ceremony" },
+        "sponsorStoragePath": { "type": "string", "description": "Firebase Storage path of uploaded sponsor image for cleanup" }
       },
       "required": ["email", "filmTitle", "videoUrl"]
     },

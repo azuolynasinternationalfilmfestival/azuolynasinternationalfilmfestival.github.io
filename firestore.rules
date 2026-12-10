@@ -150,7 +150,11 @@ service cloud.firestore {
         !('place' in data) &&
         !('categoryPlace' in data) &&
         !('audiencePlace' in data) &&
-        !('votesLocked' in data);
+        !('votesLocked' in data) &&
+        !('sponsorName' in data) &&
+        !('sponsorLogoUrl' in data) &&
+        !('sponsorInfo' in data) &&
+        !('sponsorStoragePath' in data);
     }
 
     // 0. Movies Collection: Public read, atomic increment of +1 on 'votes', admin controls rest

@@ -1017,7 +1017,7 @@
                   Valdykite tiesioginės transliacijos būseną, OBS nustatymus ir Cloudflare grotuvo parametrus.
                 </p>
               </div>
-              <div style="display:flex; gap:8px; align-items:center;">
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                 <button type="button" id="btnRefreshStreamAdmin" class="btn-outline btn-xs" style="display:inline-flex; align-items:center; gap:5px;">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
                   <span>Atnaujinti</span>
@@ -1030,6 +1030,13 @@
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
                   <span>OBS Overlay</span>
                 </a>
+                <a href="/ceremony.html" target="_blank" class="btn-solid btn-xs" style="display:inline-flex; align-items:center; gap:6px; background:var(--oak, #C2AA7E); color:#09140E; border-color:var(--oak, #C2AA7E);">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                  <span>Ceremonijos Pristatymas</span>
+                </a>
+                <button type="button" id="btnCopyCeremonyObsUrl" class="btn-outline btn-xs" style="display:inline-flex; align-items:center; gap:5px;" title="Kopijuoti švarią OBS ceremonijos scenos nuorodą (?obs=1)">
+                  <span>OBS Ceremonijos URL</span>
+                </button>
               </div>
             </div>
 
@@ -2460,6 +2467,35 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
           <div class="input-cell">
             <label for="mStreamLink">Nuoroda laiške (nebūtina):</label>
             <input type="url" id="mStreamLink" class="field" placeholder="https://www.azuolynasfilmfestival.lt/">
+          </div>
+        </div>
+
+        <div style="border:1px solid var(--border-color); border-radius:4px; padding:14px; margin-bottom:14px; background:rgba(16,34,24,0.65);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <strong style="font-size:0.84rem; color:var(--accent-light);">Rėmėjo logotipas / baneris šiam filmui (Ceremonijai ir Overlay)</strong>
+            <span id="mSponsorUploadStatus" style="font-size:0.75rem; color:var(--text-muted);"></span>
+          </div>
+          <div class="input-row">
+            <div class="input-cell">
+              <label for="mSponsorName">Rėmėjo pavadinimas:</label>
+              <input type="text" id="mSponsorName" class="field" maxlength="160" placeholder="pvz. Kauno Kino Centras">
+            </div>
+            <div class="input-cell">
+              <label for="mSponsorLogoUrl">Logotipo arba banerio URL (arba įkelkite failą):</label>
+              <input type="url" id="mSponsorLogoUrl" class="field" maxlength="2000" placeholder="https://...">
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <input type="file" id="mSponsorLogoFile" accept="image/*" style="display:none;">
+            <label for="mSponsorLogoFile" class="btn-outline btn-xs" style="cursor:pointer; margin:0;">Įkelti rėmėjo logotipą / banerį</label>
+            <button type="button" id="mSponsorLogoClearBtn" class="btn-outline btn-xs">Išvalyti rėmėją</button>
+            <div id="mSponsorPreviewWrap" style="display:none; align-items:center; gap:10px; background:#FFFFFF; border:1px solid #C2AA7E; border-radius:4px; padding:5px 10px;">
+              <img id="mSponsorPreviewImg" src="" alt="Rėmėjo peržiūra" style="max-height:36px; max-width:140px; object-fit:contain; display:block;">
+            </div>
+          </div>
+          <div class="input-cell" style="margin-bottom:0;">
+            <label for="mSponsorInfo">Papildoma rėmėjo žinutė / prizas prie šio filmo (nebūtina):</label>
+            <input type="text" id="mSponsorInfo" class="field" maxlength="400" placeholder="pvz. Specialusis rėmėjo prizas už kūrybišką montažą">
           </div>
         </div>
 

@@ -521,7 +521,10 @@ function initGraphicsManager() {
       country: f.country || f.location || "Lietuva",
       duration: f.videoDurationSeconds ? `${f.videoDurationSeconds}s` : (f.duration || ""),
       synopsis: f.synopsis || "",
-      awardTitle: f.awardTitle || ""
+      awardTitle: f.awardTitle || "",
+      sponsorName: f.sponsorName || "",
+      sponsorLogoUrl: f.sponsorLogoUrl || "",
+      sponsorInfo: f.sponsorInfo || ""
     });
 
     const nowPlaying = npFilm ? toBroadcastFilm(npFilm) : (saved.nowPlaying || null);

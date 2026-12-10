@@ -1112,6 +1112,14 @@ function setupCopyButtons() {
       navigator.clipboard.writeText(code).then(() => showToast("Cloudflare Stream iframe kodas nukopijuotas!", "success"));
     });
   }
+
+  const copyCeremonyObsBtn = document.getElementById("btnCopyCeremonyObsUrl");
+  if (copyCeremonyObsBtn) {
+    copyCeremonyObsBtn.addEventListener("click", () => {
+      const url = `${window.location.origin}/ceremony.html?obs=1`;
+      navigator.clipboard.writeText(url).then(() => showToast("OBS Ceremonijos URL nukopijuotas!", "success"));
+    });
+  }
 }
 
 function escapeHtml(str) {

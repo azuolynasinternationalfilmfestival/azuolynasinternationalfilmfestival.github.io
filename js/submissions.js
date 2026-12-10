@@ -311,7 +311,10 @@ function renderTable() {
       <td data-label="Data" class="text-date">${escapeSubsHtml(dateStr)}</td>
       <td data-label="Kūrėjas"><strong>${escapeSubsHtml(authorDisplay)}</strong><br><span class="text-muted-sm">${escapeSubsHtml(metaSubline)}</span></td>
       <td data-label="Amžius / Kat.">${escapeSubsHtml(sub.age || "")} m.<br><span class="text-muted-sm">${escapeSubsHtml(sub.category || "")}</span></td>
-      <td data-label="Filmas"><strong style="color:var(--text-color);">${safeTitle}</strong></td>
+      <td data-label="Filmas">
+        <strong style="color:var(--text-color);">${safeTitle}</strong>
+        ${(sub.sponsorName || sub.sponsorLogoUrl) ? `<div class="text-muted-sm" style="color:var(--accent-light); margin-top:2px;">Rėmėjas: ${escapeSubsHtml(sub.sponsorName || "Priskirtas baneris")}</div>` : ""}
+      </td>
       <td data-label="Balsai">
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
           <strong id="voteCountBadge_${safeId}" style="color:var(--accent-light); font-size:1.05rem;">${Number(sub.votesCount || 0)}</strong>
@@ -478,12 +481,19 @@ async function deleteSubmission(id) {
     const callerEmail = sessionStorage.getItem("admin_user_email") || "azuolynasfilmfestival@gmail.com";
     const storagePath = entry.storagePath || (entry.videoUrl && entry.videoUrl.includes('/o/') ? decodeURIComponent(entry.videoUrl.match(/\/o\/([^?#]+)/)?.[1] || '') : null);
 
-    // 1. Delete associated Storage file (handles storagePath and videoUrl)
+    // 1. Delete associated Storage file (handles storagePath and videoUrl) and sponsor banner if any
     if (storagePath && storage && typeof storage.ref === "function") {
       try {
         await storage.ref(storagePath).delete();
       } catch (stErr) {
         console.warn("Storage deletion notice:", stErr.message);
+      }
+    }
+    if (entry.sponsorStoragePath && storage && typeof storage.ref === "function") {
+      try {
+        await storage.ref(entry.sponsorStoragePath).delete();
+      } catch (spErr) {
+        console.warn("Sponsor storage deletion notice:", spErr.message);
       }
     }
 
@@ -659,11 +669,22 @@ function initEntryModal() {
       const awardVal = awardInput ? awardInput.value.trim() : "";
       const juryPlaceInput = document.getElementById("mJuryPlace");
       const juryPlaceVal = juryPlaceInput && juryPlaceInput.value ? Number(juryPlaceInput.value) : null;
+      const sponsorNameVal = (document.getElementById("mSponsorName")?.value || "").trim();
+      const sponsorLogoUrlVal = (document.getElementById("mSponsorLogoUrl")?.value || "").trim();
+      const sponsorInfoVal = (document.getElementById("mSponsorInfo")?.value || "").trim();
+      const sponsorFileInput = document.getElementById("mSponsorLogoFile");
+      const sponsorStoragePathVal = (sponsorFileInput && sponsorFileInput.dataset && sponsorFileInput.dataset.storagePath)
+        ? sponsorFileInput.dataset.storagePath.trim()
+        : "";
 
       // 1. Clean JSON-serializable updates for backend server
       const serverUpdates = {
         status: newStatus,
-        inVoting: Boolean(inVotingVal)
+        inVoting: Boolean(inVotingVal),
+        sponsorName: sponsorNameVal,
+        sponsorLogoUrl: sponsorLogoUrlVal,
+        sponsorInfo: sponsorInfoVal,
+        sponsorStoragePath: sponsorStoragePathVal
       };
 
       if (newStatus === "winner") {
@@ -691,6 +712,26 @@ function initEntryModal() {
         : null;
       if (fsFieldValue && typeof fsFieldValue.serverTimestamp === "function") {
         fsUpdateData.lastUpdated = fsFieldValue.serverTimestamp();
+      }
+      if (sponsorNameVal) {
+        fsUpdateData.sponsorName = sponsorNameVal;
+      } else if (fsFieldValue && typeof fsFieldValue.delete === "function") {
+        fsUpdateData.sponsorName = fsFieldValue.delete();
+      }
+      if (sponsorLogoUrlVal) {
+        fsUpdateData.sponsorLogoUrl = sponsorLogoUrlVal;
+      } else if (fsFieldValue && typeof fsFieldValue.delete === "function") {
+        fsUpdateData.sponsorLogoUrl = fsFieldValue.delete();
+      }
+      if (sponsorInfoVal) {
+        fsUpdateData.sponsorInfo = sponsorInfoVal;
+      } else if (fsFieldValue && typeof fsFieldValue.delete === "function") {
+        fsUpdateData.sponsorInfo = fsFieldValue.delete();
+      }
+      if (sponsorStoragePathVal) {
+        fsUpdateData.sponsorStoragePath = sponsorStoragePathVal;
+      } else if (fsFieldValue && typeof fsFieldValue.delete === "function") {
+        fsUpdateData.sponsorStoragePath = fsFieldValue.delete();
       }
       if (newStatus === "winner") {
         fsUpdateData.isWinner = true;
@@ -841,6 +882,14 @@ function initEntryModal() {
 
         currentEntry.status = newStatus;
         currentEntry.inVoting = Boolean(inVotingVal);
+        if (sponsorNameVal) currentEntry.sponsorName = sponsorNameVal;
+        else delete currentEntry.sponsorName;
+        if (sponsorLogoUrlVal) currentEntry.sponsorLogoUrl = sponsorLogoUrlVal;
+        else delete currentEntry.sponsorLogoUrl;
+        if (sponsorInfoVal) currentEntry.sponsorInfo = sponsorInfoVal;
+        else delete currentEntry.sponsorInfo;
+        if (sponsorStoragePathVal) currentEntry.sponsorStoragePath = sponsorStoragePathVal;
+        else delete currentEntry.sponsorStoragePath;
         if (newStatus === "winner") {
           currentEntry.isWinner = true;
           if (awardVal) currentEntry.awardTitle = awardVal;
@@ -861,6 +910,84 @@ function initEntryModal() {
         mSaveBtn.disabled = false;
       }
     });
+  }
+
+  // Per-film sponsor upload, live URL preview & clear controls
+  const sponsorUrlInput = document.getElementById("mSponsorLogoUrl");
+  const sponsorFileInput = document.getElementById("mSponsorLogoFile");
+  const sponsorClearBtn = document.getElementById("mSponsorLogoClearBtn");
+  const sponsorStatusEl = document.getElementById("mSponsorUploadStatus");
+
+  if (sponsorUrlInput) {
+    sponsorUrlInput.addEventListener("input", () => {
+      updateSponsorPreview(sponsorUrlInput.value);
+    });
+  }
+
+  if (sponsorClearBtn) {
+    sponsorClearBtn.addEventListener("click", () => {
+      if (document.getElementById("mSponsorName")) document.getElementById("mSponsorName").value = "";
+      if (sponsorUrlInput) sponsorUrlInput.value = "";
+      if (document.getElementById("mSponsorInfo")) document.getElementById("mSponsorInfo").value = "";
+      if (sponsorFileInput) {
+        sponsorFileInput.value = "";
+        sponsorFileInput.dataset.storagePath = "";
+      }
+      if (sponsorStatusEl) sponsorStatusEl.textContent = "Rėmėjo duomenys išvalyti (paspauskite Išsaugoti).";
+      updateSponsorPreview("");
+    });
+  }
+
+  if (sponsorFileInput) {
+    sponsorFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !currentEntry) return;
+      if (!file.type || !file.type.startsWith("image/")) {
+        showToast("Pasirinkite paveikslėlio failą (PNG, JPG, WEBP, SVG).", "error");
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        showToast("Rėmėjo logotipas negali viršyti 5 MB.", "error");
+        return;
+      }
+      if (!storage || typeof storage.ref !== "function") {
+        showToast("Firebase Storage neprieinamas — įklijuokite paveikslėlio URL.", "error");
+        return;
+      }
+      try {
+        if (sponsorStatusEl) sponsorStatusEl.textContent = "Įkeliama į saugyklą...";
+        const safeName = String(file.name || "sponsor.png").replace(/[^a-zA-Z0-9._-]+/g, "_");
+        const path = `sponsors/${currentEntry.id}_${Date.now()}_${safeName}`;
+        const ref = storage.ref(path);
+        const snap = await ref.put(file, {
+          contentType: file.type,
+          cacheControl: "public, max-age=31536000"
+        });
+        const downloadUrl = await snap.ref.getDownloadURL();
+        if (sponsorUrlInput) sponsorUrlInput.value = downloadUrl;
+        sponsorFileInput.dataset.storagePath = path;
+        updateSponsorPreview(downloadUrl);
+        if (sponsorStatusEl) sponsorStatusEl.textContent = "Įkelta — paspauskite Išsaugoti.";
+        showToast("Rėmėjo logotipas sėkmingai įkeltas!", "success");
+      } catch (err) {
+        if (sponsorStatusEl) sponsorStatusEl.textContent = "Įkėlimo klaida.";
+        showToast("Nepavyko įkelti rėmėjo logotipo: " + err.message, "error");
+      }
+    });
+  }
+}
+
+function updateSponsorPreview(rawUrl) {
+  const wrap = document.getElementById("mSponsorPreviewWrap");
+  const img = document.getElementById("mSponsorPreviewImg");
+  if (!wrap || !img) return;
+  const safe = safeSubmissionUrl(rawUrl);
+  if (safe) {
+    img.src = safe;
+    wrap.style.display = "inline-flex";
+  } else {
+    img.src = "";
+    wrap.style.display = "none";
   }
 }
 
@@ -1021,6 +1148,21 @@ function openModal(id) {
   document.getElementById("mEmailTemplate").value = "none";
   document.getElementById("mCustomText").value = "";
   document.getElementById("mStreamLink").value = "";
+
+  const mSponsorName = document.getElementById("mSponsorName");
+  const mSponsorLogoUrl = document.getElementById("mSponsorLogoUrl");
+  const mSponsorInfo = document.getElementById("mSponsorInfo");
+  const mSponsorFile = document.getElementById("mSponsorLogoFile");
+  const mSponsorStatus = document.getElementById("mSponsorUploadStatus");
+  if (mSponsorName) mSponsorName.value = currentEntry.sponsorName || "";
+  if (mSponsorLogoUrl) mSponsorLogoUrl.value = currentEntry.sponsorLogoUrl || "";
+  if (mSponsorInfo) mSponsorInfo.value = currentEntry.sponsorInfo || "";
+  if (mSponsorFile) {
+    mSponsorFile.value = "";
+    mSponsorFile.dataset.storagePath = currentEntry.sponsorStoragePath || "";
+  }
+  if (mSponsorStatus) mSponsorStatus.textContent = "";
+  updateSponsorPreview(currentEntry.sponsorLogoUrl || "");
 
   const modal = document.getElementById("entryModal");
   if (modal) modal.classList.add("active");

@@ -72,6 +72,12 @@ service firebase.storage {
       allow write, delete: if isTopAdmin();
     }
 
+    // Per-film Ceremony Sponsors & Banners: public read (OBS/ceremony graphics), admin write & delete
+    match /sponsors/{allPaths=**} {
+      allow read: if true;
+      allow write, delete: if isTopAdmin();
+    }
+
     // Default: public read, top admin write & delete only
     match /{allPaths=**} {
       allow read: if true;

@@ -1724,7 +1724,20 @@ app.get('/api/logs', (req, res) => {
 app.get('/api/submissions', (req, res) => {
   try {
     const data = loadSubmissionsData();
-    res.status(200).json({ success: true, submissions: ((data && data.submissions) || []).filter(film => film.inVoting === true || film.isWinner === true).map(({ id, name, filmTitle, category, videoUrl, inVoting, isWinner, votesCount, status }) => ({ id, name, filmTitle, category, videoUrl, inVoting, isWinner, votesCount, status })) });
+    res.status(200).json({
+      success: true,
+      submissions: ((data && data.submissions) || [])
+        .filter(film => film.inVoting === true || film.isWinner === true)
+        .map(({
+          id, name, directorFirstName, directorLastName, age, location, institution, synopsis,
+          filmTitle, category, videoUrl, inVoting, isWinner, awardTitle, juryPlace, votesCount, status,
+          sponsorName, sponsorLogoUrl, sponsorInfo
+        }) => ({
+          id, name, directorFirstName, directorLastName, age, location, institution, synopsis,
+          filmTitle, category, videoUrl, inVoting, isWinner, awardTitle, juryPlace, votesCount, status,
+          sponsorName, sponsorLogoUrl, sponsorInfo
+        }))
+    });
   } catch (e) {
     console.warn('[Submissions API Notice]:', e.message);
     res.status(200).json({ success: true, submissions: [] });
@@ -5123,6 +5136,26 @@ app.post('/api/admin/submissions/update', async (req, res) => {
     }
     if (cleanUpdates.awardTitle) {
       fsFields.awardTitle = { stringValue: String(cleanUpdates.awardTitle) };
+    }
+    if (cleanUpdates.sponsorName !== undefined) {
+      fsFields.sponsorName = cleanUpdates.sponsorName
+        ? { stringValue: String(cleanUpdates.sponsorName) }
+        : { nullValue: null };
+    }
+    if (cleanUpdates.sponsorLogoUrl !== undefined) {
+      fsFields.sponsorLogoUrl = cleanUpdates.sponsorLogoUrl
+        ? { stringValue: String(cleanUpdates.sponsorLogoUrl) }
+        : { nullValue: null };
+    }
+    if (cleanUpdates.sponsorInfo !== undefined) {
+      fsFields.sponsorInfo = cleanUpdates.sponsorInfo
+        ? { stringValue: String(cleanUpdates.sponsorInfo) }
+        : { nullValue: null };
+    }
+    if (cleanUpdates.sponsorStoragePath !== undefined) {
+      fsFields.sponsorStoragePath = cleanUpdates.sponsorStoragePath
+        ? { stringValue: String(cleanUpdates.sponsorStoragePath) }
+        : { nullValue: null };
     }
     if (Object.keys(fsFields).length > 0) {
       try {
