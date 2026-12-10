@@ -10765,6 +10765,1126 @@ footer,
   display: none;
 }
 
+/* ==========================================================================
+   Art-Directed Editorial Redesign Layer (Homepage, Editions Chronicle,
+   Terms Ledger, Spotlight FAQ, Categories, Archive, Submit Guide, 4 Editions)
+   ========================================================================== */
+
+/* 1. Live Audience Voting Status Strip below Hero Facts */
+.home-voting-banner {
+  background: var(--surf, #102218);
+  border-top: 1px solid var(--moss, #234632);
+  border-bottom: 1px solid var(--moss, #234632);
+  padding: 18px 0;
+}
+
+.home-voting-banner.is-open {
+  background: #142B1E;
+  border-top-color: var(--oak, #C2AA7E);
+  border-bottom-color: var(--oak, #C2AA7E);
+}
+
+.home-voting-banner-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 28px;
+}
+
+.home-voting-banner-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 18px;
+  min-width: 0;
+}
+
+.home-voting-status-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted, #9FB09D);
+}
+
+.home-voting-banner.is-open .home-voting-status-kicker {
+  color: var(--oak, #C2AA7E);
+}
+
+.home-voting-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted, #9FB09D);
+  flex-shrink: 0;
+}
+
+.home-voting-banner.is-open .home-voting-dot {
+  background: var(--leaf, #7FA67E);
+}
+
+.home-voting-status-text {
+  margin: 0;
+  color: var(--paper, #DDE3D0);
+  font-size: 0.96rem;
+  line-height: 1.45;
+}
+
+.home-voting-banner.is-closed .home-voting-status-text {
+  color: var(--muted, #9FB09D);
+}
+
+.home-voting-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.home-voting-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 4px;
+  background: var(--oak, #C2AA7E);
+  color: #09140E;
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.home-voting-cta:hover,
+.home-voting-cta:focus-visible {
+  background: #CFB98E;
+  color: #09140E;
+}
+
+.home-voting-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--paper, #DDE3D0);
+  font-weight: 600;
+  font-size: 0.88rem;
+  text-decoration: none;
+  border-bottom: 1px solid var(--bark, #8C6E49);
+}
+
+.home-voting-link:hover,
+.home-voting-link:focus-visible {
+  color: var(--oak, #C2AA7E);
+  border-bottom-color: var(--oak, #C2AA7E);
+}
+
+/* 2. Homepage Editions Chronicle (#editions) — Featured Lead + Hairline Ledger */
+#editions .editions-showcase-grid.editions-chronicle {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+.edition-feature-lead {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  padding: 28px 0 36px;
+  border-top: 2px solid var(--oak, #C2AA7E);
+  border-bottom: 1px solid var(--moss, #234632);
+  align-items: center;
+}
+
+.edition-feature-media {
+  position: relative;
+  overflow: hidden;
+  border-radius: 4px;
+  border: 1px solid var(--moss, #234632);
+  background: var(--surf, #102218);
+  aspect-ratio: 16 / 10;
+}
+
+.edition-feature-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.edition-feature-body {
+  text-align: left;
+  min-width: 0;
+}
+
+.edition-kicker-line {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--oak, #C2AA7E);
+  margin-bottom: 10px;
+}
+
+.edition-feature-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4.2vw, 3.1rem);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: var(--paper, #DDE3D0);
+  margin: 0 0 12px;
+  text-wrap: balance;
+}
+
+.edition-feature-text {
+  color: var(--muted, #9FB09D);
+  font-size: 1rem;
+  line-height: 1.62;
+  margin: 0 0 20px;
+  max-width: 56ch;
+}
+
+.edition-feature-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 20px;
+}
+
+.edition-ledger-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.edition-ledger-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px 24px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--moss, #234632);
+  align-items: baseline;
+  text-align: left;
+}
+
+.edition-ledger-year {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 3vw, 2.3rem);
+  font-weight: 700;
+  color: var(--oak, #C2AA7E);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.edition-ledger-info {
+  min-width: 0;
+}
+
+.edition-ledger-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--paper, #DDE3D0);
+  margin: 0 0 4px;
+}
+
+.edition-ledger-meta {
+  font-size: 0.85rem;
+  color: var(--leaf, #7FA67E);
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.edition-ledger-desc {
+  margin: 0;
+  color: var(--muted, #9FB09D);
+  font-size: 0.94rem;
+  line-height: 1.55;
+  max-width: 60ch;
+}
+
+.edition-ledger-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  justify-content: flex-start;
+}
+
+.edition-open-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 4px;
+  border: 1px solid var(--bark, #8C6E49);
+  background: transparent;
+  color: var(--paper, #DDE3D0);
+  font-weight: 600;
+  font-size: 0.88rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.edition-open-link:hover,
+.edition-open-link:focus-visible {
+  border-color: var(--oak, #C2AA7E);
+  color: var(--oak, #C2AA7E);
+  background: #102218;
+}
+
+.edition-share-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.edition-share-inline .btn-share-icon {
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 4px;
+  border: 1px solid var(--moss, #234632);
+  background: transparent;
+  color: var(--muted, #9FB09D);
+  padding: 6px 10px;
+}
+
+.edition-share-inline .btn-share-icon:hover {
+  border-color: var(--oak, #C2AA7E);
+  color: var(--oak, #C2AA7E);
+}
+
+@media (min-width: 860px) {
+  .edition-feature-lead {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 44px;
+    padding: 36px 0 44px;
+  }
+
+  .edition-ledger-row {
+    grid-template-columns: 110px minmax(0, 1fr) auto;
+    gap: 28px;
+    padding: 24px 0;
+  }
+
+  .edition-ledger-actions {
+    justify-content: flex-end;
+  }
+}
+
+/* 3. Homepage Terms Ledger (#terms) — Asymmetric Pull-Quote + Numbered Hairline Rules */
+.ed-rules-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px 52px;
+  padding: 28px 0 12px;
+  border-top: 1px solid var(--moss, #234632);
+}
+
+.ed-rules-manifest {
+  border-top: 2px solid var(--oak, #C2AA7E);
+  padding-top: 18px;
+  text-align: left;
+}
+
+.ed-rules-manifest p {
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 2.2vw, 1.42rem);
+  line-height: 1.48;
+  color: var(--paper, #DDE3D0);
+  margin: 0 0 18px;
+}
+
+.ed-rules-manifest .inline-help-row {
+  border-top: 1px solid var(--moss, #234632);
+  padding: 16px 0 0;
+  margin-top: 16px;
+  justify-content: flex-start;
+  background: transparent;
+}
+
+#terms .rule-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#terms .rule-items li {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  gap: 14px;
+  align-items: baseline;
+  padding: 18px 0;
+  border: none;
+  border-bottom: 1px solid var(--moss, #234632);
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+}
+
+#terms .rule-items li:first-child {
+  border-top: 1px solid var(--moss, #234632);
+}
+
+#terms .rule-idx {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  color: var(--oak, #C2AA7E);
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 0;
+  justify-content: flex-start;
+}
+
+@media (min-width: 900px) {
+  .ed-rules-layout {
+    grid-template-columns: minmax(260px, 0.85fr) minmax(0, 1.35fr);
+    align-items: start;
+  }
+
+  .ed-rules-manifest {
+    position: sticky;
+    top: 96px;
+  }
+}
+
+/* 4. Homepage FAQ Spotlight (#faq) — Matte Split Replacing Translucent Card */
+.faq-editorial-spotlight {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px 48px;
+  background: var(--surf, #102218);
+  border: 1px solid var(--moss, #234632);
+  border-top: 2px solid var(--oak, #C2AA7E);
+  border-radius: 4px;
+  padding: 28px 24px;
+}
+
+.faq-editorial-intro {
+  text-align: left;
+}
+
+.faq-editorial-intro h3 {
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 2.6vw, 1.95rem);
+  color: var(--paper, #DDE3D0);
+  margin: 0 0 12px;
+  text-wrap: balance;
+}
+
+.faq-editorial-intro p {
+  color: var(--muted, #9FB09D);
+  font-size: 0.96rem;
+  line-height: 1.62;
+  margin: 0 0 22px;
+  max-width: 44ch;
+}
+
+.faq-editorial-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.faq-editorial-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.faq-editorial-row {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: 14px;
+  align-items: start;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--moss, #234632);
+  color: var(--paper, #DDE3D0);
+  font-size: 0.94rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.faq-editorial-row:first-child {
+  border-top: 1px solid var(--moss, #234632);
+}
+
+.faq-editorial-row svg {
+  color: var(--oak, #C2AA7E);
+  margin-top: 2px;
+}
+
+@media (min-width: 900px) {
+  .faq-editorial-spotlight {
+    grid-template-columns: minmax(280px, 0.85fr) minmax(0, 1.25fr);
+    padding: 36px 38px;
+    align-items: start;
+  }
+}
+
+/* 5. Categories & Awards (#categories) — Two Editorial Columns + Unboxed Awards Strip */
+.cat-editorial-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  border-top: 2px solid var(--oak, #C2AA7E);
+  border-bottom: 1px solid var(--moss, #234632);
+  margin-bottom: 32px;
+}
+
+.cat-editorial-col {
+  padding: 26px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--moss, #234632);
+}
+
+.cat-editorial-col:last-child {
+  border-bottom: none;
+}
+
+.cat-editorial-col .cat-label {
+  color: var(--oak, #C2AA7E);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.cat-editorial-col .cat-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2.6vw, 1.85rem);
+  font-weight: 700;
+  color: var(--paper, #DDE3D0);
+  margin-bottom: 10px;
+}
+
+.cat-editorial-col .cat-desc {
+  color: var(--muted, #9FB09D);
+  font-size: 0.96rem;
+  line-height: 1.6;
+  max-width: 48ch;
+}
+
+@media (min-width: 820px) {
+  .cat-editorial-split {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .cat-editorial-col {
+    padding: 32px 34px 32px 0;
+    border-bottom: none;
+    border-right: 1px solid var(--moss, #234632);
+  }
+
+  .cat-editorial-col:last-child {
+    padding: 32px 0 32px 34px;
+    border-right: none;
+  }
+}
+
+.awards-editorial-strip {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px 36px;
+  align-items: center;
+  background: var(--surf, #102218);
+  border: 1px solid var(--moss, #234632);
+  border-radius: 4px;
+  padding: 24px;
+}
+
+.awards-editorial-copy {
+  text-align: left;
+}
+
+.awards-editorial-kicker {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--oak, #C2AA7E);
+  margin-bottom: 10px;
+}
+
+.awards-inline-list {
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 2.2vw, 1.5rem);
+  font-weight: 600;
+  color: var(--paper, #DDE3D0);
+  line-height: 1.45;
+  margin: 0;
+}
+
+.awards-inline-dot {
+  color: var(--bark, #8C6E49);
+  margin: 0 10px;
+}
+
+.awards-editorial-strip .prize-showcase {
+  margin: 0;
+}
+
+.awards-editorial-strip .prize-showcase img {
+  border-radius: 4px;
+  border: 1px solid var(--moss, #234632);
+}
+
+@media (min-width: 860px) {
+  .awards-editorial-strip {
+    grid-template-columns: 1fr minmax(280px, 420px);
+    padding: 28px 32px;
+  }
+}
+
+/* 6. Archive, Ceremony Spotlight, Player & Submit Hub Refinement (Zero Blobs/Slop) */
+#archive .ceremony-showcase-box {
+  background: var(--surf, #102218);
+  border: 1px solid var(--moss, #234632);
+  border-top: 2px solid var(--oak, #C2AA7E);
+  border-radius: 4px;
+  padding: 28px 24px;
+  box-shadow: none;
+}
+
+#archive .ceremony-showcase-box::before {
+  display: none;
+}
+
+#archive .ceremony-location-tag {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--bark, #8C6E49);
+  border-radius: 0;
+  padding: 0 0 4px;
+  color: var(--oak, #C2AA7E);
+}
+
+#archive .ceremony-mosaic-card,
+#archive .archive-card {
+  border-radius: 4px;
+  background: #0D1B13;
+  border: 1px solid var(--moss, #234632);
+  box-shadow: none;
+}
+
+#archive .photo-albums-tabs {
+  border-bottom: 1px solid var(--moss, #234632);
+  gap: 4px;
+  padding-bottom: 0;
+}
+
+#archive .photo-album-tab {
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 10px 14px;
+  min-height: 44px;
+}
+
+#archive .photo-album-tab.active {
+  background: transparent;
+  color: var(--oak, #C2AA7E);
+  border-bottom-color: var(--oak, #C2AA7E);
+}
+
+.player-card,
+.submit-form-card,
+.submit-guide-card,
+.submit-guide-card.highlight {
+  background: var(--surf, #102218);
+  border: 1px solid var(--moss, #234632);
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+.submit-guide-card.highlight {
+  border-top: 2px solid var(--oak, #C2AA7E);
+}
+
+.submit-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.submit-checklist-item {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--moss, #234632);
+  align-items: baseline;
+}
+
+.submit-checklist-item:last-child {
+  border-bottom: none;
+}
+
+.submit-check-bullet {
+  width: auto;
+  height: auto;
+  min-width: 24px;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  color: var(--oak, #C2AA7E);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sidebar-faq-item {
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--moss, #234632);
+}
+
+.sidebar-faq-item:first-child {
+  border-top: 1px solid var(--moss, #234632);
+}
+
+/* ==========================================================================
+   Four Distinct Visual Identities Across Edition Pages (2027, 2026, 2025, 2022)
+   ========================================================================== */
+
+/* Edition 2027 — Contemporary Festival Call with Milestone Dossier */
+body.ed-edition-2027 .ed-top {
+  background: #09140E;
+  border-bottom: 1px solid var(--moss, #234632);
+}
+
+.ed-top-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px;
+  align-items: end;
+}
+
+.ed-dossier {
+  background: var(--surf, #102218);
+  border: 1px solid var(--moss, #234632);
+  border-top: 2px solid var(--oak, #C2AA7E);
+  border-radius: 4px;
+  padding: 20px 22px;
+  text-align: left;
+}
+
+.ed-dossier-title {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--oak, #C2AA7E);
+  margin: 0 0 12px;
+}
+
+.ed-dossier-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ed-dossier-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--moss, #234632);
+  font-size: 0.9rem;
+}
+
+.ed-dossier-list li span {
+  color: var(--muted, #9FB09D);
+}
+
+.ed-dossier-list li strong {
+  color: var(--paper, #DDE3D0);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 900px) {
+  .ed-top-split {
+    grid-template-columns: minmax(0, 1.25fr) minmax(290px, 0.75fr);
+    gap: 44px;
+  }
+}
+
+/* Edition 2026 — Retrospective Broadsheet (Dark Matte Ledger, Pullquote & Contact Sheet) */
+body.ed-edition-2026 .ed-top {
+  background: #0D1B13;
+  border-bottom: 1px solid var(--oak, #C2AA7E);
+}
+
+body.ed-edition-2026 .ed-facts {
+  background: #09140E;
+  color: var(--paper, #DDE3D0);
+  border-bottom: 1px solid var(--oak, #C2AA7E);
+}
+
+body.ed-edition-2026 .ed-facts dl > div {
+  border-color: var(--moss, #234632);
+}
+
+body.ed-edition-2026 .ed-facts dt {
+  color: var(--oak, #C2AA7E);
+  opacity: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 12px;
+}
+
+body.ed-edition-2026 .ed-facts dd {
+  color: var(--paper, #DDE3D0);
+}
+
+.ed-pullquote {
+  margin: 0 0 26px;
+  padding: 20px 0;
+  border-top: 1px solid var(--oak, #C2AA7E);
+  border-bottom: 1px solid var(--moss, #234632);
+  text-align: left;
+}
+
+.ed-pullquote blockquote {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.8vw, 1.75rem);
+  line-height: 1.32;
+  color: var(--paper, #DDE3D0);
+}
+
+.ed-pullquote cite {
+  font-style: normal;
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--oak, #C2AA7E);
+  font-weight: 700;
+}
+
+.ed-2026-contact {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+@media (min-width: 900px) {
+  .ed-2026-contact {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .ed-2026-contact-stack {
+    display: grid;
+    gap: 20px;
+  }
+}
+
+/* Edition 2025 — Heritage Chronicle (Deep Forest Surface + Top Oak Rule) */
+body.ed-edition-2025 .ed-top {
+  background: #0F2318;
+  border-bottom: 1px solid var(--moss, #234632);
+}
+
+body.ed-edition-2025 .ed-facts {
+  background: #142B1E;
+  color: var(--paper, #DDE3D0);
+  border-top: 2px solid var(--oak, #C2AA7E);
+  border-bottom: 1px solid var(--moss, #234632);
+}
+
+body.ed-edition-2025 .ed-facts dl > div {
+  border-color: var(--moss, #234632);
+}
+
+body.ed-edition-2025 .ed-facts dt {
+  color: var(--sage, #AEBD9F);
+  opacity: 1;
+}
+
+body.ed-edition-2025 .ed-facts dd {
+  color: var(--paper, #DDE3D0);
+}
+
+/* Edition 2022 — Inaugural Online Broadcast Edition (Minimalist Dark Stage) */
+body.ed-edition-2022 .ed-top {
+  background: #07100B;
+  border-bottom: 1px solid var(--moss, #234632);
+}
+
+.ed-broadcast-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-top: 18px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--leaf, #7FA67E);
+  font-variant-numeric: tabular-nums;
+}
+
+body.ed-edition-2022 .ed-facts {
+  background: #102218;
+  color: var(--paper, #DDE3D0);
+  border-top: 1px solid var(--moss, #234632);
+  border-bottom: 1px solid var(--moss, #234632);
+}
+
+body.ed-edition-2022 .ed-facts dl > div {
+  border-color: var(--moss, #234632);
+}
+
+body.ed-edition-2022 .ed-facts dt {
+  color: var(--muted, #9FB09D);
+  opacity: 1;
+}
+
+body.ed-edition-2022 .ed-facts dd {
+  color: var(--oak, #C2AA7E);
+}
+
+/* ==========================================================================
+   Museum-Index Editorial FAQ Page (lt/faq.html & en/faq.html)
+   ========================================================================== */
+body.faq-page-body .faq-hero-badge {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--bark, #8C6E49);
+  border-radius: 0;
+  padding: 0 0 6px;
+  color: var(--oak, #C2AA7E);
+}
+
+body.faq-page-body .faq-search-box {
+  background: var(--surf, #102218);
+  border: 1px solid var(--moss, #234632);
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+body.faq-page-body .faq-editorial-shell {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px 48px;
+  align-items: start;
+}
+
+body.faq-page-body .faq-category-nav {
+  justify-content: flex-start;
+  margin: 0;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--moss, #234632);
+  gap: 6px 14px;
+}
+
+body.faq-page-body .faq-nav-pill {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 10px 4px;
+  min-height: 44px;
+  color: var(--muted, #9FB09D);
+  justify-content: space-between;
+}
+
+body.faq-page-body .faq-nav-pill:hover {
+  background: transparent;
+  color: var(--paper, #DDE3D0);
+}
+
+body.faq-page-body .faq-nav-pill.active {
+  background: transparent;
+  color: var(--oak, #C2AA7E);
+  border-bottom-color: var(--oak, #C2AA7E);
+}
+
+body.faq-page-body .faq-pill-badge {
+  background: transparent;
+  color: var(--muted, #9FB09D);
+  font-variant-numeric: tabular-nums;
+  padding: 0 0 0 6px;
+}
+
+body.faq-page-body .faq-nav-pill.active .faq-pill-badge {
+  background: transparent;
+  color: var(--oak, #C2AA7E);
+}
+
+body.faq-page-body .faq-accordion-container {
+  gap: 0;
+  max-width: none;
+  margin: 0;
+  border-top: 1px solid var(--moss, #234632);
+}
+
+body.faq-page-body .faq-card-item {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--moss, #234632);
+  border-radius: 0;
+}
+
+body.faq-page-body .faq-card-item:hover,
+body.faq-page-body .faq-card-item.open {
+  background: rgba(16, 34, 24, 0.55);
+}
+
+body.faq-page-body .faq-card-header {
+  padding: 20px 6px;
+  min-height: 56px;
+}
+
+body.faq-page-body .faq-category-tag {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  color: var(--oak, #C2AA7E);
+  letter-spacing: 0.1em;
+}
+
+body.faq-page-body .faq-chevron-icon {
+  background: transparent;
+  border: 1px solid var(--moss, #234632);
+  border-radius: 4px;
+  width: 34px;
+  height: 34px;
+}
+
+body.faq-page-body .faq-card-item.open .faq-chevron-icon {
+  background: var(--oak, #C2AA7E);
+  border-color: var(--oak, #C2AA7E);
+  color: #09140E;
+}
+
+body.faq-page-body .faq-card-body {
+  padding: 12px 6px 22px;
+}
+
+@media (min-width: 960px) {
+  body.faq-page-body .faq-editorial-shell {
+    grid-template-columns: 240px minmax(0, 1fr);
+    padding-top: 12px;
+  }
+
+  body.faq-page-body .faq-category-nav {
+    position: sticky;
+    top: 96px;
+    flex-direction: column;
+    align-items: stretch;
+    border-bottom: none;
+    border-right: 1px solid var(--moss, #234632);
+    padding: 0 20px 0 0;
+    gap: 2px;
+  }
+
+  body.faq-page-body .faq-nav-pill {
+    width: 100%;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(35, 70, 50, 0.5);
+  }
+
+  body.faq-page-body .faq-nav-pill.active {
+    border-bottom-color: var(--oak, #C2AA7E);
+  }
+}
+
+body.faq-page-body .faq-bottom-callout {
+  max-width: none;
+  margin-top: 40px;
+  background: var(--surf, #102218);
+  border: 1px solid var(--moss, #234632);
+  border-top: 2px solid var(--oak, #C2AA7E);
+  border-radius: 4px;
+}
+
+body.faq-page-body .faq-callout-icon-wrap {
+  border-radius: 4px;
+  background: #09140E;
+  border: 1px solid var(--moss, #234632);
+  color: var(--oak, #C2AA7E);
+}
+
+.winner-deliberation-box {
+  background: var(--surf, #102218);
+  border: 1px solid var(--moss, #234632);
+  border-top: 2px solid var(--oak, #C2AA7E);
+  border-radius: 4px;
+}
+
+.winner-deliberation-meta {
+  margin: 14px auto 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--moss, #234632);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--oak, #C2AA7E);
+  letter-spacing: 0.02em;
+}
+
+.winner-card {
+  border: 1px solid var(--moss, #234632);
+  border-radius: 4px;
+}
+
+.winner-card:hover {
+  transform: none;
+  border-color: var(--bark, #8C6E49);
+}
+
+.winner-card.top-honor {
+  background: #13281C;
+  border-color: var(--oak, #C2AA7E);
+}
+
+.winner-badge {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  color: var(--oak, #C2AA7E);
+  letter-spacing: 0.09em;
+}
+
+.winner-thumb-box {
+  border-radius: 4px;
+  border: 1px solid var(--moss, #234632);
+}
+
+.winner-meta-inline {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--oak, #C2AA7E);
+  letter-spacing: 0.02em;
+}
+
+.film-card {
+  border: 1px solid var(--moss, #234632);
+  border-radius: 4px;
+}
+
 @media print {
   body.printing-qr-card > *:not(#tokenQrPrintSheet) {
     display: none !important;

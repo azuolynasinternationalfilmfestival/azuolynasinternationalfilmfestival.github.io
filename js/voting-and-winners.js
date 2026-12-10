@@ -230,11 +230,13 @@
                 ? "Tarptautinė vertinimo komisija kartu renka 1-osios, 2-osios ir 3-iosios vietų laureatus abiejose amžiaus grupėse. Oficialūs nugalėtojai bus paskelbti apdovanojimų ceremonijoje Kauno tarptautinėje gimnazijoje 2027 m. balandžio 27 d."
                 : "The international festival jury jointly selects 1st, 2nd, and 3rd place laureates in both age categories. Official winners will be unveiled during the award ceremony at Kaunas International Gymnasium on April 27, 2027."}
             </p>
-            <div class="winner-deliberation-pills">
-              <span class="chip">${isLt ? "I Kategorija (10–13): 1–3 vietos" : "Category I (10–13): 1st–3rd"}</span>
-              <span class="chip">${isLt ? "II Kategorija (14–18): 1–3 vietos" : "Category II (14–18): 1st–3rd"}</span>
-              <span class="chip">${isLt ? "Žiūrovų Simpatijų Prizas" : "Audience Choice Award"}</span>
-            </div>
+            <p class="winner-deliberation-meta">
+              <span>${isLt ? "I Kategorija (10–13): 1–3 vietos" : "Category I (10–13): 1st–3rd"}</span>
+              &middot;
+              <span>${isLt ? "II Kategorija (14–18): 1–3 vietos" : "Category II (14–18): 1st–3rd"}</span>
+              &middot;
+              <span>${isLt ? "Žiūrovų Simpatijų Prizas" : "Audience Choice Award"}</span>
+            </p>
           </div>
         `;
         return;
@@ -314,11 +316,8 @@
                 <div class="winner-director-line">
                   <strong>${participantName}</strong>
                 </div>
-                <div>${w.institution ? `${w.institution} • ` : ""}${w.location || ""}</div>
-                <div class="winner-tags-row">
-                  <span class="winner-tag-pill">${w.category || (isLt ? "Konkursas" : "Competition")}</span>
-                  ${w.deviceModel ? `<span class="winner-tag-pill">${w.deviceModel}</span>` : ""}
-                </div>
+                <div>${w.institution ? `${w.institution} &middot; ` : ""}${w.location || ""}</div>
+                <div class="winner-meta-inline">${w.category || (isLt ? "Konkursas" : "Competition")}${w.deviceModel ? ` &middot; ${w.deviceModel}` : ""}</div>
                 ${synopsis ? `<div class="winner-synopsis-teaser">“${synopsis}”</div>` : ""}
               </div>
             </div>
@@ -534,7 +533,7 @@
               <h3 class="lb-widget-heading">${isLt ? "Balsų skaičius ir lyderiai kol kas slepiami" : "Vote counts & standings stay hidden until reveal"}</h3>
             </div>
             <div class="lb-widget-meta">
-              ${isLt ? `${films.length} filmai • Rezultatai bus atskleisti ceremonijoje` : `${films.length} films • Results will be revealed at the ceremony`}
+              ${isLt ? `${films.length} filmai · Rezultatai bus atskleisti ceremonijoje` : `${films.length} films · Results will be revealed at the ceremony`}
             </div>
           </div>
         `;
@@ -574,7 +573,7 @@
             <h3 class="lb-widget-heading">${isLt ? "TOP 5 Lyderių Lentelė" : "Top 5 Films Leaderboard"}</h3>
           </div>
           <div class="lb-widget-meta">
-            ${isLt ? `Iš viso balsų: ${totalVotes} • ${films.length} filmai` : `Total votes: ${totalVotes} • ${films.length} films`}
+            ${isLt ? `Iš viso balsų: ${totalVotes} · ${films.length} filmai` : `Total votes: ${totalVotes} · ${films.length} films`}
           </div>
         </div>
         <div class="lb-rows-list">
@@ -586,7 +585,7 @@
             const rankClass = idx < 3 ? `rank-${idx + 1}` : "";
             const isVoted = userVotedFilmId === film.id;
             const director = formatParticipantName(film) || (isLt ? "Autorius" : "Filmmaker");
-            const cat = film.category ? ` • ${film.category}` : "";
+            const cat = film.category ? ` · ${film.category}` : "";
 
             return `
               <button type="button" class="lb-row-btn ${isVoted ? "is-user-voted" : ""}" onclick="if (typeof openPublicModal === 'function') openPublicModal('${safeText(film.id)}')" title="${isLt ? "Peržiūrėti filmą" : "Watch film"}">
@@ -740,7 +739,7 @@
               <div class="film-card-title">${film.filmTitle || (isLt ? "Bevardis filmas" : "Untitled Film")}</div>
               <div class="film-card-meta">
                 <strong style="color:var(--text-color);">${formatParticipantName(film)}</strong><br>
-                <span>${film.category || ""} • ${film.location || ""}</span>
+                <span>${film.category || ""}${film.location ? ` · ${film.location}` : ""}</span>
                 ${film.institution ? `<br><small style="color:var(--text-subtle);">${film.institution}</small>` : ""}
               </div>
             </div>
@@ -836,7 +835,7 @@
       const directorName = formatParticipantName(film);
       document.getElementById("voteConfirmFilmTitle").textContent = film.filmTitle || (isLt ? "Filmas" : "Film");
       document.getElementById("voteConfirmDirector").textContent = directorName ? `${isLt ? "Režisierius" : "Director"}: ${directorName}` : "";
-      document.getElementById("voteConfirmCategory").textContent = film.category ? `${film.category} • ${film.location || ""}` : "";
+      document.getElementById("voteConfirmCategory").textContent = film.category ? `${film.category}${film.location ? ` · ${film.location}` : ""}` : "";
 
       modal.classList.add("active");
     },

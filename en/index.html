@@ -391,6 +391,21 @@
       <div class="x"><small>Entry fee</small><b>€0</b><small>free entry</small></div>
     </div>
 
+    <div id="homeVotingBanner" class="home-voting-banner is-closed" aria-live="polite">
+      <div class="wrap home-voting-banner-inner">
+        <div class="home-voting-banner-copy">
+          <span class="home-voting-status-kicker" id="homeVotingKicker">
+            <span class="home-voting-dot" aria-hidden="true"></span>
+            <span id="homeVotingStateLabel">Audience Voting Closed</span>
+          </span>
+          <p class="home-voting-status-text" id="homeVotingDesc">Audience Choice voting opens on ceremony day — April 27, 2027.</p>
+        </div>
+        <div class="home-voting-banner-actions">
+          <a href="../voting.html?lang=en" id="homeVotingCta" class="home-voting-link">Voting Portal &rarr;</a>
+        </div>
+      </div>
+    </div>
+
     <div class="oak-frame">
       <div class="oak-holes"></div>
       <div class="oak-carousel" id="heroPhotoCarousel" aria-roledescription="carousel" aria-label="Festival highlights">
@@ -589,27 +604,24 @@
           <h2 class="section-heading">Official Festival Editions</h2>
         </div>
 
-        <div class="editions-showcase-grid" id="editionsContainer">
-          <!-- 2027 Upcoming Edition Card -->
-          <div class="edition-card-item">
-            <div class="edition-card-bg" style="background-image: url('https://i.postimg.cc/vmKKp6m6/ceremonija-2026-03-6612.jpg');"></div>
-            <div class="edition-card-overlay"></div>
-            <div class="edition-card-details">
-              <span class="edition-card-badge">2027 Upcoming Edition</span>
-              <h3 class="edition-card-title">FEST 2027</h3>
-              <div class="edition-card-date">April 27, 2027</div>
-              <p class="edition-card-text">Theme: “MY PURPOSE”. Short films up to 3 mins shot exclusively on smartphones. Gala screening & ceremony.</p>
-              <a href="azuolynas-fest-2027.html" class="btn-solid btn-full">View FEST 2027 Edition</a>
-              <div class="edition-social-share">
-                <span class="share-prompt">Share highlight:</span>
-                <div class="share-btns">
+        <div class="editions-showcase-grid editions-chronicle" id="editionsContainer">
+          <!-- Featured 2027 Upcoming Edition -->
+          <article class="edition-feature-lead">
+            <div class="edition-feature-media">
+              <img src="https://i.postimg.cc/vmKKp6m6/ceremonija-2026-03-6612.jpg" alt="FEST 2027" width="1200" height="750" loading="lazy" decoding="async">
+            </div>
+            <div class="edition-feature-body">
+              <div class="edition-kicker-line">2027 Upcoming Edition · April 27, 2027</div>
+              <h3 class="edition-feature-title">FEST 2027</h3>
+              <p class="edition-feature-text">Theme: “MY PURPOSE”. Short films up to 3 mins shot exclusively on smartphones and tablets. Submissions are open now.</p>
+              <div class="edition-feature-actions">
+                <a href="azuolynas-fest-2027.html" class="ed-go">View FEST 2027 Edition <span aria-hidden="true">&rarr;</span></a>
+                <div class="edition-share-inline">
                   <button type="button" class="btn-share-icon btn-share-fb" onclick="FestivalShare.shareEditionFacebook('2027', 'FEST 2027', 'azuolynas-fest-2027.html')" title="Share on Facebook" aria-label="Share on Facebook">
                     <svg class="share-icon" viewBox="0 0 24 24"><path fill="currentColor" d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-                    <span>Facebook</span>
                   </button>
                   <button type="button" class="btn-share-icon btn-share-ig" onclick="FestivalShare.shareEditionInstagram('2027', 'FEST 2027', 'azuolynas-fest-2027.html', 'Theme: MY PURPOSE')" title="Share on Instagram" aria-label="Share on Instagram">
                     <svg class="share-icon" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
-                    <span>Instagram</span>
                   </button>
                   <button type="button" class="btn-share-icon btn-share-copy" onclick="FestivalShare.copyLink('azuolynas-fest-2027.html', 'FEST 2027 link copied!')" title="Copy link" aria-label="Copy link">
                     <svg class="share-icon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
@@ -617,35 +629,53 @@
                 </div>
               </div>
             </div>
-          </div>
+          </article>
 
-          <!-- 2026 Edition Card -->
-          <div class="edition-card-item">
-            <div class="edition-card-bg" style="background-image: url('https://i.postimg.cc/vmKKp6m6/ceremonija-2026-03-6612.jpg');"></div>
-            <div class="edition-card-overlay"></div>
-            <div class="edition-card-details">
-              <span class="edition-card-badge">2026 Edition</span>
-              <h3 class="edition-card-title">FEST 2026</h3>
-              <div class="edition-card-date">April 30th, 2026</div>
-              <p class="edition-card-text">Theme: “What If” • Youth film celebration at Kaunas International Gymnasium: four continents on one screen! Discover winners, stories, and ceremony highlights.</p>
-              <a href="azuolynas-fest-2026.html" class="btn-solid btn-full">View FEST 2026 Overview</a>
-              <div class="edition-social-share">
-                <span class="share-prompt">Share highlight:</span>
-                <div class="share-btns">
+          <!-- Editions Archive Ledger -->
+          <div class="edition-ledger-list">
+            <article class="edition-ledger-row">
+              <div class="edition-ledger-year">2026</div>
+              <div class="edition-ledger-info">
+                <h3 class="edition-ledger-title">FEST 2026</h3>
+                <div class="edition-ledger-meta">April 30, 2026 · Kaunas International Gymnasium</div>
+                <p class="edition-ledger-desc">Theme: “What If” · Four continents on one screen: explore the laureates, gallery, and ceremony highlights.</p>
+              </div>
+              <div class="edition-ledger-actions">
+                <a href="azuolynas-fest-2026.html" class="edition-open-link">Open FEST 2026 &rarr;</a>
+                <div class="edition-share-inline">
                   <button type="button" class="btn-share-icon btn-share-fb" onclick="FestivalShare.shareEditionFacebook('2026', 'FEST 2026', 'azuolynas-fest-2026.html')" title="Share on Facebook" aria-label="Share on Facebook">
                     <svg class="share-icon" viewBox="0 0 24 24"><path fill="currentColor" d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-                    <span>Facebook</span>
-                  </button>
-                  <button type="button" class="btn-share-icon btn-share-ig" onclick="FestivalShare.shareEditionInstagram('2026', 'FEST 2026', 'azuolynas-fest-2026.html', 'Youth film celebration at Kaunas International Gymnasium: four continents on one screen!')" title="Share on Instagram" aria-label="Share on Instagram">
-                    <svg class="share-icon" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
-                    <span>Instagram</span>
                   </button>
                   <button type="button" class="btn-share-icon btn-share-copy" onclick="FestivalShare.copyLink('azuolynas-fest-2026.html', 'FEST 2026 link copied!')" title="Copy link" aria-label="Copy link">
                     <svg class="share-icon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
                   </button>
                 </div>
               </div>
-            </div>
+            </article>
+
+            <article class="edition-ledger-row">
+              <div class="edition-ledger-year">2025</div>
+              <div class="edition-ledger-info">
+                <h3 class="edition-ledger-title">FEST 2025</h3>
+                <div class="edition-ledger-meta">2025 · Kaunas International Gymnasium</div>
+                <p class="edition-ledger-desc">Fifth annual festival screening, ceremony recording, and official laureates archive.</p>
+              </div>
+              <div class="edition-ledger-actions">
+                <a href="azuolynas-fest-2025.html" class="edition-open-link">Open FEST 2025 &rarr;</a>
+              </div>
+            </article>
+
+            <article class="edition-ledger-row">
+              <div class="edition-ledger-year">2022</div>
+              <div class="edition-ledger-info">
+                <h3 class="edition-ledger-title">FEST 2022</h3>
+                <div class="edition-ledger-meta">May 27, 2022 · Inaugural Edition</div>
+                <p class="edition-ledger-desc">The first Ąžuolynas International Students Film Festival live broadcast edition.</p>
+              </div>
+              <div class="edition-ledger-actions">
+                <a href="azuolynas-fest-2022.html" class="edition-open-link">Open FEST 2022 &rarr;</a>
+              </div>
+            </article>
           </div>
         </div>
       </div>
@@ -658,44 +688,43 @@
           <h2 class="section-heading">Terms and Conditions</h2>
         </div>
 
-        <div class="content-card">
-          <ul class="rule-items">
-            <li>
-              <span class="rule-idx">1</span>
-              <span id="dynRule1">The film must be shot on a smartphone or tablet.</span>
-            </li>
-            <li>
-              <span class="rule-idx">2</span>
-              <span id="dynRule2">The maximum runtime is strictly 3 minutes (180 seconds), including titles and credits.</span>
-            </li>
-            <li>
-              <span class="rule-idx">3</span>
-              <span id="dynRule3">Each participant may submit only one film.</span>
-            </li>
-            <li>
-              <span class="rule-idx">4</span>
-              <span id="dynRule4">Every film must include burned-in or embedded English subtitles.</span>
-            </li>
-            <li>
-              <span class="rule-idx">5</span>
-              <span id="dynRule5">Artificial intelligence (AI) may ONLY be used for auxiliary graphics or music/sound when needed—it is STRICTLY NOT allowed for generating video (scenes) or other main parts of the film. The entire film must be created by the child/student themselves without adult help.</span>
-            </li>
-          </ul>
-
-          <div class="policy-callout">
+        <div class="ed-rules-layout">
+          <div class="ed-rules-manifest">
             <p id="dynPolicyText">
               We celebrate genuine student filmmaking: the entire film must be created by the child or student themselves without adult help. AI may only assist with supporting graphics or music/sound when needed—never to generate video scenes or core film elements.
             </p>
+            <div class="inline-help-row">
+              <span>Have questions about the rules or equipment?</span>
+              <a href="faq.html" class="inline-help-link">Full FAQ</a>
+              <span class="inline-help-sep" aria-hidden="true">&middot;</span>
+              <a href="#submit" class="inline-help-link">Submit Your Film</a>
+              <span class="inline-help-sep" aria-hidden="true">&middot;</span>
+              <a href="mailto:azuolynasfilmfestival@gmail.com" class="inline-help-link">azuolynasfilmfestival@gmail.com</a>
+            </div>
           </div>
 
-          <div class="inline-help-row">
-            <span>Have questions about the rules or equipment?</span>
-            <a href="faq.html" class="inline-help-link">Full FAQ &amp; Answers</a>
-            <span class="inline-help-sep" aria-hidden="true">&middot;</span>
-            <a href="#submit" class="inline-help-link">Submit Your Film</a>
-            <span class="inline-help-sep" aria-hidden="true">&middot;</span>
-            <a href="mailto:azuolynasfilmfestival@gmail.com" class="inline-help-link">azuolynasfilmfestival@gmail.com</a>
-          </div>
+          <ul class="rule-items">
+            <li>
+              <span class="rule-idx">01</span>
+              <span id="dynRule1">The film must be shot on a smartphone or tablet.</span>
+            </li>
+            <li>
+              <span class="rule-idx">02</span>
+              <span id="dynRule2">The maximum runtime is strictly 3 minutes (180 seconds), including titles and credits.</span>
+            </li>
+            <li>
+              <span class="rule-idx">03</span>
+              <span id="dynRule3">Each participant may submit only one film.</span>
+            </li>
+            <li>
+              <span class="rule-idx">04</span>
+              <span id="dynRule4">Every film must include burned-in or embedded English subtitles.</span>
+            </li>
+            <li>
+              <span class="rule-idx">05</span>
+              <span id="dynRule5">Artificial intelligence (AI) may ONLY be used for auxiliary graphics or music/sound when needed—it is STRICTLY NOT allowed for generating video (scenes) or other main parts of the film. The entire film must be created by the child/student themselves without adult help.</span>
+            </li>
+          </ul>
         </div>
       </div>
     </section>
@@ -710,46 +739,45 @@
           </p>
         </div>
 
-        <!-- Streamlined FAQ Spotlight Card -->
-        <div class="faq-streamlined-card">
-          <div class="faq-streamlined-info">
+        <div class="faq-editorial-spotlight">
+          <div class="faq-editorial-intro">
             <h3>What to Know Before You Film</h3>
             <p>
               Here are the key rules in plain language so you know everything before hitting record. Open our full FAQ page anytime to search for specific answers.
             </p>
-            <div class="faq-streamlined-highlights">
-              <div class="faq-streamlined-pill-row">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
-                <span><strong>Devices:</strong> Smartphones and tablets only (DSLRs or cinema cameras are not permitted).</span>
-              </div>
-              <div class="faq-streamlined-pill-row">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                <span><strong>Runtime:</strong> Strictly up to 3 minutes (180s) total, including titles and credits.</span>
-              </div>
-              <div class="faq-streamlined-pill-row">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                <span><strong>Independent Work:</strong> The entire film must be made by the student (aged 10–18) without adult help.</span>
-              </div>
-              <div class="faq-streamlined-pill-row">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                <span><strong>AI Policy:</strong> AI may ONLY be used for auxiliary graphics or music/sound when needed—strictly NOT for generating video scenes or main parts.</span>
-              </div>
-              <div class="faq-streamlined-pill-row">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M7 15h4M13 15h4M7 11h10"></path></svg>
-                <span><strong>Subtitles:</strong> Burned-in or embedded English subtitles are required in every film.</span>
-              </div>
+            <div class="faq-editorial-actions">
+              <a href="faq.html" class="btn-solid" style="display:inline-flex; align-items:center; gap:8px;">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <span>Full FAQ with Search</span>
+              </a>
+              <a href="#submit" class="btn-outline">
+                Fill Application &rarr;
+              </a>
             </div>
           </div>
 
-          <div class="faq-streamlined-actions">
-            <a href="faq.html" class="btn-solid" style="display:inline-flex; align-items:center; gap:8px;">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              <span>Full FAQ with Search</span>
-            </a>
-            <a href="#submit" class="btn-outline">
-              Fill Application &rarr;
-            </a>
-          </div>
+          <ul class="faq-editorial-list">
+            <li class="faq-editorial-row">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+              <span><strong>Devices:</strong> Smartphones and tablets only (DSLRs or cinema cameras are not permitted).</span>
+            </li>
+            <li class="faq-editorial-row">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              <span><strong>Runtime:</strong> Strictly up to 3 minutes (180s) total, including titles and credits.</span>
+            </li>
+            <li class="faq-editorial-row">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              <span><strong>Independent Work:</strong> The entire film must be made by the student (aged 10–18) without adult help.</span>
+            </li>
+            <li class="faq-editorial-row">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              <span><strong>AI Policy:</strong> AI may ONLY be used for auxiliary graphics or music/sound when needed—strictly NOT for generating video scenes or main parts.</span>
+            </li>
+            <li class="faq-editorial-row">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M7 15h4M13 15h4M7 11h10"></path></svg>
+              <span><strong>Subtitles:</strong> Burned-in or embedded English subtitles are required in every film.</span>
+            </li>
+          </ul>
         </div>
       </div>
     </section>
@@ -761,27 +789,29 @@
           <h2 class="section-heading">Two Age Categories &amp; Awards</h2>
         </div>
 
-        <div class="two-col-grid">
-          <div class="content-card cat-border">
+        <div class="cat-editorial-split">
+          <div class="cat-editorial-col">
             <div class="cat-label">Category I</div>
             <div class="cat-title" id="dynCat1Age">From 10 to 13 years old</div>
             <div class="cat-desc" id="dynCat1Desc">Fresh ideas, bold experiments, and first stories from younger filmmakers.</div>
           </div>
 
-          <div class="content-card cat-border">
+          <div class="cat-editorial-col">
             <div class="cat-label">Category II</div>
             <div class="cat-title" id="dynCat2Age">From 14 to 18 years old</div>
             <div class="cat-desc" id="dynCat2Desc">Deeper storytelling, confident framing, and personal style from older students.</div>
           </div>
         </div>
 
-        <div class="awards-panel">
-          <div class="awards-panel-title">Official Awards</div>
-          <div class="awards-chips">
-            <span class="chip">1st Place</span>
-            <span class="chip">2nd Place</span>
-            <span class="chip">3rd Place</span>
-            <span class="chip">Audience Choice Award</span>
+        <div class="awards-editorial-strip">
+          <div class="awards-editorial-copy">
+            <div class="awards-editorial-kicker">Official Awards</div>
+            <p class="awards-inline-list">
+              <span>1st Place</span><span class="awards-inline-dot" aria-hidden="true">&middot;</span>
+              <span>2nd Place</span><span class="awards-inline-dot" aria-hidden="true">&middot;</span>
+              <span>3rd Place</span><span class="awards-inline-dot" aria-hidden="true">&middot;</span>
+              <span>Audience Choice Award</span>
+            </p>
           </div>
 
           <figure class="prize-showcase" onclick="openLightboxFromSrc(document.getElementById('dynPrizeImg').src, 'Laureates, 2026-04-30')">
@@ -1761,8 +1791,29 @@
       if (data.cat2Age) setTxt("dynCat2Age", data.cat2Age);
       if (data.cat2Desc) setTxt("dynCat2Desc", data.cat2Desc);
 
+      const isVotingOpen = d.votingActive === true && d.votingOpen !== false && d.showVoting !== false;
+      const votingBanner = document.getElementById("homeVotingBanner");
+      if (votingBanner) {
+        votingBanner.classList.toggle("is-open", isVotingOpen);
+        votingBanner.classList.toggle("is-closed", !isVotingOpen);
+        const stateLbl = document.getElementById("homeVotingStateLabel");
+        const descLbl = document.getElementById("homeVotingDesc");
+        const ctaEl = document.getElementById("homeVotingCta");
+        if (stateLbl) {
+          stateLbl.textContent = isVotingOpen ? "Audience Voting Open Now" : "Audience Voting Closed";
+        }
+        if (descLbl) {
+          descLbl.textContent = isVotingOpen
+            ? "Every festival attendee has one official vote for the Audience Choice Award."
+            : "Audience Choice voting opens on ceremony day — April 27, 2027.";
+        }
+        if (ctaEl) {
+          ctaEl.className = isVotingOpen ? "home-voting-cta" : "home-voting-link";
+          ctaEl.innerHTML = isVotingOpen ? "Vote Now &rarr;" : "Voting Portal &rarr;";
+        }
+      }
+
       if (window.FestivalVoting && typeof window.FestivalVoting.setSettings === "function") {
-        const isVotingOpen = d.votingActive === true && d.votingOpen !== false && d.showVoting !== false;
         window.FestivalVoting.setSettings({
           votingOpen: isVotingOpen,
           showVotingResults: d.showVotingResults === true
@@ -1860,7 +1911,7 @@
       return `index.html#editions`;
     };
 
-    container.innerHTML = sorted.map((ed) => {
+    const normalizeEd = (ed) => {
       const year = String(ed.year || '2026').trim();
       const pageUrl = resolveEnEditionUrl(ed, year);
       const displayTitle = ed.titleEn || ed.title || ('FEST ' + year);
@@ -1870,41 +1921,66 @@
       const safeSub = displaySub.replace(/'/g, "\\'");
       const isLegacy2026 = year === '2026' && (!ed.updatedAt || String(ed.updatedAt) < '2026-11-23T09:00:00.000Z') && (!ed.heroImage || String(ed.heroImage).includes('firebasestorage.app/o/IMG_') || String(ed.dateEn || ed.date || '').includes('17'));
       const resolvedDate = isLegacy2026 ? 'April 30, 2026' : displayDate;
-      const resolvedSub = isLegacy2026
-        ? "Theme: 'What If' • Kaunas International Gymnasium."
-        : displaySub;
+      const resolvedSub = isLegacy2026 ? "Theme: 'What If' • Kaunas International Gymnasium." : displaySub;
       const rawHero = ed.heroImage && !String(ed.heroImage).includes('firebasestorage.app/o/IMG_') ? ed.heroImage : '';
       const cardHero = rawHero || 'https://i.postimg.cc/vmKKp6m6/ceremonija-2026-03-6612.jpg';
-      return `
-      <div class="edition-card-item">
-        <div class="edition-card-bg" style="background-image: url('${cardHero}');"></div>
-        <div class="edition-card-overlay"></div>
-        <div class="edition-card-details">
-          <span class="edition-card-badge">${year} Edition</span>
-          <h3 class="edition-card-title">${displayTitle}</h3>
-          <div class="edition-card-date">${resolvedDate}</div>
-          <p class="edition-card-text">${resolvedSub}</p>
-          <a href="${pageUrl}" class="btn-solid btn-full">View ${displayTitle} Overview</a>
-          <div class="edition-social-share">
-            <span class="share-prompt">Share highlight:</span>
-            <div class="share-btns">
-              <button type="button" class="btn-share-icon btn-share-fb" onclick="FestivalShare.shareEditionFacebook('${year}', '${safeTitle}', '${pageUrl}')" title="Share on Facebook" aria-label="Share on Facebook">
+      return { year, pageUrl, displayTitle, safeTitle, safeSub, resolvedDate, resolvedSub, cardHero };
+    };
+
+    const lead = normalizeEd(sorted[0]);
+    const rest = sorted.slice(1).map(normalizeEd);
+
+    const leadHtml = `
+      <article class="edition-feature-lead">
+        <div class="edition-feature-media">
+          <img src="${lead.cardHero}" alt="${lead.displayTitle}" width="1200" height="750" loading="lazy" decoding="async">
+        </div>
+        <div class="edition-feature-body">
+          <div class="edition-kicker-line">${lead.year} Edition${lead.resolvedDate ? ' · ' + lead.resolvedDate : ''}</div>
+          <h3 class="edition-feature-title">${lead.displayTitle}</h3>
+          <p class="edition-feature-text">${lead.resolvedSub}</p>
+          <div class="edition-feature-actions">
+            <a href="${lead.pageUrl}" class="ed-go">View ${lead.displayTitle} Edition <span aria-hidden="true">&rarr;</span></a>
+            <div class="edition-share-inline">
+              <button type="button" class="btn-share-icon btn-share-fb" onclick="FestivalShare.shareEditionFacebook('${lead.year}', '${lead.safeTitle}', '${lead.pageUrl}')" title="Share on Facebook" aria-label="Share on Facebook">
                 <svg class="share-icon" viewBox="0 0 24 24"><path fill="currentColor" d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-                <span>Facebook</span>
               </button>
-              <button type="button" class="btn-share-icon btn-share-ig" onclick="FestivalShare.shareEditionInstagram('${year}', '${safeTitle}', '${pageUrl}', '${safeSub}')" title="Share on Instagram" aria-label="Share on Instagram">
+              <button type="button" class="btn-share-icon btn-share-ig" onclick="FestivalShare.shareEditionInstagram('${lead.year}', '${lead.safeTitle}', '${lead.pageUrl}', '${lead.safeSub}')" title="Share on Instagram" aria-label="Share on Instagram">
                 <svg class="share-icon" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
-                <span>Instagram</span>
               </button>
-              <button type="button" class="btn-share-icon btn-share-copy" onclick="FestivalShare.copyLink('${pageUrl}', 'FEST ${year} link copied!')" title="Copy link" aria-label="Copy link">
+              <button type="button" class="btn-share-icon btn-share-copy" onclick="FestivalShare.copyLink('${lead.pageUrl}', 'FEST ${lead.year} link copied!')" title="Copy link" aria-label="Copy link">
                 <svg class="share-icon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
               </button>
             </div>
           </div>
         </div>
-      </div>
-      `;
-    }).join("");
+      </article>
+    `;
+
+    const restHtml = rest.length ? `<div class="edition-ledger-list">${rest.map(item => `
+      <article class="edition-ledger-row">
+        <div class="edition-ledger-year">${item.year}</div>
+        <div class="edition-ledger-info">
+          <h3 class="edition-ledger-title">${item.displayTitle}</h3>
+          <div class="edition-ledger-meta">${item.resolvedDate}</div>
+          <p class="edition-ledger-desc">${item.resolvedSub}</p>
+        </div>
+        <div class="edition-ledger-actions">
+          <a href="${item.pageUrl}" class="edition-open-link">Open ${item.displayTitle} &rarr;</a>
+          <div class="edition-share-inline">
+            <button type="button" class="btn-share-icon btn-share-fb" onclick="FestivalShare.shareEditionFacebook('${item.year}', '${item.safeTitle}', '${item.pageUrl}')" title="Share on Facebook" aria-label="Share on Facebook">
+              <svg class="share-icon" viewBox="0 0 24 24"><path fill="currentColor" d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+            </button>
+            <button type="button" class="btn-share-icon btn-share-copy" onclick="FestivalShare.copyLink('${item.pageUrl}', 'FEST ${item.year} link copied!')" title="Copy link" aria-label="Copy link">
+              <svg class="share-icon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            </button>
+          </div>
+        </div>
+      </article>
+    `).join("")}</div>` : "";
+
+    container.classList.add("editions-chronicle");
+    container.innerHTML = leadHtml + restHtml;
   }
 
   let hasHomeContentOverride = false;
