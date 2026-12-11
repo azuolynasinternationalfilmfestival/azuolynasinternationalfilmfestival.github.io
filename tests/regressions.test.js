@@ -1899,9 +1899,10 @@ test('ceremony.html and js/ceremony.js build Intro -> Category I & Films -> Cate
   assert.match(cat2FilmHtml, /film-scene no-sponsor/);
   assert.doesNotMatch(cat2FilmHtml, /film-sponsor-col/);
 
-  // Nominations grouped by category contain winner details
+  // Nominations grouped by category contain English winner details
   const nomCat1Html = ceremony.renderSlideMarkup(slides.find(s => s.id === 'nominations-cat1'));
-  assert.match(nomCat1Html, /1-oji vieta — I Kategorija/);
+  assert.match(nomCat1Html, /1st Place — Category I/);
+  assert.doesNotMatch(nomCat1Html, /1-oji vieta/);
   assert.match(nomCat1Html, /Mažas žingsnis/);
 
   // Outro contains QR mount target and voting URL
@@ -2129,6 +2130,10 @@ test('Broadcast graphics are 100% English, support separate HTML scene downloads
     ],
     ceremonyMeta: ctx.FestivalCeremony.normalizeCeremonyMeta({
       editionYear: '2027',
+      themeLt: 'Mano pašaukimas',
+      themeEn: 'My Purpose',
+      cat1Title: 'Jaunučiai kūrėjai',
+      outroHeading: 'Balsuokite už mėgstamiausią filmą!',
       typographyScale: 'cinema',
       animationStyle: 'none',
       showObsLogo: false
@@ -2142,7 +2147,13 @@ test('Broadcast graphics are 100% English, support separate HTML scene downloads
     'Tiesioginės transliacijos rezultatai',
     'Balsų iš viso',
     'Režisierius:',
-    'Rėmėjas'
+    'Rėmėjas',
+    'Mano pašaukimas',
+    'Jaunučiai kūrėjai',
+    'Balsuokite už mėgstamiausią filmą',
+    'I Kategorija',
+    'II Kategorija',
+    '1-oji vieta'
   ];
 
   // Separate scene downloads

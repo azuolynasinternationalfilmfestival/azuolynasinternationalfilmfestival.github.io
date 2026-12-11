@@ -150,6 +150,116 @@
     return `<div style="font-size:13px; color:#09140E; font-weight:700; text-align:center; padding:12px;">${escapeHtml(targetUrl)}</div>`;
   }
 
+  function containsLithuanianText(str) {
+    if (!str || typeof str !== "string") return false;
+    const withoutProperNames = str
+      .replace(/Ąžuolyn(as|o|ui|e|u)?/gi, "Azuolynas")
+      .replace(/Vytauto/gi, "Vytauto")
+      .replace(/Kaun(as|o|e)/gi, "Kaunas");
+    if (/[ąčęėįšųūžĄČĘĖĮŠŲŪŽ]/.test(withoutProperNames)) return true;
+    return /\b(kategorija|pirmoji|antroji|jaunuč|vyresn|balsuok|skenuok|ačiū|pašaukimas|pavasaris|ruduo|žiema|vasara|laureat|nominacij|režisier|rėmėj|žiūrov|trukmė|balsų|eteryje|lietuva|pradinukai|mokykla|gimnazija|tarptautinis|mokinių|filmų|festivalis|kūrėjams|dalyvis|vieta)\b/i.test(str);
+  }
+
+  function coerceEnglishText(val, fallback) {
+    if (typeof val !== "string") return fallback;
+    const trimmed = val.trim();
+    if (!trimmed) return fallback;
+    return containsLithuanianText(trimmed) ? fallback : trimmed;
+  }
+
+  function translateLocationEnglish(rawLoc) {
+    const val = String(rawLoc || "").trim();
+    if (!val) return "Lithuania";
+    return val
+      .replace(/\bLietuva\b/gi, "Lithuania")
+      .replace(/\bLietuvoje\b/gi, "Lithuania")
+      .replace(/\bVilniaus\b/gi, "Vilnius")
+      .replace(/\bKauno\b/gi, "Kaunas")
+      .replace(/\bKlaipėdos\b/gi, "Klaipeda")
+      .replace(/\bŠiaulių\b/gi, "Siauliai")
+      .replace(/\bPanevėžio\b/gi, "Panevezys")
+      .replace(/\bAlytaus\b/gi, "Alytus")
+      .replace(/\bMarijampolės\b/gi, "Marijampole")
+      .trim();
+  }
+
+  function translateCategoryEnglish(rawCat, age) {
+    const cat = String(rawCat || "").toLowerCase();
+    if (/\bii\b/.test(cat) || cat.includes("senior") || cat.includes("14-18") || cat.includes("14–18") || cat.includes("antroji")) {
+      return "Category II · Senior · 14–18 yrs";
+    }
+    if (/\bi\b/.test(cat) || cat.includes("junior") || cat.includes("10-13") || cat.includes("10–13") || cat.includes("pirmoji")) {
+      return "Category I · Junior · 10–13 yrs";
+    }
+    const nAge = Number(age);
+    if (!Number.isNaN(nAge) && nAge >= 14) return "Category II · Senior · 14–18 yrs";
+    if (!Number.isNaN(nAge) && nAge > 0 && nAge <= 13) return "Category I · Junior · 10–13 yrs";
+    return containsLithuanianText(String(rawCat || "")) ? "Competition Programme" : (String(rawCat || "").trim() || "Competition Programme");
+  }
+
+  function translateAwardEnglish(rawAward, juryPlace) {
+    const raw = String(rawAward || "").trim();
+    const placeFallback = juryPlace ? `Place ${juryPlace}` : "";
+    if (!raw) return placeFallback;
+    let out = raw
+      .replace(/1-oji\s+vieta/gi, "1st Place")
+      .replace(/2-oji\s+vieta/gi, "2nd Place")
+      .replace(/3-oji\s+vieta/gi, "3rd Place")
+      .replace(/(\d+)-oji\s+vieta/gi, "Place $1")
+      .replace(/II\s+kategorija/gi, "Category II")
+      .replace(/I\s+kategorija/gi, "Category I")
+      .replace(/Žiūrovų\s+simpatijų\s+prizas/gi, "Audience Choice Award")
+      .replace(/Žiūrovų\s+prizas/gi, "Audience Choice Award")
+      .replace(/Specialusis\s+rėmėjo\s+prizas/gi, "Special Sponsor Award")
+      .replace(/Specialusis\s+prizas/gi, "Special Jury Award")
+      .replace(/Komisijos\s+prizas/gi, "Jury Award")
+      .replace(/Geriausias\s+filmas/gi, "Best Film")
+      .trim();
+    if (containsLithuanianText(out)) {
+      return placeFallback || "Festival Laureate";
+    }
+    return out;
+  }
+
+  const ENGLISH_CEREMONY_DEFAULTS = {
+    editionYear: "2027",
+    festivalName: "Ąžuolynas",
+    festivalSubtitle: "International Students Film Festival",
+    organizer: "Kaunas International Gymnasium · Vytauto pr. 50, Kaunas",
+    themeLt: "My Purpose",
+    themeEn: "My Purpose",
+    dateText: "Spring 2027 · Kaunas, Lithuania",
+    introLogoMode: "transparent",
+    cat1Eyebrow: "Category I · Junior",
+    cat1Title: "Young Filmmakers",
+    cat1Desc: "",
+    cat2Eyebrow: "Category II · Senior",
+    cat2Title: "Senior Filmmakers",
+    cat2Desc: "",
+    outroEyebrow: "Thank You to All Filmmakers & Viewers",
+    outroHeading: "Cast Your Vote for Your Favorite Film",
+    outroBody: "Scan the QR code with your phone or visit the official voting page to choose the Audience Choice winner.",
+    outroQrCaption: "Scan & Vote",
+    outroCredits: "",
+    defaultSponsorName: "",
+    defaultSponsorInfo: ""
+  };
+
+  function normalizeMetaEnglishOnly(rawMeta) {
+    if (window.FestivalCeremony && typeof window.FestivalCeremony.normalizeCeremonyMeta === "function") {
+      return window.FestivalCeremony.normalizeCeremonyMeta(rawMeta || {});
+    }
+    const src = rawMeta && typeof rawMeta === "object" ? rawMeta : {};
+    const out = { ...ENGLISH_CEREMONY_DEFAULTS, ...src };
+    Object.keys(ENGLISH_CEREMONY_DEFAULTS).forEach((k) => {
+      if (k === "festivalName" || k === "editionYear" || k === "introLogoMode") return;
+      out[k] = coerceEnglishText(String(src[k] || ""), ENGLISH_CEREMONY_DEFAULTS[k]);
+    });
+    out.themeEn = coerceEnglishText(String(out.themeEn || ""), ENGLISH_CEREMONY_DEFAULTS.themeEn);
+    out.themeLt = out.themeEn;
+    return out;
+  }
+
   function classifyCategoryFallback(film) {
     const cat = String((film && film.category) || "").toLowerCase();
     if (/\bii\b/.test(cat) || cat.includes("senior") || cat.includes("14-18") || cat.includes("14–18") || cat.includes("antroji")) return "cat2";
@@ -159,29 +269,15 @@
   }
 
   function buildCeremonySlidesFallback(films, meta) {
+    const coerced = normalizeMetaEnglishOnly(meta);
     const m = {
-      editionYear: "2027",
-      festivalName: "Ąžuolynas",
-      festivalSubtitle: "International Students Film Festival",
-      organizer: "Kaunas International Gymnasium · Vytauto pr. 50, Kaunas",
-      themeLt: "My Purpose",
-      themeEn: "My Purpose",
-      dateText: "Spring 2027 · Kaunas, Lithuania",
-      introLogoMode: "transparent",
-      cat1Eyebrow: "Category I · Junior",
-      cat1Title: "Young Filmmakers",
-      cat2Eyebrow: "Category II · Senior",
-      cat2Title: "Senior Filmmakers",
-      outroEyebrow: "Thank You to All Filmmakers & Viewers",
-      outroHeading: "Cast Your Vote for Your Favorite Film",
-      outroBody: "Scan the QR code with your phone or visit the official voting page to choose the Audience Choice winner.",
-      outroQrCaption: "Scan & Vote",
+      ...ENGLISH_CEREMONY_DEFAULTS,
       votingUrl: VOTING_URL,
       votingDisplayUrl: VOTING_DISPLAY_URL,
       showOutroQr: true,
       showFilmDuration: true,
       showFilmSynopsis: true,
-      ...(meta || {})
+      ...coerced
     };
 
     const eligible = (films || []).filter((f) => {
@@ -218,7 +314,7 @@
         <div class="intro-rule" aria-hidden="true"></div>
         <div class="intro-theme-block">
           <div class="intro-theme-kicker">${escapeHtml(m.introThemeLabel || `${m.editionYear} Festival Theme`)}</div>
-          <div class="intro-theme-value">${escapeHtml(m.themeEn || m.themeLt)}</div>
+          <div class="intro-theme-value">${escapeHtml(m.themeEn || "My Purpose")}</div>
         </div>
         <div class="intro-meta-row"><span>${escapeHtml(m.introMetaLine || "International Students Film Festival")}</span><span>·</span><span>${escapeHtml(m.dateText)}</span></div>
       </section>`
@@ -234,7 +330,7 @@
         <div class="cat-body">
           <div class="cat-eyebrow">${escapeHtml(m.cat1Eyebrow)}</div>
           <h2 class="cat-heading">${escapeHtml(m.cat1Title)}</h2>
-          <p class="cat-desc">${escapeHtml(m.cat1Desc || `Original short films created independently by junior students exploring "${m.themeEn || m.themeLt}".`)}</p>
+          <p class="cat-desc">${escapeHtml(m.cat1Desc || `Original short films created independently by junior students exploring "${m.themeEn || "My Purpose"}".`)}</p>
           <div class="cat-stats-row">
             <div class="cat-stat-item"><span class="cat-stat-lbl">Participant Age</span><span class="cat-stat-val">10–13 yrs</span></div>
             <div class="cat-stat-item"><span class="cat-stat-lbl">Runtime &amp; Format</span><span class="cat-stat-val">Up to 3 min · Phone or Tablet</span></div>
@@ -255,7 +351,7 @@
           <div><h2 class="film-title">“${escapeHtml(f.filmTitle || f.title || "Untitled Film")}”</h2><div class="film-director-line">${escapeHtml(resolveDirectorName(f) || "Student Filmmaker")}</div></div>
           <div class="film-meta-grid">
             <div class="film-meta-cell"><span class="film-meta-label">Age</span><span class="film-meta-value">${f.age ? `${f.age} yrs` : "—"}</span></div>
-            <div class="film-meta-cell"><span class="film-meta-label">City / Country</span><span class="film-meta-value">${escapeHtml(f.location || f.country || "Lithuania")}</span></div>
+            <div class="film-meta-cell"><span class="film-meta-label">City / Country</span><span class="film-meta-value">${escapeHtml(translateLocationEnglish(f.location || f.country || "Lithuania"))}</span></div>
             <div class="film-meta-cell"><span class="film-meta-label">School / Studio</span><span class="film-meta-value">${escapeHtml(f.institution || f.school || "Not specified")}</span></div>
             ${m.showFilmDuration !== false ? `<div class="film-meta-cell"><span class="film-meta-label">Runtime</span><span class="film-meta-value">${f.videoDurationSeconds ? `${f.videoDurationSeconds} s` : "Up to 3 min"}</span></div>` : ""}
           </div>
@@ -286,7 +382,7 @@
         <div class="cat-body">
           <div class="cat-eyebrow">${escapeHtml(m.cat2Eyebrow)}</div>
           <h2 class="cat-heading">${escapeHtml(m.cat2Title)}</h2>
-          <p class="cat-desc">${escapeHtml(m.cat2Desc || `Independent student cinema from our senior group reflecting personal perspectives on "${m.themeEn || m.themeLt}".`)}</p>
+          <p class="cat-desc">${escapeHtml(m.cat2Desc || `Independent student cinema from our senior group reflecting personal perspectives on "${m.themeEn || "My Purpose"}".`)}</p>
           <div class="cat-stats-row">
             <div class="cat-stat-item"><span class="cat-stat-lbl">Participant Age</span><span class="cat-stat-val">14–18 yrs</span></div>
             <div class="cat-stat-item"><span class="cat-stat-lbl">Runtime &amp; Format</span><span class="cat-stat-val">Up to 3 min · Phone or Tablet</span></div>
@@ -320,7 +416,7 @@
         <div class="nom-grid">
           ${(winners.length ? winners : eligible.slice(0, 6)).map((w, idx) => `
             <article class="nom-card ${winners.length ? "is-winner" : ""}">
-              <div class="nom-award-row"><span>${escapeHtml(w.awardTitle || (winners.length ? `Laureate #${idx + 1}` : `Nominee · ${pad(idx + 1)}`))}</span><span>${escapeHtml(w.category || "")}</span></div>
+              <div class="nom-award-row"><span>${escapeHtml(translateAwardEnglish(w.awardTitle, w.juryPlace) || (winners.length ? `Laureate #${idx + 1}` : `Nominee · ${pad(idx + 1)}`))}</span><span>${escapeHtml(translateCategoryEnglish(w.category, w.age))}</span></div>
               <div class="nom-film-title">“${escapeHtml(w.filmTitle || w.title || "Untitled Film")}”</div>
               <div class="nom-film-author">${escapeHtml(resolveDirectorName(w) || "Student Filmmaker")}</div>
             </article>
@@ -402,15 +498,16 @@
      * Build unified, normalized broadcast payload
      */
     buildGraphicsPayload(nominations = [], nowPlaying = null, nextFilm = null, votesData = {}, ceremonyMeta = null) {
+      const normalizedMeta = ceremonyMeta ? normalizeMetaEnglishOnly(ceremonyMeta) : null;
       const now = nowPlaying ? {
         id: nowPlaying.id || "",
         title: nowPlaying.filmTitle || nowPlaying.title || "",
         director: resolveDirectorName(nowPlaying),
-        country: nowPlaying.country || nowPlaying.location || "Lithuania",
+        country: translateLocationEnglish(nowPlaying.country || nowPlaying.location || "Lithuania"),
         duration: nowPlaying.duration || (nowPlaying.videoDurationSeconds ? `${nowPlaying.videoDurationSeconds}s` : ""),
-        category: nowPlaying.category || "Competition Programme",
+        category: translateCategoryEnglish(nowPlaying.category || "Competition Programme", nowPlaying.age),
         synopsis: nowPlaying.synopsis || "",
-        awardTitle: nowPlaying.awardTitle || "",
+        awardTitle: translateAwardEnglish(nowPlaying.awardTitle || "", nowPlaying.juryPlace),
         sponsorName: nowPlaying.sponsorName || "",
         sponsorLogoUrl: nowPlaying.sponsorLogoUrl || "",
         sponsorInfo: nowPlaying.sponsorInfo || "",
@@ -421,40 +518,45 @@
         id: nextFilm.id || "",
         title: nextFilm.filmTitle || nextFilm.title || "",
         director: resolveDirectorName(nextFilm),
-        country: nextFilm.country || nextFilm.location || "Lithuania",
+        country: translateLocationEnglish(nextFilm.country || nextFilm.location || "Lithuania"),
         duration: nextFilm.duration || (nextFilm.videoDurationSeconds ? `${nextFilm.videoDurationSeconds}s` : ""),
-        category: nextFilm.category || "Competition Programme",
+        category: translateCategoryEnglish(nextFilm.category || "Competition Programme", nextFilm.age),
         status: "UP_NEXT"
       } : null;
 
-      const normNominations = (nominations || []).map((nom) => ({
-        id: nom.id || nom.title || nom.name || "nomination",
-        title: nom.title || nom.name || "Nomination",
-        category: nom.category || nom.title || nom.name || "Category",
-        films: (nom.films || []).map((f) => ({
-          id: f.id || "",
-          title: f.filmTitle || f.title || "",
-          director: resolveDirectorName(f),
-          country: f.country || f.location || "LT",
-          duration: f.duration || (f.videoDurationSeconds ? `${f.videoDurationSeconds}s` : ""),
-          votes: (votesData && votesData[f.id] !== undefined) ? votesData[f.id] : (f.votesCount || f.votes || 0),
-          sponsorName: f.sponsorName || "",
-          sponsorLogoUrl: f.sponsorLogoUrl || ""
-        }))
-      }));
+      const normNominations = (nominations || []).map((nom) => {
+        const nomTitle = coerceEnglishText(nom.title || nom.name || "", "Official Selection");
+        const nomCat = translateCategoryEnglish(nom.category || nom.title || nom.name || "Competition Programme");
+        return {
+          id: nom.id || nomTitle || "nomination",
+          title: nomTitle,
+          category: nomCat,
+          films: (nom.films || []).map((f) => ({
+            id: f.id || "",
+            title: f.filmTitle || f.title || "",
+            director: resolveDirectorName(f),
+            country: translateLocationEnglish(f.country || f.location || "Lithuania"),
+            duration: f.duration || (f.videoDurationSeconds ? `${f.videoDurationSeconds}s` : ""),
+            category: translateCategoryEnglish(f.category || nomCat, f.age),
+            votes: (votesData && votesData[f.id] !== undefined) ? votesData[f.id] : (f.votesCount || f.votes || 0),
+            sponsorName: f.sponsorName || "",
+            sponsorLogoUrl: f.sponsorLogoUrl || ""
+          }))
+        };
+      });
 
       return {
         meta: {
           festival: "Ąžuolynas International Students Film Festival",
           exportedAt: new Date().toISOString(),
           version: "3.0.0",
-          edition: (ceremonyMeta && ceremonyMeta.editionYear) ? String(ceremonyMeta.editionYear) : "2027",
+          edition: (normalizedMeta && normalizedMeta.editionYear) ? String(normalizedMeta.editionYear) : "2027",
           format: "H2H_BROADCAST_GRAPHICS"
         },
         nowPlaying: now,
         nextFilm: next,
         nominations: normNominations,
-        ceremonyMeta: ceremonyMeta || null
+        ceremonyMeta: normalizedMeta
       };
     },
 
@@ -1033,7 +1135,7 @@
       const payload = rawPayload || {};
       const opts = options || {};
       const films = Array.isArray(payload.films) ? payload.films : [];
-      const rawMeta = { ...(payload.ceremonyMeta || payload.festivalMeta || {}) };
+      const rawMeta = normalizeMetaEnglishOnly({ ...(payload.ceremonyMeta || payload.festivalMeta || {}) });
 
       if (!rawMeta.embeddedTransparentLogoSrc) {
         rawMeta.embeddedTransparentLogoSrc = logoCache.transparent;

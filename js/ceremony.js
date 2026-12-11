@@ -60,6 +60,112 @@
     return /^#[0-9a-fA-F]{6}$/.test(trimmed) ? trimmed.toUpperCase() : fallback;
   }
 
+  function containsLithuanianText(str) {
+    if (!str || typeof str !== "string") return false;
+    const withoutProperNames = str
+      .replace(/Ąžuolyn(as|o|ui|e|u)?/gi, "Azuolynas")
+      .replace(/Vytauto/gi, "Vytauto")
+      .replace(/Kaun(as|o|e)/gi, "Kaunas");
+    if (/[ąčęėįšųūžĄČĘĖĮŠŲŪŽ]/.test(withoutProperNames)) return true;
+    return /\b(kategorija|pirmoji|antroji|jaunuč|vyresn|balsuok|skenuok|ačiū|pašaukimas|pavasaris|ruduo|žiema|vasara|laureat|nominacij|režisier|rėmėj|žiūrov|trukmė|balsų|eteryje|lietuva|pradinukai|mokykla|gimnazija|tarptautinis|mokinių|filmų|festivalis|kūrėjams|dalyvis|vieta)\b/i.test(str);
+  }
+
+  function coerceEnglishText(val, fallback) {
+    if (typeof val !== "string") return fallback;
+    const trimmed = val.trim();
+    if (!trimmed) return fallback;
+    return containsLithuanianText(trimmed) ? fallback : trimmed;
+  }
+
+  function translateLocationEnglish(rawLoc) {
+    const val = String(rawLoc || "").trim();
+    if (!val) return "Lithuania";
+    return val
+      .replace(/\bLietuva\b/gi, "Lithuania")
+      .replace(/\bLietuvoje\b/gi, "Lithuania")
+      .replace(/\bVilniaus\b/gi, "Vilnius")
+      .replace(/\bKauno\b/gi, "Kaunas")
+      .replace(/\bKlaipėdos\b/gi, "Klaipeda")
+      .replace(/\bŠiaulių\b/gi, "Siauliai")
+      .replace(/\bPanevėžio\b/gi, "Panevezys")
+      .replace(/\bAlytaus\b/gi, "Alytus")
+      .replace(/\bMarijampolės\b/gi, "Marijampole")
+      .trim();
+  }
+
+  function translateCategoryEnglish(rawCat, age) {
+    const cat = String(rawCat || "").toLowerCase();
+    if (
+      /\bii\b/.test(cat) ||
+      cat.includes("senior") ||
+      cat.includes("14-18") ||
+      cat.includes("14–18") ||
+      cat.includes("antroji")
+    ) {
+      return "Category II · Senior · 14–18 yrs";
+    }
+    if (
+      /\bi\b/.test(cat) ||
+      cat.includes("junior") ||
+      cat.includes("10-13") ||
+      cat.includes("10–13") ||
+      cat.includes("pirmoji")
+    ) {
+      return "Category I · Junior · 10–13 yrs";
+    }
+    const nAge = Number(age);
+    if (!Number.isNaN(nAge) && nAge >= 14) return "Category II · Senior · 14–18 yrs";
+    if (!Number.isNaN(nAge) && nAge > 0 && nAge <= 13) return "Category I · Junior · 10–13 yrs";
+    return containsLithuanianText(String(rawCat || "")) ? "Competition Programme" : (String(rawCat || "").trim() || "Competition Programme");
+  }
+
+  function translateAwardEnglish(rawAward, juryPlace) {
+    const raw = String(rawAward || "").trim();
+    const placeFallback = juryPlace ? `Place ${juryPlace}` : "";
+    if (!raw) return placeFallback || "Festival Laureate";
+    let out = raw
+      .replace(/1-oji\s+vieta/gi, "1st Place")
+      .replace(/2-oji\s+vieta/gi, "2nd Place")
+      .replace(/3-oji\s+vieta/gi, "3rd Place")
+      .replace(/(\d+)-oji\s+vieta/gi, "Place $1")
+      .replace(/II\s+kategorija/gi, "Category II")
+      .replace(/I\s+kategorija/gi, "Category I")
+      .replace(/Žiūrovų\s+simpatijų\s+prizas/gi, "Audience Choice Award")
+      .replace(/Žiūrovų\s+prizas/gi, "Audience Choice Award")
+      .replace(/Specialusis\s+rėmėjo\s+prizas/gi, "Special Sponsor Award")
+      .replace(/Specialusis\s+prizas/gi, "Special Jury Award")
+      .replace(/Komisijos\s+prizas/gi, "Jury Award")
+      .replace(/Geriausias\s+filmas/gi, "Best Film")
+      .trim();
+    if (containsLithuanianText(out)) {
+      return placeFallback || "Festival Laureate";
+    }
+    return out;
+  }
+
+  const ENGLISH_COERCED_META_KEYS = new Set([
+    "festivalSubtitle",
+    "dateText",
+    "themeEn",
+    "themeLt",
+    "introEyebrow",
+    "introThemeLabel",
+    "introMetaLine",
+    "cat1Eyebrow",
+    "cat1Title",
+    "cat1Desc",
+    "cat2Eyebrow",
+    "cat2Title",
+    "cat2Desc",
+    "outroEyebrow",
+    "outroHeading",
+    "outroBody",
+    "outroQrCaption",
+    "outroCredits",
+    "defaultSponsorName",
+    "defaultSponsorInfo"
+  ]);
+
   function normalizeCeremonyMeta(raw) {
     const src = raw && typeof raw === "object" ? raw : {};
     const merged = { ...DEFAULT_FESTIVAL_META };
@@ -68,10 +174,18 @@
         if (typeof DEFAULT_FESTIVAL_META[key] === "boolean") {
           merged[key] = Boolean(src[key]);
         } else {
-          merged[key] = String(src[key]);
+          const valStr = String(src[key]);
+          merged[key] = ENGLISH_COERCED_META_KEYS.has(key)
+            ? coerceEnglishText(valStr, DEFAULT_FESTIVAL_META[key])
+            : valStr;
         }
       }
     });
+    if (!merged.themeEn || containsLithuanianText(merged.themeEn)) {
+      merged.themeEn = DEFAULT_FESTIVAL_META.themeEn;
+    }
+    // Enforce English-only theme so legacy themeLt never introduces Lithuanian copy
+    merged.themeLt = merged.themeEn;
     merged.accentColor = sanitizeHexColor(merged.accentColor, DEFAULT_FESTIVAL_META.accentColor);
     merged.surfaceColor = sanitizeHexColor(merged.surfaceColor, DEFAULT_FESTIVAL_META.surfaceColor);
     merged.bgColor = sanitizeHexColor(merged.bgColor, DEFAULT_FESTIVAL_META.bgColor);
@@ -252,12 +366,9 @@
   }
 
   function resolveThemeDisplayText(meta) {
-    const en = String(meta.themeEn || "").trim();
-    const lt = String(meta.themeLt || "").trim();
-    if (en && lt && en.toLowerCase() !== lt.toLowerCase()) {
-      return `“${escapeHtml(lt)}” · ${escapeHtml(en)}`;
-    }
-    return escapeHtml(en || lt);
+    const en = coerceEnglishText(String(meta.themeEn || ""), "");
+    const ltFallback = coerceEnglishText(String(meta.themeLt || ""), "");
+    return escapeHtml(en || ltFallback || "My Purpose");
   }
 
   function buildCeremonySlides(options = {}) {
@@ -513,7 +624,7 @@
       const f = slide.film || {};
       const studentName = formatStudentName(f);
       const ageText = f.age ? `${f.age} yrs` : "—";
-      const locationText = f.location || f.countryCity || f.country || "Lithuania";
+      const locationText = translateLocationEnglish(f.location || f.countryCity || f.country || "Lithuania");
       const schoolText = f.institution || f.school || "Not specified";
       const durationText = f.videoDurationSeconds ? `${f.videoDurationSeconds} s` : "Up to 3 min";
       const synopsisText = f.synopsis || "Official competition short film presented in the festival programme.";
@@ -610,9 +721,9 @@
       const cardsHtml = winners.length > 0
         ? winners.map((w, idx) => {
             const placeText = w.juryPlace ? `Place ${w.juryPlace}` : `Laureate #${idx + 1}`;
-            const awardText = w.awardTitle || placeText;
+            const awardText = translateAwardEnglish(w.awardTitle, w.juryPlace) || placeText;
             const student = formatStudentName(w);
-            const school = [w.institution, w.location].filter(Boolean).join(" · ");
+            const school = [w.institution, translateLocationEnglish(w.location || "")].filter(Boolean).join(" · ");
             const sLogo = safeImageUrl(w.sponsorLogoUrl || "");
             const sName = String(w.sponsorName || "").trim();
             return `
@@ -635,7 +746,7 @@
           }).join("")
         : nominees.slice(0, 6).map((n, idx) => {
             const student = formatStudentName(n);
-            const school = [n.institution, n.location].filter(Boolean).join(" · ");
+            const school = [n.institution, translateLocationEnglish(n.location || "")].filter(Boolean).join(" · ");
             return `
               <article class="nom-card">
                 <div class="nom-award-row">
@@ -775,15 +886,15 @@
       const ceremonyCfg = ceremonyCfgRes && ceremonyCfgRes.fields ? decodeFirestoreDoc(ceremonyCfgRes) : null;
 
       if (festSet && festSet.selectedYear) meta.editionYear = String(festSet.selectedYear);
-      if (ed2027 && ed2027.themeEn) meta.themeEn = ed2027.themeEn;
-      else if (home && home.themeEn) meta.themeEn = home.themeEn;
-      if (ed2027 && ed2027.theme) meta.themeLt = ed2027.theme;
-      else if (home && home.theme) meta.themeLt = home.theme;
-      if (ed2027 && ed2027.dateEn) meta.dateText = ed2027.dateEn;
-      else if (ed2027 && ed2027.date) meta.dateText = ed2027.date;
+      if (ed2027 && ed2027.themeEn) meta.themeEn = coerceEnglishText(ed2027.themeEn, meta.themeEn);
+      else if (home && home.themeEn) meta.themeEn = coerceEnglishText(home.themeEn, meta.themeEn);
+      meta.themeLt = meta.themeEn;
+      if (ed2027 && ed2027.dateEn) meta.dateText = coerceEnglishText(ed2027.dateEn, meta.dateText);
 
       if (ceremonyCfg) {
         meta = normalizeCeremonyMeta({ ...meta, ...ceremonyCfg });
+      } else {
+        meta = normalizeCeremonyMeta(meta);
       }
     } catch {}
 
@@ -1086,6 +1197,10 @@
     formatStudentName,
     normalizeCeremonyMeta,
     applyCeremonyVisualTokens,
+    coerceEnglishText,
+    translateCategoryEnglish,
+    translateLocationEnglish,
+    translateAwardEnglish,
     VOTING_URL,
     VOTING_DISPLAY_URL,
     TRANSPARENT_LOGO_SRC,

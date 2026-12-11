@@ -648,6 +648,41 @@
       return "";
     }
 
+    function translateCategoryEnglish(rawCat, age) {
+      const cat = String(rawCat || "").toLowerCase();
+      if (/\bii\b/.test(cat) || cat.includes("senior") || cat.includes("14-18") || cat.includes("14–18") || cat.includes("antroji")) {
+        return "Category II · Senior · 14–18 yrs";
+      }
+      if (/\bi\b/.test(cat) || cat.includes("junior") || cat.includes("10-13") || cat.includes("10–13") || cat.includes("pirmoji")) {
+        return "Category I · Junior · 10–13 yrs";
+      }
+      const nAge = Number(age);
+      if (!Number.isNaN(nAge) && nAge >= 14) return "Category II · Senior · 14–18 yrs";
+      if (!Number.isNaN(nAge) && nAge > 0 && nAge <= 13) return "Category I · Junior · 10–13 yrs";
+      if (/[ąčęėįšųūžĄČĘĖĮŠŲŪŽ]/.test(String(rawCat || "")) || /\bkategorij/i.test(String(rawCat || ""))) {
+        return "Competition Programme";
+      }
+      return String(rawCat || "").trim() || "Competition Programme";
+    }
+
+    function translateAwardEnglish(rawAward) {
+      const raw = String(rawAward || "").trim();
+      if (!raw) return "";
+      return raw
+        .replace(/1-oji\s+vieta/gi, "1st Place")
+        .replace(/2-oji\s+vieta/gi, "2nd Place")
+        .replace(/3-oji\s+vieta/gi, "3rd Place")
+        .replace(/(\d+)-oji\s+vieta/gi, "Place $1")
+        .replace(/II\s+kategorija/gi, "Category II")
+        .replace(/I\s+kategorija/gi, "Category I")
+        .replace(/Žiūrovų\s+simpatijų\s+prizas/gi, "Audience Choice Award")
+        .replace(/Žiūrovų\s+prizas/gi, "Audience Choice Award")
+        .replace(/Specialusis\s+rėmėjo\s+prizas/gi, "Special Sponsor Award")
+        .replace(/Specialusis\s+prizas/gi, "Special Jury Award")
+        .replace(/Komisijos\s+prizas/gi, "Jury Award")
+        .trim();
+    }
+
     function updateNowPlayingBanner(broadcast) {
       if (broadcast) latestBroadcastDoc = broadcast;
       const source = broadcast || latestBroadcastDoc;
@@ -672,8 +707,8 @@
         npTitle.textContent = `“${np.title}”`;
         const parts = [];
         if (np.director) parts.push(np.director);
-        if (np.category) parts.push(np.category);
-        if (np.awardTitle) parts.push(np.awardTitle);
+        if (np.category) parts.push(translateCategoryEnglish(np.category, np.age));
+        if (np.awardTitle) parts.push(translateAwardEnglish(np.awardTitle));
         npMeta.textContent = parts.join(" · ");
 
         // Match sponsor from nowPlaying or loaded submissions cache
@@ -745,7 +780,7 @@
 
         const participantName = formatParticipantFullName(film);
         const tagLabel = film.isWinner && film.awardTitle
-          ? film.awardTitle
+          ? translateAwardEnglish(film.awardTitle)
           : (isLeader ? "Leader" : "");
 
         return `
@@ -754,7 +789,7 @@
             <div class="row-info">
               <div class="row-title-row">
                 <span class="row-title">“${escapeHtml(film.filmTitle || film.title || 'Untitled Film')}”</span>
-                <span class="row-author">${escapeHtml(participantName)}${film.category ? ` · ${escapeHtml(film.category)}` : ''}</span>
+                <span class="row-author">${escapeHtml(participantName)}${film.category ? ` · ${escapeHtml(translateCategoryEnglish(film.category, film.age))}` : ''}</span>
                 ${tagLabel ? `<span class="row-leader-tag">· ${escapeHtml(tagLabel)}</span>` : ''}
               </div>
               <div class="row-progress-container">

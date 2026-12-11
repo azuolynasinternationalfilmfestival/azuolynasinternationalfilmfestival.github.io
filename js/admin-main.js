@@ -800,6 +800,30 @@ body[data-anim="fade"] .stage>section{animation:fadeOnly 0.3s ease both;}
     });
   }
 
+  function formatEnglishCategory(rawCat, age) {
+    if (window.FestivalCeremony && typeof window.FestivalCeremony.translateCategoryEnglish === "function") {
+      return window.FestivalCeremony.translateCategoryEnglish(rawCat, age);
+    }
+    const c = String(rawCat || "").toLowerCase();
+    if (/\bii\b/.test(c) || c.includes("14-18") || c.includes("14–18") || c.includes("senior")) return "Category II · Senior · 14–18 yrs";
+    if (/\bi\b/.test(c) || c.includes("10-13") || c.includes("10–13") || c.includes("junior")) return "Category I · Junior · 10–13 yrs";
+    return "Competition Programme";
+  }
+
+  function formatEnglishLocation(rawLoc) {
+    if (window.FestivalCeremony && typeof window.FestivalCeremony.translateLocationEnglish === "function") {
+      return window.FestivalCeremony.translateLocationEnglish(rawLoc);
+    }
+    return String(rawLoc || "Lithuania").replace(/\bLietuva\b/gi, "Lithuania").trim() || "Lithuania";
+  }
+
+  function formatEnglishAward(rawAward, juryPlace) {
+    if (window.FestivalCeremony && typeof window.FestivalCeremony.translateAwardEnglish === "function") {
+      return window.FestivalCeremony.translateAwardEnglish(rawAward, juryPlace);
+    }
+    return String(rawAward || "").trim();
+  }
+
   function buildRealNominations(films) {
     const selected = (films || []).filter(
       (f) => f.inVoting === true || f.isWinner === true || f.status === "final" || f.status === "winner"
@@ -807,13 +831,13 @@ body[data-anim="fade"] .stage>section{animation:fadeOnly 0.3s ease both;}
     const pool = selected.length > 0 ? selected : (films || []);
     const byCategory = new Map();
     pool.forEach((f) => {
-      const cat = (f.category || "Competition Programme").trim();
+      const cat = formatEnglishCategory(f.category, f.age);
       if (!byCategory.has(cat)) byCategory.set(cat, []);
       byCategory.get(cat).push({
         id: f.id,
         title: f.filmTitle || f.title || "Untitled Film",
         director: formatDirectorName(f) || "Student Filmmaker",
-        country: f.country || f.location || "Lithuania",
+        country: formatEnglishLocation(f.country || f.location || "Lithuania"),
         duration: f.videoDurationSeconds ? `${f.videoDurationSeconds}s` : (f.duration || ""),
         votes: Number(f.votesCount || f.votes || 0),
         sponsorName: f.sponsorName || "",
@@ -885,11 +909,11 @@ body[data-anim="fade"] .stage>section{animation:fadeOnly 0.3s ease both;}
       id: f.id,
       title: f.filmTitle || f.title || "Untitled Film",
       director: formatDirectorName(f) || "Student Filmmaker",
-      category: f.category || "General Competition",
-      country: f.country || f.location || "Lithuania",
+      category: formatEnglishCategory(f.category || "General Competition", f.age),
+      country: formatEnglishLocation(f.country || f.location || "Lithuania"),
       duration: f.videoDurationSeconds ? `${f.videoDurationSeconds}s` : (f.duration || ""),
       synopsis: f.synopsis || "",
-      awardTitle: f.awardTitle || "",
+      awardTitle: formatEnglishAward(f.awardTitle || "", f.juryPlace),
       sponsorName: f.sponsorName || "",
       sponsorLogoUrl: f.sponsorLogoUrl || "",
       sponsorInfo: f.sponsorInfo || ""
@@ -928,7 +952,7 @@ body[data-anim="fade"] .stage>section{animation:fadeOnly 0.3s ease both;}
           const optionsHtml = '<option value="">-- None selected --</option>' +
             sortedFilms.map((f) => {
               const title = f.filmTitle || f.title || "Untitled Film";
-              const cat = f.category || "General";
+              const cat = formatEnglishCategory(f.category || "General", f.age);
               const author = formatDirectorName(f) || "Student Filmmaker";
               const stageTag = (f.isWinner || f.status === "winner")
                 ? " [WINNER]"
@@ -1000,7 +1024,7 @@ body[data-anim="fade"] .stage>section{animation:fadeOnly 0.3s ease both;}
     if (previewTitle && previewDir) {
       if (film && film.title) {
         previewTitle.textContent = film.title;
-        previewDir.textContent = `Director: ${film.director || "Student Filmmaker"} · ${film.category || "Official Selection"}`;
+        previewDir.textContent = `Director: ${film.director || "Student Filmmaker"} · ${formatEnglishCategory(film.category || "Official Selection", film.age)}`;
       } else {
         previewTitle.textContent = "Select a Film from the List";
         previewDir.textContent = "Director · Category";

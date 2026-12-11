@@ -1424,12 +1424,19 @@ async function pushFilmToLiveBroadcast() {
   if (!film) return;
 
   const participant = getParticipantName(film) || "Student Filmmaker";
+  const fc = typeof window !== "undefined" ? window.FestivalCeremony : null;
+  const englishCat = (fc && typeof fc.translateCategoryEnglish === "function")
+    ? fc.translateCategoryEnglish(film.category || "General Competition", film.age)
+    : (film.category || "General Competition");
+  const englishCountry = (fc && typeof fc.translateLocationEnglish === "function")
+    ? fc.translateLocationEnglish(film.location || film.country || "Lithuania")
+    : String(film.location || film.country || "Lithuania").replace(/\bLietuva\b/gi, "Lithuania");
   const nowPlaying = {
     id: film.id,
     title: film.filmTitle || film.title || "Untitled Film",
     director: participant,
-    category: film.category || "General Competition",
-    country: film.location || film.country || "Lithuania",
+    category: englishCat,
+    country: englishCountry,
     sponsorName: film.sponsorName || "",
     sponsorLogoUrl: film.sponsorLogoUrl || "",
     sponsorInfo: film.sponsorInfo || ""

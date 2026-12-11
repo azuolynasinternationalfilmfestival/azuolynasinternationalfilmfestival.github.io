@@ -5913,6 +5913,42 @@ let broadcastOverlayCache = {
   updatedAt: new Date().toISOString()
 };
 
+function normalizeBroadcastCategoryEn(rawCat, age) {
+  const cat = String(rawCat || '').toLowerCase();
+  if (/\bii\b/.test(cat) || cat.includes('senior') || cat.includes('14-18') || cat.includes('14–18') || cat.includes('antroji')) {
+    return 'Category II (14–18 yrs)';
+  }
+  if (/\bi\b/.test(cat) || cat.includes('junior') || cat.includes('10-13') || cat.includes('10–13') || cat.includes('pirmoji')) {
+    return 'Category I (10–13 yrs)';
+  }
+  const nAge = Number(age);
+  if (!Number.isNaN(nAge) && nAge >= 14) return 'Category II (14–18 yrs)';
+  if (!Number.isNaN(nAge) && nAge > 0 && nAge <= 13) return 'Category I (10–13 yrs)';
+  return /[ąčęėįšųūžĄČĘĖĮŠŲŪŽ]/.test(String(rawCat || '')) ? 'General Competition' : (String(rawCat || '').trim() || 'General Competition');
+}
+
+function normalizeBroadcastCountryEn(rawCountry) {
+  const val = String(rawCountry || '').trim();
+  if (!val) return 'Lithuania';
+  return val.replace(/\bLietuva\b/gi, 'Lithuania').replace(/\bLietuvoje\b/gi, 'Lithuania').trim();
+}
+
+function normalizeBroadcastAwardEn(rawAward) {
+  const raw = String(rawAward || '').trim();
+  if (!raw) return '';
+  return raw
+    .replace(/1-oji\s+vieta/gi, '1st Place')
+    .replace(/2-oji\s+vieta/gi, '2nd Place')
+    .replace(/3-oji\s+vieta/gi, '3rd Place')
+    .replace(/(\d+)-oji\s+vieta/gi, 'Place $1')
+    .replace(/II\s+kategorija/gi, 'Category II')
+    .replace(/I\s+kategorija/gi, 'Category I')
+    .replace(/Žiūrovų\s+simpatijų\s+prizas/gi, 'Audience Choice Award')
+    .replace(/Specialusis\s+rėmėjo\s+prizas/gi, 'Special Sponsor Award')
+    .replace(/Specialusis\s+prizas/gi, 'Special Jury Award')
+    .trim();
+}
+
 function sanitizeBroadcastFilmNode(node) {
   if (node === null || node === undefined) return null;
   if (typeof node !== 'object' || Array.isArray(node)) return undefined;
@@ -5923,8 +5959,8 @@ function sanitizeBroadcastFilmNode(node) {
     id: pickStr(node.id, 120),
     title: title || 'Festival Film',
     director: pickStr(node.director, 200) || 'Student Filmmaker',
-    category: pickStr(node.category, 140) || 'General Competition',
-    country: pickStr(node.country, 120) || 'Lithuania',
+    category: normalizeBroadcastCategoryEn(pickStr(node.category, 140), node.age),
+    country: normalizeBroadcastCountryEn(pickStr(node.country, 120)),
     sponsorName: pickStr(node.sponsorName, 160),
     sponsorLogoUrl: pickStr(node.sponsorLogoUrl, 600),
     sponsorInfo: pickStr(node.sponsorInfo, 300)
@@ -5971,22 +6007,22 @@ app.get('/api/broadcast/overlay', async (req, res) => {
       }
     }
 
-    // Group nominations cleanly with English fallback labels
+    // Group nominations cleanly with English labels
     const nominationsMap = {};
     films.forEach(f => {
       if (!f || f.status === 'rejected') return;
-      const cat = f.category || "General Competition";
+      const cat = normalizeBroadcastCategoryEn(f.category, f.age);
       if (!nominationsMap[cat]) nominationsMap[cat] = [];
       const fullDirector = [f.directorFirstName, f.directorLastName].filter(Boolean).join(' ').trim();
       nominationsMap[cat].push({
         id: f.id,
         filmTitle: f.filmTitle || f.title || "Untitled Film",
         director: fullDirector || f.name || f.director || "Student Filmmaker",
-        country: f.country || f.location || "Lithuania",
+        country: normalizeBroadcastCountryEn(f.country || f.location || "Lithuania"),
         votesCount: Number(f.votesCount) || 0,
         synopsis: f.synopsis || "",
         videoDurationSeconds: Number(f.videoDurationSeconds) || 0,
-        awardTitle: f.awardTitle || "",
+        awardTitle: normalizeBroadcastAwardEn(f.awardTitle || ""),
         sponsorName: f.sponsorName || "",
         sponsorLogoUrl: f.sponsorLogoUrl || "",
         sponsorInfo: f.sponsorInfo || ""
@@ -5999,9 +6035,18 @@ app.get('/api/broadcast/overlay', async (req, res) => {
       films: nominationsMap[k]
     }));
 
+    const sanitizedNow = broadcastOverlayCache.nowPlaying
+      ? sanitizeBroadcastFilmNode(broadcastOverlayCache.nowPlaying)
+      : null;
+    const sanitizedNext = broadcastOverlayCache.nextFilm
+      ? sanitizeBroadcastFilmNode(broadcastOverlayCache.nextFilm)
+      : null;
+
     res.json({
       success: true,
       ...broadcastOverlayCache,
+      nowPlaying: sanitizedNow,
+      nextFilm: sanitizedNext,
       nominations
     });
   } catch (err) {
