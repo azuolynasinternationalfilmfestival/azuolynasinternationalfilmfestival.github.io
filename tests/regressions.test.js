@@ -2052,7 +2052,8 @@ test('Ceremony Graphics Studio, custom meta rendering, and standalone Ceremony/O
   assert.match(standaloneCeremony, /Filmo Partneris/);
   assert.match(standaloneCeremony, /General Festival Sponsor/);
   assert.match(standaloneCeremony, /Vote Live Now/);
-  assert.match(standaloneCeremony, /ceremony-reticle/);
+  assert.doesNotMatch(standaloneCeremony, /ceremony-reticle/);
+  assert.doesNotMatch(standaloneCeremony, /border-left:\s*3px/);
   assert.match(standaloneCeremony, /data-scale="cinema"/);
   assert.match(standaloneCeremony, /data-anim="fade"/);
   assert.match(standaloneCeremony, /data:image\/svg\+xml;base64,/);
@@ -2063,19 +2064,81 @@ test('Ceremony Graphics Studio, custom meta rendering, and standalone Ceremony/O
   const parsedOutro = parsedSlides.find((s) => s.id === 'outro');
   assert.ok(parsedOutro, 'Expected outro slide in ceremonySlidesData');
   assert.match(parsedOutro.html, /<svg[^>]+viewBox=/i);
+
+  // Clean ceremony.html also stays free of HUD reticles & pulsing dots
+  const ceremonyPageHtml = fs.readFileSync(new URL('../ceremony.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(ceremonyPageHtml, /ceremony-reticle/);
+  assert.doesNotMatch(ceremonyPageHtml, /border-left:\s*3px/);
 });
 
-test('Broadcast graphics are 100% English, support separate HTML scene downloads, embedded Base64 logos, and OBS logo toggle', () => {
+test('Broadcast graphics are 100% English, support separate HTML scene & background downloads, embedded Base64 logos, OBS toggle, and fast stream overlay', async () => {
+  const adminHtml = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+  assert.match(adminHtml, /<option value="background">/);
+  assert.match(adminHtml, /data-preview-scene="background"/);
+
+  const fetchHistory = [];
+  class MockFileReader {
+    readAsDataURL(blob) {
+      this.result = `data:${blob.type};base64,${Buffer.from(blob.bytes).toString('base64')}`;
+      if (typeof this.onloadend === 'function') this.onloadend();
+    }
+  }
+
   const ctx = vm.createContext({
     Buffer,
     URLSearchParams,
     Headers,
-    fetch: async () => ({ ok: false })
+    Blob: class MockBlob {
+      constructor(parts, opts = {}) {
+        this.parts = parts;
+        this.type = opts.type || 'application/octet-stream';
+        this.bytes = String(parts[0] || '');
+        this.size = this.bytes.length;
+      }
+    },
+    URL: {
+      createObjectURL: () => 'blob:mock-download',
+      revokeObjectURL: () => {}
+    },
+    FileReader: MockFileReader,
+    document: {
+      readyState: 'complete',
+      getElementById: () => null,
+      addEventListener: () => {},
+      createElement: () => ({ click() {}, style: {} }),
+      body: { appendChild() {}, removeChild() {} }
+    },
+    setTimeout,
+    fetch: async (url) => {
+      fetchHistory.push(url);
+      if (url === '/assets/azuolynas-logo-tamsiam-fonui.png') {
+        // Simulate GitHub Pages SPA HTML fallback when route is malformed
+        return {
+          ok: true,
+          headers: { get: () => 'text/html; charset=utf-8' },
+          blob: async () => ({ type: 'text/html', bytes: '<html>404</html>', size: 16 })
+        };
+      }
+      if (url === 'assets/azuolynas-logo-tamsiam-fonui.png' || url === '/public/assets/aistudio/IMG_7102_3932b9fb.png') {
+        return {
+          ok: true,
+          headers: { get: () => 'image/png' },
+          blob: async () => ({ type: 'image/png', bytes: 'PNG_BYTES', size: 9 })
+        };
+      }
+      return { ok: false };
+    }
   });
   ctx.window = ctx;
   vm.runInContext(fs.readFileSync(new URL('../qr-code.js', import.meta.url), 'utf8'), ctx);
   vm.runInContext(fs.readFileSync(new URL('../js/ceremony.js', import.meta.url), 'utf8'), ctx);
   vm.runInContext(fs.readFileSync(new URL('../h2h-export.js', import.meta.url), 'utf8'), ctx);
+
+  // Verify preloadLogos tries root-relative /assets/... and skips text/html SPA fallbacks
+  const logos = await ctx.H2HExport.preloadLogos();
+  assert.ok(fetchHistory.includes('/assets/azuolynas-logo-tamsiam-fonui.png'));
+  assert.ok(logos.transparent.startsWith('data:image/png;base64,'));
+  assert.ok(logos.whiteBadge.startsWith('data:image/png;base64,'));
 
   const films = [
     {
@@ -2163,6 +2226,7 @@ test('Broadcast graphics are 100% English, support separate HTML scene downloads
     assert.match(html, /<html lang="en">/i, `${sceneKey} should use English html lang`);
     assert.match(html, /data-scale="cinema"/, `${sceneKey} should preserve typographyScale`);
     assert.match(html, /data-anim="none"/, `${sceneKey} should preserve animationStyle`);
+    assert.doesNotMatch(html, /ceremony-reticle/, `${sceneKey} must not contain AI HUD reticle elements`);
     for (const badTerm of forbiddenLtTerms) {
       assert.equal(html.includes(badTerm), false, `${sceneKey} must not contain Lithuanian term: ${badTerm}`);
     }
@@ -2175,7 +2239,7 @@ test('Broadcast graphics are 100% English, support separate HTML scene downloads
       assert.match(html, /class="obs-clean single-plate"/);
     } else if (sceneKey === 'intro') {
       assert.equal(parsed.length, 1);
-      assert.match(parsed[0].html, /data:image\/svg\+xml;base64,/);
+      assert.match(parsed[0].html, /data:image\/png;base64,/);
     } else if (sceneKey === 'outro') {
       assert.equal(parsed.length, 1);
       assert.match(parsed[0].html, /<svg[^>]+viewBox=/i);
@@ -2184,33 +2248,50 @@ test('Broadcast graphics are 100% English, support separate HTML scene downloads
     }
   }
 
+  // Separate Background Plate (16:9 canvas) export + download handler
+  const bgHtml = ctx.H2HExport.generateBackgroundHtml(payload);
+  assert.match(bgHtml, /Stage Background Plate \(16:9\)/);
+  assert.match(bgHtml, /stage-gallery-border/);
+  assert.doesNotMatch(bgHtml, /ceremonySlidesData|Echoes of Kaunas/);
+  let downloadedBackground = '';
+  ctx.H2HExport.triggerDownload = (content) => { downloadedBackground = content; };
+  ctx.H2HExport.downloadSingleGraphicHtml('background', payload);
+  assert.match(downloadedBackground, /Stage Background Plate \(16:9\)/);
+
   // Separate Leaderboard Overlay HTML
   const leaderboardHtml = ctx.H2HExport.generateLeaderboardHtml(payload);
   assert.match(leaderboardHtml, /<!DOCTYPE html>/i);
   assert.match(leaderboardHtml, /Live Broadcast Results/);
   assert.match(leaderboardHtml, /Live On Air/);
   assert.match(leaderboardHtml, /Total Votes/);
-  assert.match(leaderboardHtml, /data:image\/svg\+xml;base64,/);
+  assert.match(leaderboardHtml, /data:image\/png;base64,/);
   assert.match(leaderboardHtml, /Echoes of Kaunas/);
+  assert.doesNotMatch(leaderboardHtml, /overlay-live-dot|border-left:\s*3px/);
   for (const badTerm of forbiddenLtTerms) {
     assert.equal(leaderboardHtml.includes(badTerm), false, `Leaderboard export must not contain: ${badTerm}`);
   }
 
-  // OBS Lower-Third HTML respects showObsLogo: false
+  // OBS Lower-Third HTML respects showObsLogo: false & editorial clean styling
   const obsHiddenLogo = ctx.H2HExport.generateOBSHtml(payload);
   assert.match(obsHiddenLogo, /LIVE ON AIR/);
   assert.doesNotMatch(obsHiddenLogo, /class="bug-logo-frame"/);
   assert.doesNotMatch(obsHiddenLogo, /class="plate-logo-frame"/);
+  assert.doesNotMatch(obsHiddenLogo, /border-left:\s*3px/);
   for (const badTerm of forbiddenLtTerms) {
     assert.equal(obsHiddenLogo.includes(badTerm), false, `OBS export must not contain: ${badTerm}`);
   }
 
-  // stream-overlay.html uses English broadcast UI
+  // stream-overlay.html uses English broadcast UI, anti-AI decluttered layout, and real-time Firestore snapshot sync
   const overlayHtml = fs.readFileSync(new URL('../stream-overlay.html', import.meta.url), 'utf8');
   assert.match(overlayHtml, /<html lang="en">/i);
   assert.match(overlayHtml, /Live Broadcast Results/);
   assert.match(overlayHtml, /Live On Air/);
   assert.match(overlayHtml, /Total Votes/);
+  assert.match(overlayHtml, /function subscribeRealtimeFirestore\(/);
+  assert.match(overlayHtml, /\.onSnapshot\(/);
+  assert.match(overlayHtml, /\.slice\(0,\s*4\)/);
+  assert.match(overlayHtml, /transition:\s*width 0\.18s ease-out/);
+  assert.doesNotMatch(overlayHtml, /overlay-live-dot|row-leader-tag|border-left:\s*3px/);
   for (const badTerm of forbiddenLtTerms) {
     assert.equal(overlayHtml.includes(badTerm), false, `stream-overlay.html must not contain: ${badTerm}`);
   }

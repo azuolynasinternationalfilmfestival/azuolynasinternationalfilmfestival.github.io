@@ -1620,15 +1620,24 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
               <div class="gfx-separate-row">
                 <span class="gfx-separate-label">Download Individual Graphic (Standalone HTML + Embedded Logo):</span>
                 <select id="gfxSeparateDownloadSelect" class="field gfx-separate-select" aria-label="Select individual graphic to download">
-                  <option value="intro">Festival Opening Intro Slate</option>
-                  <option value="cat1">Category I Intro (Ages 10–13)</option>
-                  <option value="cat2">Category II Intro (Ages 14–18)</option>
-                  <option value="selected-film">Single Film Showcase Card...</option>
-                  <option value="all-films">All Film Showcase Cards Deck</option>
-                  <option value="noms">Nominations &amp; Laureates Slides</option>
-                  <option value="outro">Closing Outro + Voting QR Slate</option>
-                  <option value="obs-lower-third">OBS Lower-Third Plate (1080p)</option>
-                  <option value="leaderboard-overlay">Live Voting Leaderboard Overlay</option>
+                  <optgroup label="Intro &amp; Outro">
+                    <option value="intro">Intro · Festival Opening Slate</option>
+                    <option value="outro">Outro · Closing + Voting QR Slate</option>
+                  </optgroup>
+                  <optgroup label="Titles &amp; Slates">
+                    <option value="cat1">Title Slate · Category I (Ages 10–13)</option>
+                    <option value="cat2">Title Slate · Category II (Ages 14–18)</option>
+                    <option value="selected-film">Title Card · Single Film Showcase...</option>
+                    <option value="all-films">Title Deck · All Film Showcase Cards</option>
+                    <option value="obs-lower-third">Title Plate · OBS Lower-Third (1080p)</option>
+                  </optgroup>
+                  <optgroup label="Awards &amp; Standings">
+                    <option value="noms">Nominations &amp; Laureates Slides</option>
+                    <option value="leaderboard-overlay">Live Voting Leaderboard Overlay</option>
+                  </optgroup>
+                  <optgroup label="Stage Backgrounds">
+                    <option value="background">Background · Stage Canvas (16:9 Plate)</option>
+                  </optgroup>
                 </select>
                 <select id="gfxSeparateFilmSelect" class="field gfx-separate-select d-none" aria-label="Choose film for single showcase card export"></select>
                 <button type="button" id="btnDownloadSelectedGraphic" class="btn-solid btn-sm" style="font-weight:700;">
@@ -1884,6 +1893,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
                   <button type="button" class="gfx-preview-scene-btn" data-preview-scene="film">Film Slate</button>
                   <button type="button" class="gfx-preview-scene-btn" data-preview-scene="noms">Nominations</button>
                   <button type="button" class="gfx-preview-scene-btn" data-preview-scene="outro">Outro + QR</button>
+                  <button type="button" class="gfx-preview-scene-btn" data-preview-scene="background">Background</button>
                 </div>
                 <select id="gfxPreviewFilmSelect" class="field d-none" style="max-width:210px; padding:4px 8px; font-size:0.76rem;" aria-label="Select film to preview"></select>
               </div>
@@ -1893,12 +1903,9 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
               </div>
 
               <div class="gfx-lower-third-box">
-                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; border-bottom:1px solid #234632; padding-bottom:6px;">
-                  <div style="display:flex; align-items:center; gap:8px;">
-                    <span style="display:inline-block; width:7px; height:7px; border-radius:2px; background:#ef4444;"></span>
-                    <span style="font-size:0.68rem; color:#fca5a5; font-weight:700; letter-spacing:0.08em;">LIVE ON AIR (OBS LOWER THIRD)</span>
-                  </div>
-                  <span style="font-size:0.7rem; color:#9FB09D;">1920&times;1080</span>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; border-bottom:1px solid rgba(194,170,126,0.24); padding-bottom:6px;">
+                  <span style="font-size:0.68rem; color:#C2AA7E; font-weight:700; letter-spacing:0.12em;">LIVE ON AIR &middot; OBS LOWER THIRD</span>
+                  <span style="font-size:0.7rem; color:#9FB09D; font-variant-numeric:tabular-nums;">1920&times;1080</span>
                 </div>
                 <h4 id="previewOverlayTitle" style="color:#DDE3D0; margin:0 0 4px 0; font-family:var(--font-display); font-size:1.1rem;">Film Title</h4>
                 <p id="previewOverlayDirector" style="color:#9FB09D; margin:0; font-size:0.82rem;">Director: Full Name &middot; Lithuania</p>
