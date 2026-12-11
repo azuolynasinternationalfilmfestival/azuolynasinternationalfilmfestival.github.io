@@ -169,6 +169,56 @@ export const storage = getFirebaseStorage();
 export const functions = getFirebaseFunctions();
 export const appCheck = getFirebaseAppCheck();
 
+export const OperationType = Object.freeze({
+  CREATE: "create",
+  UPDATE: "update",
+  DELETE: "delete",
+  LIST: "list",
+  GET: "get",
+  WRITE: "write"
+});
+
+export function handleFirestoreError(error, operationType, path, { rethrow = false } = {}) {
+  const currentUser = auth && auth.currentUser ? auth.currentUser : null;
+  const errInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    operationType: operationType || OperationType.GET,
+    path: path || "",
+    authInfo: {
+      userId: currentUser ? currentUser.uid : null,
+      email: currentUser ? currentUser.email : null,
+      emailVerified: currentUser ? Boolean(currentUser.emailVerified) : false,
+      isAnonymous: currentUser ? Boolean(currentUser.isAnonymous) : false,
+      providerInfo: currentUser && Array.isArray(currentUser.providerData)
+        ? currentUser.providerData.map((p) => ({
+            providerId: p.providerId,
+            displayName: p.displayName,
+            email: p.email
+          }))
+        : []
+    }
+  };
+  console.error("Firestore Error:", JSON.stringify(errInfo));
+  if (rethrow) {
+    throw new Error(JSON.stringify(errInfo));
+  }
+  return errInfo;
+}
+
+export async function testFirestoreConnection() {
+  if (!db || typeof db.collection !== "function") return false;
+  try {
+    await db.collection("settings").doc("festival").get({ source: "server" });
+    return true;
+  } catch (err) {
+    const msg = String(err && err.message ? err.message : "");
+    if (msg.includes("the client is offline") || msg.includes("Failed to get document because the client is offline")) {
+      console.error("Please check your Firebase configuration (Firestore client is offline).");
+    }
+    return false;
+  }
+}
+
 export const PRIMARY_SUPERADMIN_EMAIL = "azuolynasfilmfestival@gmail.com";
 
 export const AUTHORIZED_ADMIN_EMAILS = [

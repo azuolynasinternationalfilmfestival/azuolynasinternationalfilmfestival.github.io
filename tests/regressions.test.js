@@ -1882,11 +1882,11 @@ test('ceremony.html and js/ceremony.js build Intro -> Category I & Films -> Cate
   const introHtml = ceremony.renderSlideMarkup(slides[0]);
   assert.match(introHtml, /src="assets\/azuolynas-logo-tamsiam-fonui\.png"/);
   assert.doesNotMatch(introHtml, /IMG_7102_3932b9fb\.png/);
-  assert.match(introHtml, /Mano pašaukimas/);
+  assert.match(introHtml, /My Purpose/);
 
   const nomIntroHtml = ceremony.renderSlideMarkup(slides.find(s => s.id === 'nominations-intro'));
   assert.match(nomIntroHtml, /src="assets\/azuolynas-logo-tamsiam-fonui\.png"/);
-  assert.match(nomIntroHtml, /Nominacijos ir Laureatai/);
+  assert.match(nomIntroHtml, /Nominations &amp; Laureates/);
 
   // Film with sponsor shows sponsor banner card, film without sponsor omits it
   const cat1FilmHtml = ceremony.renderSlideMarkup(slides.find(s => s.id === 'film-sub_cat1_a'));
@@ -1948,8 +1948,15 @@ test('Ceremony Graphics Studio, custom meta rendering, and standalone Ceremony/O
   const adminHtml = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
   for (const id of [
     'btnDownloadCeremonyHtml',
+    'btnDownloadLeaderboardHtml',
+    'btnDownloadSelectedGraphic',
+    'gfxSeparateDownloadSelect',
+    'gfxSeparateFilmSelect',
     'gfxEditionYear',
     'gfxIntroLogoMode',
+    'gfxTypographyScale',
+    'gfxAnimationStyle',
+    'gfxShowObsLogo',
     'gfxAccentHex',
     'gfxOutroHeading',
     'gfxLivePreviewFrame',
@@ -1961,6 +1968,7 @@ test('Ceremony Graphics Studio, custom meta rendering, and standalone Ceremony/O
   assert.match(adminHtml, /src="js\/ceremony\.js"/);
 
   const ctx = vm.createContext({
+    Buffer,
     URLSearchParams,
     Headers,
     fetch: async () => ({ ok: false })
@@ -1978,7 +1986,7 @@ test('Ceremony Graphics Studio, custom meta rendering, and standalone Ceremony/O
       directorLastName: 'Petrauskaitė',
       age: 13,
       category: 'I Kategorija (10-13 m.)',
-      location: 'Kaunas, Lietuva',
+      location: 'Kaunas, Lithuania',
       institution: 'Ąžuolyno progimnazija',
       videoDurationSeconds: 120,
       status: 'winner',
@@ -2004,10 +2012,13 @@ test('Ceremony Graphics Studio, custom meta rendering, and standalone Ceremony/O
   const customMeta = ctx.FestivalCeremony.normalizeCeremonyMeta({
     editionYear: '2028',
     introLogoMode: 'white-badge',
+    typographyScale: 'cinema',
+    animationStyle: 'fade',
+    showObsLogo: true,
     accentColor: '#D4B88C',
-    cat1Title: 'Pradinukai ir jaunučiai',
-    defaultSponsorName: 'Bendras Rėmėjas',
-    outroHeading: 'Balsuokite dabar'
+    cat1Title: 'Junior Filmmakers',
+    defaultSponsorName: 'General Festival Sponsor',
+    outroHeading: 'Vote Live Now'
   });
 
   const customSlides = ctx.FestivalCeremony.buildCeremonySlides({ films, festivalMeta: customMeta });
@@ -2016,7 +2027,7 @@ test('Ceremony Graphics Studio, custom meta rendering, and standalone Ceremony/O
   assert.match(introCustom, /IMG_7102_3932b9fb\.png/);
 
   const filmWithoutOwnSponsor = ctx.FestivalCeremony.renderSlideMarkup(customSlides.find(s => s.id === 'film-c2_1'));
-  assert.match(filmWithoutOwnSponsor, /Bendras Rėmėjas/);
+  assert.match(filmWithoutOwnSponsor, /General Festival Sponsor/);
 
   const obsHtml = ctx.H2HExport.generateOBSHtml({
     nowPlaying: films[0],
@@ -2026,6 +2037,10 @@ test('Ceremony Graphics Studio, custom meta rendering, and standalone Ceremony/O
   assert.match(obsHtml, /border-top:\s*2px solid var\(--oak\)/);
   assert.match(obsHtml, /Šviesos kelias/);
   assert.match(obsHtml, /Filmo Partneris/);
+  assert.match(obsHtml, /LIVE ON AIR/);
+  assert.match(obsHtml, /data:image\/svg\+xml;base64,/);
+  assert.match(obsHtml, /data-scale="cinema"/);
+  assert.match(obsHtml, /data-anim="fade"/);
 
   const standaloneCeremony = ctx.H2HExport.generateCeremonyHtml({
     films,
@@ -2034,8 +2049,12 @@ test('Ceremony Graphics Studio, custom meta rendering, and standalone Ceremony/O
   assert.match(standaloneCeremony, /<!DOCTYPE html>/i);
   assert.match(standaloneCeremony, /Šviesos kelias/);
   assert.match(standaloneCeremony, /Filmo Partneris/);
-  assert.match(standaloneCeremony, /Bendras Rėmėjas/);
-  assert.match(standaloneCeremony, /Balsuokite dabar/);
+  assert.match(standaloneCeremony, /General Festival Sponsor/);
+  assert.match(standaloneCeremony, /Vote Live Now/);
+  assert.match(standaloneCeremony, /ceremony-reticle/);
+  assert.match(standaloneCeremony, /data-scale="cinema"/);
+  assert.match(standaloneCeremony, /data-anim="fade"/);
+  assert.match(standaloneCeremony, /data:image\/svg\+xml;base64,/);
   assert.match(standaloneCeremony, /ceremonySlidesData/);
   const slidesMatch = standaloneCeremony.match(/<script id="ceremonySlidesData"[^>]*>([\s\S]*?)<\/script>/);
   assert.ok(slidesMatch, 'Expected embedded ceremonySlidesData JSON');
@@ -2045,4 +2064,169 @@ test('Ceremony Graphics Studio, custom meta rendering, and standalone Ceremony/O
   assert.match(parsedOutro.html, /<svg[^>]+viewBox=/i);
 });
 
+test('Broadcast graphics are 100% English, support separate HTML scene downloads, embedded Base64 logos, and OBS logo toggle', () => {
+  const ctx = vm.createContext({
+    Buffer,
+    URLSearchParams,
+    Headers,
+    fetch: async () => ({ ok: false })
+  });
+  ctx.window = ctx;
+  vm.runInContext(fs.readFileSync(new URL('../qr-code.js', import.meta.url), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(new URL('../js/ceremony.js', import.meta.url), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(new URL('../h2h-export.js', import.meta.url), 'utf8'), ctx);
 
+  const films = [
+    {
+      id: 'film_a',
+      filmTitle: 'Echoes of Kaunas',
+      directorFirstName: 'Jonas',
+      directorLastName: 'Rimkus',
+      age: 12,
+      category: 'I Kategorija (10-13 m.)',
+      location: 'Kaunas, Lithuania',
+      institution: 'Azuolynas School',
+      videoDurationSeconds: 95,
+      status: 'winner',
+      isWinner: true,
+      inVoting: true,
+      votesCount: 42,
+      juryPlace: 1,
+      awardTitle: '1st Place — Category I'
+    },
+    {
+      id: 'film_b',
+      filmTitle: 'Quiet Horizon',
+      directorFirstName: 'Ema',
+      directorLastName: 'Stonyte',
+      age: 16,
+      category: 'II Kategorija (14-18 m.)',
+      location: 'Vilnius, Lithuania',
+      institution: 'Lyceum',
+      videoDurationSeconds: 140,
+      status: 'final',
+      inVoting: true,
+      votesCount: 18
+    }
+  ];
+
+  const payload = {
+    films,
+    nowPlaying: films[0],
+    nextFilm: films[1],
+    nominations: [
+      {
+        title: 'Official Selection',
+        category: 'Official Selection',
+        films: films.map((f) => ({
+          id: f.id,
+          title: f.filmTitle,
+          director: `${f.directorFirstName} ${f.directorLastName}`,
+          category: f.category,
+          votes: f.votesCount
+        }))
+      }
+    ],
+    ceremonyMeta: ctx.FestivalCeremony.normalizeCeremonyMeta({
+      editionYear: '2027',
+      typographyScale: 'cinema',
+      animationStyle: 'none',
+      showObsLogo: false
+    })
+  };
+
+  const forbiddenLtTerms = [
+    'Tiesiogiai eteryje',
+    'DABAR ETERIS',
+    'Nominacijos ir Laureatai',
+    'Tiesioginės transliacijos rezultatai',
+    'Balsų iš viso',
+    'Režisierius:',
+    'Rėmėjas'
+  ];
+
+  // Separate scene downloads
+  for (const sceneKey of ['intro', 'cat1', 'cat2', 'film:film_b', 'all-films', 'noms', 'outro']) {
+    const html = ctx.H2HExport.generateCeremonyHtml(payload, { sceneFilter: sceneKey, obsClean: sceneKey !== 'all-films' });
+    assert.match(html, /<!DOCTYPE html>/i, `${sceneKey} should produce complete HTML`);
+    assert.match(html, /<html lang="en">/i, `${sceneKey} should use English html lang`);
+    assert.match(html, /data-scale="cinema"/, `${sceneKey} should preserve typographyScale`);
+    assert.match(html, /data-anim="none"/, `${sceneKey} should preserve animationStyle`);
+    for (const badTerm of forbiddenLtTerms) {
+      assert.equal(html.includes(badTerm), false, `${sceneKey} must not contain Lithuanian term: ${badTerm}`);
+    }
+    const slidesMatch = html.match(/<script id="ceremonySlidesData"[^>]*>([\s\S]*?)<\/script>/);
+    assert.ok(slidesMatch, `${sceneKey} missing ceremonySlidesData`);
+    const parsed = JSON.parse(slidesMatch[1]);
+    if (sceneKey === 'film:film_b') {
+      assert.equal(parsed.length, 1);
+      assert.equal(parsed[0].id, 'film-film_b');
+      assert.match(html, /class="obs-clean single-plate"/);
+    } else if (sceneKey === 'intro') {
+      assert.equal(parsed.length, 1);
+      assert.match(parsed[0].html, /data:image\/svg\+xml;base64,/);
+    } else if (sceneKey === 'outro') {
+      assert.equal(parsed.length, 1);
+      assert.match(parsed[0].html, /<svg[^>]+viewBox=/i);
+    } else if (sceneKey === 'all-films') {
+      assert.equal(parsed.length, 2);
+    }
+  }
+
+  // Separate Leaderboard Overlay HTML
+  const leaderboardHtml = ctx.H2HExport.generateLeaderboardHtml(payload);
+  assert.match(leaderboardHtml, /<!DOCTYPE html>/i);
+  assert.match(leaderboardHtml, /Live Broadcast Results/);
+  assert.match(leaderboardHtml, /Live On Air/);
+  assert.match(leaderboardHtml, /Total Votes/);
+  assert.match(leaderboardHtml, /data:image\/svg\+xml;base64,/);
+  assert.match(leaderboardHtml, /Echoes of Kaunas/);
+  for (const badTerm of forbiddenLtTerms) {
+    assert.equal(leaderboardHtml.includes(badTerm), false, `Leaderboard export must not contain: ${badTerm}`);
+  }
+
+  // OBS Lower-Third HTML respects showObsLogo: false
+  const obsHiddenLogo = ctx.H2HExport.generateOBSHtml(payload);
+  assert.match(obsHiddenLogo, /LIVE ON AIR/);
+  assert.doesNotMatch(obsHiddenLogo, /class="bug-logo-frame"/);
+  assert.doesNotMatch(obsHiddenLogo, /class="plate-logo-frame"/);
+  for (const badTerm of forbiddenLtTerms) {
+    assert.equal(obsHiddenLogo.includes(badTerm), false, `OBS export must not contain: ${badTerm}`);
+  }
+
+  // stream-overlay.html uses English broadcast UI
+  const overlayHtml = fs.readFileSync(new URL('../stream-overlay.html', import.meta.url), 'utf8');
+  assert.match(overlayHtml, /<html lang="en">/i);
+  assert.match(overlayHtml, /Live Broadcast Results/);
+  assert.match(overlayHtml, /Live On Air/);
+  assert.match(overlayHtml, /Total Votes/);
+  for (const badTerm of forbiddenLtTerms) {
+    assert.equal(overlayHtml.includes(badTerm), false, `stream-overlay.html must not contain: ${badTerm}`);
+  }
+});
+
+test('Server API error handling, fallback responses, and Firestore stream_config rules are synchronized', () => {
+  const serverJs = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
+  assert.match(serverJs, /error:\s*'invalid_json'/);
+  assert.match(serverJs, /error:\s*'not_found'/);
+  assert.match(serverJs, /error:\s*statusCode === 500 \? 'Internal server error'/);
+  assert.match(serverJs, /function fetchFirestoreDoc\(/);
+  assert.match(serverJs, /function fetchFirestoreCollection\(/);
+  assert.match(serverJs, /app\.post\('\/api\/broadcast\/overlay',\s*requireAdminAuth/);
+  assert.match(serverJs, /function sanitizeBroadcastFilmNode\(/);
+  assert.match(serverJs, /'Student Filmmaker'/);
+  assert.match(serverJs, /'General Competition'/);
+
+  const blueprint = JSON.parse(fs.readFileSync(new URL('../firebase-blueprint.json', import.meta.url), 'utf8'));
+  assert.ok(blueprint.entities?.StreamConfig, 'firebase-blueprint.json should define StreamConfig');
+  assert.ok(blueprint.firestore?.['/stream_config/{configId}'], 'firebase-blueprint.json should define /stream_config/{configId}');
+
+  const rules = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  assert.match(rules, /function isValidStreamConfig\(data\)/);
+  assert.match(rules, /match \/stream_config\/\{configId\}/);
+
+  const firebaseInit = fs.readFileSync(new URL('../js/firebase-init.js', import.meta.url), 'utf8');
+  assert.match(firebaseInit, /export const OperationType/);
+  assert.match(firebaseInit, /export function handleFirestoreError\(/);
+  assert.match(firebaseInit, /export async function testFirestoreConnection\(/);
+});

@@ -1,8 +1,84 @@
 /**
- * Ąžuolynas Film Festival - Broadcast Graphics & H2H Graphic Exporter
- * Generates JSON, CSV, OBS Lower-Third HTML, and full standalone Ceremony Presentation HTML.
+ * Ąžuolynas International Students Film Festival - Broadcast Graphics & H2H Exporter
+ * Generates English Broadcast HTMLs (Full Ceremony, Individual Scene Slates, OBS Lower-Third,
+ * Live Voting Leaderboard Overlay), JSON, and CSV rundowns with self-contained embedded Base64 logos.
  */
 (function (window) {
+  "use strict";
+
+  const VOTING_URL = "https://www.azuolynasfilmfestival.lt/voting.html";
+  const VOTING_DISPLAY_URL = "www.azuolynasfilmfestival.lt/voting.html";
+  const TRANSPARENT_LOGO_PATH = "assets/azuolynas-logo-tamsiam-fonui.png";
+  const WHITE_BADGE_LOGO_PATH = "public/assets/aistudio/IMG_7102_3932b9fb.png";
+
+  // Crisp vector fallback emblems encoded to Base64 data URIs so offline / synchronous exports
+  // ALWAYS have a sharp embedded festival emblem if PNG raster fetch is unavailable.
+  function encodeSvgBase64(svg) {
+    try {
+      if (typeof Buffer !== "undefined") {
+        return "data:image/svg+xml;base64," + Buffer.from(svg, "utf8").toString("base64");
+      }
+      if (typeof btoa === "function") {
+        const bytes = new TextEncoder().encode(svg);
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return "data:image/svg+xml;base64," + btoa(bin);
+      }
+    } catch {}
+    return "";
+  }
+
+  const FALLBACK_TRANSPARENT_LOGO_DATA_URI = encodeSvgBase64(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200" width="240" height="200">` +
+    `<g fill="none" stroke="#C2AA7E" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">` +
+    `<rect x="18" y="16" width="204" height="168" rx="4" stroke="rgba(194,170,126,0.45)" stroke-width="2"/>` +
+    `<path d="M120 144 V82 M120 112 L92 86 M120 100 L148 76"/>` +
+    `<circle cx="120" cy="68" r="34" stroke="#DDE3D0" stroke-width="3.5"/>` +
+    `<circle cx="92" cy="78" r="22" stroke="#C2AA7E" stroke-width="3"/>` +
+    `<circle cx="148" cy="78" r="22" stroke="#C2AA7E" stroke-width="3"/>` +
+    `<rect x="76" y="148" width="88" height="14" rx="2" fill="#C2AA7E" stroke="none"/>` +
+    `</g>` +
+    `<text x="120" y="159" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" font-weight="800" fill="#09140E" letter-spacing="2">AISFF</text>` +
+    `</svg>`
+  );
+
+  const FALLBACK_WHITE_BADGE_LOGO_DATA_URI = encodeSvgBase64(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">` +
+    `<rect width="180" height="180" fill="#FFFFFF" rx="6"/>` +
+    `<g fill="none" stroke="#102218" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">` +
+    `<path d="M90 128 V68 M90 98 L65 76 M90 88 L115 66"/>` +
+    `<circle cx="90" cy="58" r="27" stroke="#234632"/>` +
+    `<circle cx="66" cy="68" r="18" stroke="#8C6E49"/>` +
+    `<circle cx="114" cy="68" r="18" stroke="#8C6E49"/>` +
+    `</g>` +
+    `<rect x="44" y="136" width="92" height="22" rx="3" fill="#09140E"/>` +
+    `<text x="90" y="151" text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" font-weight="800" fill="#C2AA7E" letter-spacing="2.2">AISFF</text>` +
+    `</svg>`
+  );
+
+  const logoCache = {
+    transparent: FALLBACK_TRANSPARENT_LOGO_DATA_URI,
+    whiteBadge: FALLBACK_WHITE_BADGE_LOGO_DATA_URI,
+    preloaded: false
+  };
+
+  async function fetchAsDataUri(relativeUrl) {
+    if (typeof fetch !== "function" || typeof FileReader === "undefined") return "";
+    try {
+      const res = await fetch(relativeUrl, { cache: "force-cache" });
+      if (!res || !res.ok) return "";
+      const blob = await res.blob();
+      return await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(typeof reader.result === "string" ? reader.result : "");
+        reader.onerror = () => resolve("");
+        reader.readAsDataURL(blob);
+      });
+    } catch {
+      return "";
+    }
+  }
+
   function resolveDirectorName(item) {
     if (!item) return "";
     const full = [item.directorFirstName, item.directorLastName]
@@ -31,7 +107,12 @@
   function safeUrl(raw) {
     if (!raw) return "";
     const t = String(raw).trim();
-    if (/^https:\/\//i.test(t) || /^assets\//i.test(t) || /^public\//i.test(t)) {
+    if (
+      /^https:\/\//i.test(t) ||
+      /^assets\//i.test(t) ||
+      /^public\//i.test(t) ||
+      /^data:image\/(png|jpeg|jpg|webp|svg\+xml);base64,/i.test(t)
+    ) {
       return t;
     }
     return "";
@@ -45,7 +126,7 @@
   }
 
   function buildQrSvgMarkup(url, colorDark) {
-    const targetUrl = url || "https://www.azuolynasfilmfestival.lt/voting.html";
+    const targetUrl = url || VOTING_URL;
     const fill = sanitizeHex(colorDark, "#09140E");
     try {
       if (window.FestivalQR && typeof window.FestivalQR.encodeMatrix === "function") {
@@ -62,7 +143,7 @@
               }
             }
           }
-          return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="220" height="220" shape-rendering="crispEdges" role="img" aria-label="Žiūrovų balsavimo QR kodas"><rect width="${total}" height="${total}" fill="#FFFFFF"/><path d="${paths}" fill="${fill}"/></svg>`;
+          return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="220" height="220" shape-rendering="crispEdges" role="img" aria-label="Audience Voting QR Code"><rect width="${total}" height="${total}" fill="#FFFFFF"/><path d="${paths}" fill="${fill}"/></svg>`;
         }
       }
     } catch {}
@@ -71,7 +152,7 @@
 
   function classifyCategoryFallback(film) {
     const cat = String((film && film.category) || "").toLowerCase();
-    if (/\bii\b/.test(cat) || cat.includes("senior") || cat.includes("14-18") || cat.includes("14–18")) return "cat2";
+    if (/\bii\b/.test(cat) || cat.includes("senior") || cat.includes("14-18") || cat.includes("14–18") || cat.includes("antroji")) return "cat2";
     const age = Number(film && film.age);
     if (!Number.isNaN(age) && age >= 14) return "cat2";
     return "cat1";
@@ -82,25 +163,27 @@
       editionYear: "2027",
       festivalName: "Ąžuolynas",
       festivalSubtitle: "International Students Film Festival",
-      organizer: "Kauno Tarptautinė Gimnazija · Vytauto pr. 50, Kaunas",
-      themeLt: "Mano pašaukimas",
+      organizer: "Kaunas International Gymnasium · Vytauto pr. 50, Kaunas",
+      themeLt: "My Purpose",
       themeEn: "My Purpose",
-      dateText: "2027 m. pavasaris · Kaunas",
-      cat1Eyebrow: "I Kategorija · Junior",
-      cat1Title: "Jaunieji kino kūrėjai",
-      cat2Eyebrow: "II Kategorija · Senior",
-      cat2Title: "Vyresnieji kino kūrėjai",
-      outroEyebrow: "Ačiū visiems kūrėjams ir žiūrovams",
-      outroHeading: "Atiduokite balsą už mėgstamiausią filmą",
-      outroBody: "Nuskenuokite QR kodą telefonu arba apsilankykite balsavimo puslapyje ir išrinkite žiūrovų simpatijų laureatą.",
-      outroQrCaption: "Skenuokite ir balsuokite",
-      votingUrl: "https://www.azuolynasfilmfestival.lt/voting.html",
-      votingDisplayUrl: "www.azuolynasfilmfestival.lt/voting.html",
+      dateText: "Spring 2027 · Kaunas, Lithuania",
+      introLogoMode: "transparent",
+      cat1Eyebrow: "Category I · Junior",
+      cat1Title: "Young Filmmakers",
+      cat2Eyebrow: "Category II · Senior",
+      cat2Title: "Senior Filmmakers",
+      outroEyebrow: "Thank You to All Filmmakers & Viewers",
+      outroHeading: "Cast Your Vote for Your Favorite Film",
+      outroBody: "Scan the QR code with your phone or visit the official voting page to choose the Audience Choice winner.",
+      outroQrCaption: "Scan & Vote",
+      votingUrl: VOTING_URL,
+      votingDisplayUrl: VOTING_DISPLAY_URL,
       showOutroQr: true,
       showFilmDuration: true,
       showFilmSynopsis: true,
       ...(meta || {})
     };
+
     const eligible = (films || []).filter((f) => {
       if (!f) return false;
       const st = String(f.status || "").toLowerCase();
@@ -110,43 +193,52 @@
     const cat1 = eligible.filter((f) => classifyCategoryFallback(f) === "cat1");
     const cat2 = eligible.filter((f) => classifyCategoryFallback(f) === "cat2");
     const winners = eligible.filter((f) => f.isWinner === true || String(f.status || "").toLowerCase() === "winner");
-
     const pad = (n) => String(Math.max(0, Number(n) || 0)).padStart(2, "0");
-    const slideHtmlList = [];
 
-    // 1. Intro
+    const logoSrc = m.introLogoMode === "white-badge"
+      ? (m.embeddedWhiteBadgeLogoSrc || logoCache.whiteBadge)
+      : (m.embeddedTransparentLogoSrc || logoCache.transparent);
+    const introLogoMarkup = m.introLogoMode === "none" ? "" : (
+      m.introLogoMode === "white-badge"
+        ? `<div class="intro-logo-wrap"><div class="intro-logo-white-frame"><img src="${escapeHtml(logoSrc)}" alt="Ąžuolynas International Students Film Festival" class="intro-logo-img" width="200" height="180"></div></div>`
+        : `<div class="intro-logo-wrap"><img src="${escapeHtml(logoSrc)}" alt="Ąžuolynas International Students Film Festival" class="intro-logo-img" width="240" height="210"></div>`
+    );
+
+    const slideHtmlList = [];
     slideHtmlList.push({
       id: "intro",
-      sectionLabel: "Festivalio Atidarymas",
-      drawerLabel: "Festivalio Intro",
+      type: "intro",
+      sectionLabel: "Festival Opening",
+      drawerLabel: "Festival Intro",
       html: `<section class="intro-scene">
+        ${introLogoMarkup}
         <div class="intro-eyebrow">${escapeHtml(m.introEyebrow || m.organizer)}</div>
         <h1 class="intro-title">${escapeHtml(m.festivalName)}</h1>
         <div class="intro-subtitle">${escapeHtml(m.festivalSubtitle)}</div>
         <div class="intro-rule" aria-hidden="true"></div>
         <div class="intro-theme-block">
-          <div class="intro-theme-kicker">${escapeHtml(m.introThemeLabel || `${m.editionYear} m. festivalio tema`)}</div>
-          <div class="intro-theme-value">„${escapeHtml(m.themeLt)}“ · ${escapeHtml(m.themeEn)}</div>
+          <div class="intro-theme-kicker">${escapeHtml(m.introThemeLabel || `${m.editionYear} Festival Theme`)}</div>
+          <div class="intro-theme-value">${escapeHtml(m.themeEn || m.themeLt)}</div>
         </div>
-        <div class="intro-meta-row"><span>${escapeHtml(m.introMetaLine || "Tarptautinis mokinių filmų festivalis")}</span><span>·</span><span>${escapeHtml(m.dateText)}</span></div>
+        <div class="intro-meta-row"><span>${escapeHtml(m.introMetaLine || "International Students Film Festival")}</span><span>·</span><span>${escapeHtml(m.dateText)}</span></div>
       </section>`
     });
 
-    // 2. Category I & Films
     slideHtmlList.push({
       id: "cat-1-intro",
-      sectionLabel: "I Kategorija · 10–13 m.",
-      drawerLabel: "I Kategorija (10–13 m.)",
+      type: "category",
+      sectionLabel: "Category I · 10–13 yrs",
+      drawerLabel: "Category I (10–13 yrs) · Intro",
       html: `<section class="category-scene">
-        <div class="cat-numeral-box"><div class="cat-numeral">01</div><div class="cat-numeral-label">Kategorija</div></div>
+        <div class="cat-numeral-box"><div class="cat-numeral">01</div><div class="cat-numeral-label">Category</div></div>
         <div class="cat-body">
           <div class="cat-eyebrow">${escapeHtml(m.cat1Eyebrow)}</div>
           <h2 class="cat-heading">${escapeHtml(m.cat1Title)}</h2>
-          <p class="cat-desc">${escapeHtml(m.cat1Desc || `Pirmosios amžiaus grupės mokinių darbai temai „${m.themeLt}“.`)}</p>
+          <p class="cat-desc">${escapeHtml(m.cat1Desc || `Original short films created independently by junior students exploring "${m.themeEn || m.themeLt}".`)}</p>
           <div class="cat-stats-row">
-            <div class="cat-stat-item"><span class="cat-stat-lbl">Dalyvių amžius</span><span class="cat-stat-val">10–13 m.</span></div>
-            <div class="cat-stat-item"><span class="cat-stat-lbl">Trukmė ir formatas</span><span class="cat-stat-val">Iki 3 min. · Telefonas arba planšetė</span></div>
-            <div class="cat-stat-item"><span class="cat-stat-lbl">Atrinkti filmai</span><span class="cat-stat-val">${cat1.length}</span></div>
+            <div class="cat-stat-item"><span class="cat-stat-lbl">Participant Age</span><span class="cat-stat-val">10–13 yrs</span></div>
+            <div class="cat-stat-item"><span class="cat-stat-lbl">Runtime &amp; Format</span><span class="cat-stat-val">Up to 3 min · Phone or Tablet</span></div>
+            <div class="cat-stat-item"><span class="cat-stat-lbl">Official Selection</span><span class="cat-stat-val">${cat1.length}</span></div>
           </div>
         </div>
       </section>`
@@ -160,43 +252,45 @@
       return `<section class="film-scene ${hasS ? "" : "no-sponsor"}">
         <div class="film-main-col">
           <div class="film-kicker-bar"><span class="film-cat-label">${escapeHtml(label)}</span><span class="film-index-readout">${pad(idx + 1)} / ${pad(total)}</span></div>
-          <div><h2 class="film-title">„${escapeHtml(f.filmTitle || f.title || "Be pavadinimo")}“</h2><div class="film-director-line">${escapeHtml(resolveDirectorName(f) || "Jaunasis kūrėjas")}</div></div>
+          <div><h2 class="film-title">“${escapeHtml(f.filmTitle || f.title || "Untitled Film")}”</h2><div class="film-director-line">${escapeHtml(resolveDirectorName(f) || "Student Filmmaker")}</div></div>
           <div class="film-meta-grid">
-            <div class="film-meta-cell"><span class="film-meta-label">Amžius</span><span class="film-meta-value">${f.age ? `${f.age} m.` : "—"}</span></div>
-            <div class="film-meta-cell"><span class="film-meta-label">Miestas / Šalis</span><span class="film-meta-value">${escapeHtml(f.location || f.country || "Lietuva")}</span></div>
-            <div class="film-meta-cell"><span class="film-meta-label">Mokykla / Studija</span><span class="film-meta-value">${escapeHtml(f.institution || f.school || "Nepateikta")}</span></div>
-            ${m.showFilmDuration !== false ? `<div class="film-meta-cell"><span class="film-meta-label">Trukmė</span><span class="film-meta-value">${f.videoDurationSeconds ? `${f.videoDurationSeconds} s` : "Iki 3 min."}</span></div>` : ""}
+            <div class="film-meta-cell"><span class="film-meta-label">Age</span><span class="film-meta-value">${f.age ? `${f.age} yrs` : "—"}</span></div>
+            <div class="film-meta-cell"><span class="film-meta-label">City / Country</span><span class="film-meta-value">${escapeHtml(f.location || f.country || "Lithuania")}</span></div>
+            <div class="film-meta-cell"><span class="film-meta-label">School / Studio</span><span class="film-meta-value">${escapeHtml(f.institution || f.school || "Not specified")}</span></div>
+            ${m.showFilmDuration !== false ? `<div class="film-meta-cell"><span class="film-meta-label">Runtime</span><span class="film-meta-value">${f.videoDurationSeconds ? `${f.videoDurationSeconds} s` : "Up to 3 min"}</span></div>` : ""}
           </div>
-          ${m.showFilmSynopsis !== false ? `<p class="film-synopsis">${escapeHtml(f.synopsis || "Konkursinis mokinio trumpametražis filmas.")}</p>` : ""}
+          ${m.showFilmSynopsis !== false ? `<p class="film-synopsis">${escapeHtml(f.synopsis || "Official competition short film presented in the festival programme.")}</p>` : ""}
         </div>
-        ${hasS ? `<aside class="film-sponsor-col"><div class="sponsor-kicker">Kūrybos rėmėjas</div>${sLogo ? `<div class="sponsor-white-card"><img src="${escapeHtml(sLogo)}" alt="${escapeHtml(sName || "Rėmėjas")}"></div>` : ""}${sName ? `<div class="sponsor-title">${escapeHtml(sName)}</div>` : ""}${sInfo ? `<p class="sponsor-note">${escapeHtml(sInfo)}</p>` : ""}</aside>` : ""}
+        ${hasS ? `<aside class="film-sponsor-col"><div class="sponsor-kicker">Production Sponsor</div>${sLogo ? `<div class="sponsor-white-card"><img src="${escapeHtml(sLogo)}" alt="${escapeHtml(sName || "Sponsor logo")}"></div>` : ""}${sName ? `<div class="sponsor-title">${escapeHtml(sName)}</div>` : ""}${sInfo ? `<p class="sponsor-note">${escapeHtml(sInfo)}</p>` : ""}</aside>` : ""}
       </section>`;
     };
 
     cat1.forEach((f, idx) => {
       slideHtmlList.push({
         id: `film-${f.id || `c1_${idx}`}`,
-        sectionLabel: "I Kategorija · Filmai",
-        drawerLabel: `I kat. · ${f.filmTitle || f.title || `Filmas #${idx + 1}`}`,
-        html: renderFilmFallback(f, idx, cat1.length, "I Kategorija · Junior · 10–13 m.")
+        type: "film",
+        categoryKey: "cat1",
+        sectionLabel: "Category I · Films",
+        drawerLabel: `Cat I · ${f.filmTitle || f.title || `Film #${idx + 1}`}`,
+        html: renderFilmFallback(f, idx, cat1.length, "Category I · Junior · 10–13 yrs")
       });
     });
 
-    // 3. Category II & Films
     slideHtmlList.push({
       id: "cat-2-intro",
-      sectionLabel: "II Kategorija · 14–18 m.",
-      drawerLabel: "II Kategorija (14–18 m.)",
+      type: "category",
+      sectionLabel: "Category II · 14–18 yrs",
+      drawerLabel: "Category II (14–18 yrs) · Intro",
       html: `<section class="category-scene">
-        <div class="cat-numeral-box"><div class="cat-numeral">02</div><div class="cat-numeral-label">Kategorija</div></div>
+        <div class="cat-numeral-box"><div class="cat-numeral">02</div><div class="cat-numeral-label">Category</div></div>
         <div class="cat-body">
           <div class="cat-eyebrow">${escapeHtml(m.cat2Eyebrow)}</div>
           <h2 class="cat-heading">${escapeHtml(m.cat2Title)}</h2>
-          <p class="cat-desc">${escapeHtml(m.cat2Desc || `Antrosios amžiaus grupės mokinių filmai temai „${m.themeLt}“.`)}</p>
+          <p class="cat-desc">${escapeHtml(m.cat2Desc || `Independent student cinema from our senior group reflecting personal perspectives on "${m.themeEn || m.themeLt}".`)}</p>
           <div class="cat-stats-row">
-            <div class="cat-stat-item"><span class="cat-stat-lbl">Dalyvių amžius</span><span class="cat-stat-val">14–18 m.</span></div>
-            <div class="cat-stat-item"><span class="cat-stat-lbl">Trukmė ir formatas</span><span class="cat-stat-val">Iki 3 min. · Telefonas arba planšetė</span></div>
-            <div class="cat-stat-item"><span class="cat-stat-lbl">Atrinkti filmai</span><span class="cat-stat-val">${cat2.length}</span></div>
+            <div class="cat-stat-item"><span class="cat-stat-lbl">Participant Age</span><span class="cat-stat-val">14–18 yrs</span></div>
+            <div class="cat-stat-item"><span class="cat-stat-lbl">Runtime &amp; Format</span><span class="cat-stat-val">Up to 3 min · Phone or Tablet</span></div>
+            <div class="cat-stat-item"><span class="cat-stat-lbl">Official Selection</span><span class="cat-stat-val">${cat2.length}</span></div>
           </div>
         </div>
       </section>`
@@ -205,45 +299,47 @@
     cat2.forEach((f, idx) => {
       slideHtmlList.push({
         id: `film-${f.id || `c2_${idx}`}`,
-        sectionLabel: "II Kategorija · Filmai",
-        drawerLabel: `II kat. · ${f.filmTitle || f.title || `Filmas #${idx + 1}`}`,
-        html: renderFilmFallback(f, idx, cat2.length, "II Kategorija · Senior · 14–18 m.")
+        type: "film",
+        categoryKey: "cat2",
+        sectionLabel: "Category II · Films",
+        drawerLabel: `Cat II · ${f.filmTitle || f.title || `Film #${idx + 1}`}`,
+        html: renderFilmFallback(f, idx, cat2.length, "Category II · Senior · 14–18 yrs")
       });
     });
 
-    // 4. Nominations
     slideHtmlList.push({
       id: "nominations-summary",
-      sectionLabel: "Nominacijos ir Laureatai",
-      drawerLabel: "Nominacijos ir Laureatai",
+      type: "nomination-group",
+      sectionLabel: "Nominations & Laureates",
+      drawerLabel: "Nominations & Laureates",
       html: `<section class="nominations-scene">
         <div class="nom-header">
-          <div><div class="nom-eyebrow">${escapeHtml(m.editionYear)} m. Apdovanojimai</div><h2 class="nom-heading">Nominacijos ir Laureatai</h2></div>
-          <div class="nom-subtitle">Komisijos įvertinti darbai ir nominantai</div>
+          <div><div class="nom-eyebrow">${escapeHtml(m.editionYear)} Awards</div><h2 class="nom-heading">Nominations &amp; Laureates</h2></div>
+          <div class="nom-subtitle">Jury-recognized selections and official nominees</div>
         </div>
         <div class="nom-grid">
           ${(winners.length ? winners : eligible.slice(0, 6)).map((w, idx) => `
             <article class="nom-card ${winners.length ? "is-winner" : ""}">
-              <div class="nom-award-row"><span>${escapeHtml(w.awardTitle || (winners.length ? `Laureatas #${idx + 1}` : `Kandidatas · ${pad(idx + 1)}`))}</span><span>${escapeHtml(w.category || "")}</span></div>
-              <div class="nom-film-title">„${escapeHtml(w.filmTitle || w.title || "Filmas")}“</div>
-              <div class="nom-film-author">${escapeHtml(resolveDirectorName(w) || "Autorius")}</div>
+              <div class="nom-award-row"><span>${escapeHtml(w.awardTitle || (winners.length ? `Laureate #${idx + 1}` : `Nominee · ${pad(idx + 1)}`))}</span><span>${escapeHtml(w.category || "")}</span></div>
+              <div class="nom-film-title">“${escapeHtml(w.filmTitle || w.title || "Untitled Film")}”</div>
+              <div class="nom-film-author">${escapeHtml(resolveDirectorName(w) || "Student Filmmaker")}</div>
             </article>
-          `).join("") || `<div class="nom-card"><div class="nom-film-title">Laureatai paskelbiami ceremonijos metu.</div></div>`}
+          `).join("") || `<div class="nom-card"><div class="nom-film-title">Laureates are announced live during the ceremony.</div></div>`}
         </div>
       </section>`
     });
 
-    // 5. Outro
     slideHtmlList.push({
       id: "outro",
-      sectionLabel: "Ceremonijos Pabaiga · QR Balsavimas",
-      drawerLabel: "Outro · Žiūrovų Balsavimo QR",
+      type: "outro",
+      sectionLabel: "Closing · Audience Voting QR",
+      drawerLabel: "Outro · Audience Voting QR",
       html: `<section class="outro-scene" ${m.showOutroQr !== false ? "" : 'style="grid-template-columns:1fr;"'}>
         <div class="outro-text-col">
           <div class="outro-eyebrow">${escapeHtml(m.outroEyebrow)}</div>
           <h2 class="outro-heading">${escapeHtml(m.outroHeading)}</h2>
           <p class="outro-body">${escapeHtml(m.outroBody)}</p>
-          <div class="outro-url-box"><span class="outro-url-label">Žiūrovų balsavimas</span><span class="outro-url-val">${escapeHtml(m.votingDisplayUrl)}</span></div>
+          <div class="outro-url-box"><span class="outro-url-label">Audience Voting</span><span class="outro-url-val">${escapeHtml(m.votingDisplayUrl)}</span></div>
           <div class="outro-credits">${escapeHtml(m.outroCredits || `${m.organizer} · ${m.festivalName} ${m.editionYear}`)}</div>
         </div>
         ${m.showOutroQr !== false ? `<div class="outro-qr-col"><div class="outro-qr-frame">${buildQrSvgMarkup(m.votingUrl, "#09140E")}</div><div class="outro-qr-caption">${escapeHtml(m.outroQrCaption)}</div></div>` : ""}
@@ -253,7 +349,55 @@
     return slideHtmlList;
   }
 
+  function filterSlidesByScene(slides, sceneFilter) {
+    const key = String(sceneFilter || "all").trim();
+    if (!key || key === "all") return slides;
+    if (key === "intro") return slides.filter((s) => s.id === "intro" || s.type === "intro");
+    if (key === "cat1") return slides.filter((s) => s.id === "cat-1-intro");
+    if (key === "cat2") return slides.filter((s) => s.id === "cat-2-intro");
+    if (key === "all-films") return slides.filter((s) => s.type === "film" || String(s.id || "").startsWith("film-"));
+    if (key === "noms") {
+      return slides.filter((s) =>
+        s.type === "nominations-intro" ||
+        s.type === "nomination-group" ||
+        String(s.id || "").startsWith("nominations-")
+      );
+    }
+    if (key === "outro") return slides.filter((s) => s.id === "outro" || s.type === "outro");
+    if (key === "selected-film") {
+      const firstFilm = slides.find((s) => s.type === "film" || String(s.id || "").startsWith("film-"));
+      return firstFilm ? [firstFilm] : slides.slice(0, 1);
+    }
+    if (key.startsWith("film:")) {
+      const filmId = key.slice(5);
+      const match = slides.find((s) => s.id === `film-${filmId}`);
+      if (match) return [match];
+      const firstFilm = slides.find((s) => s.type === "film" || String(s.id || "").startsWith("film-"));
+      return firstFilm ? [firstFilm] : slides.slice(0, 1);
+    }
+    return slides;
+  }
+
   const H2HExport = {
+    async preloadLogos() {
+      if (logoCache.preloaded) return logoCache;
+      const [tData, wData] = await Promise.all([
+        fetchAsDataUri(TRANSPARENT_LOGO_PATH),
+        fetchAsDataUri(WHITE_BADGE_LOGO_PATH)
+      ]);
+      if (tData && tData.startsWith("data:image/")) logoCache.transparent = tData;
+      if (wData && wData.startsWith("data:image/")) logoCache.whiteBadge = wData;
+      logoCache.preloaded = true;
+      return logoCache;
+    },
+
+    getEmbeddedLogos() {
+      return {
+        transparent: logoCache.transparent,
+        whiteBadge: logoCache.whiteBadge
+      };
+    },
+
     /**
      * Build unified, normalized broadcast payload
      */
@@ -262,9 +406,9 @@
         id: nowPlaying.id || "",
         title: nowPlaying.filmTitle || nowPlaying.title || "",
         director: resolveDirectorName(nowPlaying),
-        country: nowPlaying.country || nowPlaying.location || "Lietuva",
+        country: nowPlaying.country || nowPlaying.location || "Lithuania",
         duration: nowPlaying.duration || (nowPlaying.videoDurationSeconds ? `${nowPlaying.videoDurationSeconds}s` : ""),
-        category: nowPlaying.category || "Konkursinė programa",
+        category: nowPlaying.category || "Competition Programme",
         synopsis: nowPlaying.synopsis || "",
         awardTitle: nowPlaying.awardTitle || "",
         sponsorName: nowPlaying.sponsorName || "",
@@ -277,16 +421,16 @@
         id: nextFilm.id || "",
         title: nextFilm.filmTitle || nextFilm.title || "",
         director: resolveDirectorName(nextFilm),
-        country: nextFilm.country || nextFilm.location || "Lietuva",
+        country: nextFilm.country || nextFilm.location || "Lithuania",
         duration: nextFilm.duration || (nextFilm.videoDurationSeconds ? `${nextFilm.videoDurationSeconds}s` : ""),
-        category: nextFilm.category || "Konkursinė programa",
+        category: nextFilm.category || "Competition Programme",
         status: "UP_NEXT"
       } : null;
 
       const normNominations = (nominations || []).map((nom) => ({
         id: nom.id || nom.title || nom.name || "nomination",
-        title: nom.title || nom.name || "Nominacija",
-        category: nom.category || nom.title || nom.name || "Kategorija",
+        title: nom.title || nom.name || "Nomination",
+        category: nom.category || nom.title || nom.name || "Category",
         films: (nom.films || []).map((f) => ({
           id: f.id || "",
           title: f.filmTitle || f.title || "",
@@ -301,9 +445,9 @@
 
       return {
         meta: {
-          festival: "Ąžuolynas International Student Film Festival",
+          festival: "Ąžuolynas International Students Film Festival",
           exportedAt: new Date().toISOString(),
-          version: "2.1.0",
+          version: "3.0.0",
           edition: (ceremonyMeta && ceremonyMeta.editionYear) ? String(ceremonyMeta.editionYear) : "2027",
           format: "H2H_BROADCAST_GRAPHICS"
         },
@@ -314,10 +458,7 @@
       };
     },
 
-    /**
-     * Download JSON format for H2H Graphic or OBS Browser Source
-     */
-    downloadJSON(rawPayload, filename = "asiff-broadcast-graphics.json") {
+    downloadJSON(rawPayload, filename = "aisff-broadcast-graphics.json") {
       let payload = rawPayload;
       if (!rawPayload.meta) {
         payload = this.buildGraphicsPayload(rawPayload.nominations, rawPayload.nowPlaying, rawPayload.nextFilm, {}, rawPayload.ceremonyMeta);
@@ -326,10 +467,7 @@
       this.triggerDownload(jsonStr, filename, "application/json");
     },
 
-    /**
-     * Download CSV format for spreadsheet rundowns and graphic software table inputs
-     */
-    downloadCSV(rawPayload, filename = "asiff-broadcast-rundown.csv") {
+    downloadCSV(rawPayload, filename = "aisff-broadcast-rundown.csv") {
       let payload = rawPayload;
       if (!rawPayload.meta) {
         payload = this.buildGraphicsPayload(rawPayload.nominations, rawPayload.nowPlaying, rawPayload.nextFilm, {}, rawPayload.ceremonyMeta);
@@ -344,7 +482,7 @@
       }
       if (payload.nextFilm) {
         const n = payload.nextFilm;
-        rows.push(["NEXT_UP", n.category, n.title, n.director, n.country, n.duration || "-", "-", "-", "NEXT"]);
+        rows.push(["NEXT_UP", n.category, n.title, n.director, n.country, n.duration || "-", "-", "-", "UP_NEXT"]);
       }
 
       (payload.nominations || []).forEach((nom) => {
@@ -383,10 +521,10 @@
       }
 
       const np = payload.nowPlaying || {
-        title: "AISFF CEREMONIJA",
-        director: "Tiesioginė transliacija",
-        category: "Ceremonija",
-        country: "Lietuva"
+        title: "AISFF CEREMONY",
+        director: "Live Broadcast",
+        category: "Ceremony",
+        country: "Lithuania"
       };
 
       const next = payload.nextFilm;
@@ -395,12 +533,16 @@
       const bg = sanitizeHex(cm.bgColor, "#09140E");
       const surf = sanitizeHex(cm.surfaceColor, "#102218");
       const editionYear = (cm.editionYear || (payload.meta && payload.meta.edition) || "2027");
-      const organizerText = cm.organizer || "Kauno Tarptautinė Gimnazija";
+      const organizerText = cm.organizer || "Kaunas International Gymnasium";
       const sponsorLogo = safeUrl(np.sponsorLogoUrl || cm.defaultSponsorLogoUrl || "");
       const sponsorName = String(np.sponsorName || cm.defaultSponsorName || "").trim();
+      const showObsLogo = cm.showObsLogo !== false;
+      const whiteLogoSrc = (cm.embeddedWhiteBadgeLogoSrc && safeUrl(cm.embeddedWhiteBadgeLogoSrc)) || logoCache.whiteBadge;
+      const scaleAttr = ["cinema", "compact", "standard"].includes(cm.typographyScale) ? cm.typographyScale : "standard";
+      const animAttr = ["sweep", "fade", "none"].includes(cm.animationStyle) ? cm.animationStyle : "sweep";
 
       return `<!DOCTYPE html>
-<html lang="lt">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0">
@@ -416,7 +558,11 @@
       --moss: #234632;
       --paper: #DDE3D0;
       --muted: #9FB09D;
+      --plate-title: 38px;
+      --plate-meta: 15px;
     }
+    body[data-scale="cinema"] { --plate-title: 46px; --plate-meta: 17px; }
+    body[data-scale="compact"] { --plate-title: 30px; --plate-meta: 13.5px; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 1920px;
@@ -436,19 +582,34 @@
       position: absolute;
       left: 96px;
       bottom: 84px;
-      min-width: 680px;
-      max-width: 1060px;
-      background: var(--bg);
+      min-width: 720px;
+      max-width: 1120px;
+      background: linear-gradient(180deg, var(--bg) 0%, #060D09 100%);
       border: 1px solid var(--moss);
       border-top: 2px solid var(--oak);
       border-radius: 4px;
       padding: 24px 32px;
-      box-shadow: none;
-      animation: slideInUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      box-shadow: 0 20px 52px rgba(0, 0, 0, 0.48);
+      animation: slideInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
+    .lower-third-card::before,
+    .lower-third-card::after {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: var(--oak);
+      border-style: solid;
+      opacity: 0.72;
+    }
+    .lower-third-card::before { top: 8px; left: 8px; border-width: 1.5px 0 0 1.5px; }
+    .lower-third-card::after { bottom: 8px; right: 8px; border-width: 0 1.5px 1.5px 0; }
+    body[data-anim="fade"] .lower-third-card { animation: fadeOnly 0.45s ease forwards; }
+    body[data-anim="none"] .lower-third-card,
+    body[data-anim="none"] .live-dot { animation: none !important; }
     .top-strip {
       display: flex;
       align-items: center;
@@ -466,7 +627,7 @@
       color: #FCA5A5;
       font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
       padding: 4px 10px;
       border-radius: 4px;
@@ -476,6 +637,7 @@
       height: 7px;
       border-radius: 2px;
       background: #EF4444;
+      animation: pulseDot 1.8s ease-in-out infinite;
     }
     .festival-name {
       font-size: 13px;
@@ -490,37 +652,55 @@
       justify-content: space-between;
       gap: 24px;
     }
+    .plate-lead {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      min-width: 0;
+      flex: 1;
+    }
+    .plate-logo-frame {
+      background: #FFFFFF;
+      border: 1px solid var(--oak);
+      border-radius: 4px;
+      padding: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .plate-logo-frame img {
+      width: 50px;
+      height: 50px;
+      object-fit: contain;
+      display: block;
+    }
     .plate-main {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       min-width: 0;
     }
     .film-title {
       font-family: 'Bricolage Grotesque', system-ui, sans-serif;
-      font-size: 36px;
-      font-weight: 700;
+      font-size: var(--plate-title);
+      font-weight: 800;
       color: var(--paper);
-      letter-spacing: -0.02em;
-      line-height: 1.15;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
     }
     .film-meta {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
-      font-size: 15px;
+      font-size: var(--plate-meta);
       color: var(--muted);
       font-weight: 500;
       font-variant-numeric: tabular-nums;
     }
-    .film-meta-sep {
-      color: var(--oak);
-    }
-    .film-category {
-      color: var(--oak);
-      font-weight: 600;
-    }
+    .film-meta-sep { color: var(--oak); }
+    .film-category { color: var(--oak); font-weight: 700; }
     .plate-sponsor {
       display: inline-flex;
       align-items: center;
@@ -560,19 +740,14 @@
       font-size: 14px;
     }
     .up-next-label {
-      color: var(--muted);
+      color: var(--oak);
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.1em;
       font-size: 11px;
     }
-    .up-next-title {
-      color: var(--paper);
-      font-weight: 600;
-    }
-    .up-next-director {
-      color: var(--muted);
-    }
+    .up-next-title { color: var(--paper); font-weight: 600; }
+    .up-next-director { color: var(--muted); }
     .top-right-bug {
       position: absolute;
       right: 96px;
@@ -581,37 +756,52 @@
       border: 1px solid var(--moss);
       border-top: 2px solid var(--oak);
       border-radius: 4px;
-      padding: 8px 16px;
+      padding: 8px 14px;
       display: flex;
       align-items: center;
       gap: 12px;
     }
+    .bug-logo-frame {
+      background: #FFFFFF;
+      border: 1px solid var(--oak);
+      border-radius: 3px;
+      padding: 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .bug-logo-frame img {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+      display: block;
+    }
     .bug-title {
       font-family: 'Bricolage Grotesque', system-ui, sans-serif;
-      font-size: 13px;
-      font-weight: 700;
+      font-size: 14px;
+      font-weight: 800;
       color: var(--paper);
-      letter-spacing: 0.1em;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
     }
     .bug-year {
       font-variant-numeric: tabular-nums;
       font-size: 12px;
       color: var(--oak);
-      font-weight: 600;
+      font-weight: 700;
     }
-    @keyframes slideInUp {
-      from { transform: translateY(30px); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
+    @keyframes slideInUp { from { transform: translateY(32px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes fadeOnly { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
     @media (prefers-reduced-motion: reduce) {
-      .lower-third-card { animation: none; }
+      .lower-third-card, .live-dot { animation: none !important; }
     }
   </style>
 </head>
-<body>
+<body data-scale="${escapeHtml(scaleAttr)}" data-anim="${escapeHtml(animAttr)}">
   <div class="obs-canvas">
     <div class="top-right-bug">
+      ${showObsLogo ? `<div class="bug-logo-frame"><img src="${escapeHtml(whiteLogoSrc)}" alt="AISFF Logo" width="24" height="24"></div>` : ""}
       <div class="bug-title">AISFF</div>
       <div class="bug-year">${escapeHtml(editionYear)}</div>
     </div>
@@ -620,32 +810,35 @@
       <div class="top-strip">
         <div class="live-badge">
           <span class="live-dot"></span>
-          <span>DABAR ETERIS</span>
+          <span>LIVE ON AIR</span>
         </div>
         <div class="festival-name">${escapeHtml(organizerText)}</div>
       </div>
 
       <div class="plate-body">
-        <div class="plate-main">
-          <div class="film-title" id="dispTitle">${escapeHtml(np.title)}</div>
-          <div class="film-meta">
-            <span id="dispDirector">Režisierius: ${escapeHtml(np.director)}</span>
-            <span class="film-meta-sep">&middot;</span>
-            <span id="dispCategory" class="film-category">${escapeHtml(np.category)}</span>
-            <span class="film-meta-sep">&middot;</span>
-            <span id="dispCountry">${escapeHtml(np.country)}</span>
+        <div class="plate-lead">
+          ${showObsLogo ? `<div class="plate-logo-frame"><img src="${escapeHtml(whiteLogoSrc)}" alt="AISFF Emblem" width="50" height="50"></div>` : ""}
+          <div class="plate-main">
+            <div class="film-title" id="dispTitle">${escapeHtml(np.title)}</div>
+            <div class="film-meta">
+              <span id="dispDirector">Director: ${escapeHtml(np.director)}</span>
+              <span class="film-meta-sep">&middot;</span>
+              <span id="dispCategory" class="film-category">${escapeHtml(np.category)}</span>
+              <span class="film-meta-sep">&middot;</span>
+              <span id="dispCountry">${escapeHtml(np.country)}</span>
+            </div>
           </div>
         </div>
         ${(sponsorLogo || sponsorName) ? `
         <div class="plate-sponsor" id="dispSponsorBox">
-          ${sponsorLogo ? `<span class="plate-sponsor-logo"><img src="${escapeHtml(sponsorLogo)}" alt="${escapeHtml(sponsorName || "Rėmėjas")}"></span>` : ""}
+          ${sponsorLogo ? `<span class="plate-sponsor-logo"><img src="${escapeHtml(sponsorLogo)}" alt="${escapeHtml(sponsorName || "Sponsor")}"></span>` : ""}
           ${sponsorName ? `<span class="plate-sponsor-name">${escapeHtml(sponsorName)}</span>` : ""}
         </div>` : ""}
       </div>
 
       ${next ? `
       <div class="up-next-row" id="dispNextRow">
-        <span class="up-next-label">Kitas filmas:</span>
+        <span class="up-next-label">Up Next:</span>
         <span class="up-next-title" id="dispNextTitle">${escapeHtml(next.title)}</span>
         <span class="up-next-director" id="dispNextDir">(${escapeHtml(next.director)})</span>
       </div>` : ""}
@@ -674,9 +867,9 @@
             var c = document.getElementById('dispCategory');
             var k = document.getElementById('dispCountry');
             if (t) t.textContent = data.nowPlaying.title;
-            if (d) d.textContent = 'Režisierius: ' + (data.nowPlaying.director || 'Mokinys');
-            if (c) c.textContent = data.nowPlaying.category || 'Filmas';
-            if (k) k.textContent = data.nowPlaying.country || 'Lietuva';
+            if (d) d.textContent = 'Director: ' + (data.nowPlaying.director || 'Student Filmmaker');
+            if (c) c.textContent = data.nowPlaying.category || 'Official Selection';
+            if (k) k.textContent = data.nowPlaying.country || 'Lithuania';
           }
           if (data.nextFilm && data.nextFilm.title) {
             var nt = document.getElementById('dispNextTitle');
@@ -694,18 +887,169 @@
     },
 
     /**
-     * Generate standalone self-contained Ceremony Presentation HTML pre-hydrated with real films, winners, sponsors & QR
+     * Generate standalone self-contained Live Voting Leaderboard Overlay HTML with embedded Base64 logo
      */
-    generateCeremonyHtml(rawPayload = {}) {
+    generateLeaderboardHtml(rawPayload = {}) {
+      let payload = rawPayload;
+      if (!rawPayload || !rawPayload.meta) {
+        payload = this.buildGraphicsPayload(
+          rawPayload ? rawPayload.nominations : [],
+          rawPayload ? rawPayload.nowPlaying : null,
+          rawPayload ? rawPayload.nextFilm : null,
+          {},
+          rawPayload ? rawPayload.ceremonyMeta : null
+        );
+      }
+
+      const cm = payload.ceremonyMeta || {};
+      const accent = sanitizeHex(cm.accentColor, "#C2AA7E");
+      const bg = sanitizeHex(cm.bgColor, "#09140E");
+      const surf = sanitizeHex(cm.surfaceColor, "#102218");
+      const editionYear = (cm.editionYear || (payload.meta && payload.meta.edition) || "2027");
+      const whiteLogoSrc = (cm.embeddedWhiteBadgeLogoSrc && safeUrl(cm.embeddedWhiteBadgeLogoSrc)) || logoCache.whiteBadge;
+      const votingDisplay = cm.votingDisplayUrl || VOTING_DISPLAY_URL;
+      const organizerText = cm.organizer || "Kaunas International Gymnasium · AISFF";
+      const scaleAttr = ["cinema", "compact", "standard"].includes(cm.typographyScale) ? cm.typographyScale : "standard";
+      const animAttr = ["sweep", "fade", "none"].includes(cm.animationStyle) ? cm.animationStyle : "sweep";
+
+      const allNomineeFilms = [];
+      (payload.nominations || []).forEach((nom) => {
+        (nom.films || []).forEach((f) => {
+          allNomineeFilms.push({
+            ...f,
+            category: f.category || nom.category || nom.title || "Official Selection"
+          });
+        });
+      });
+
+      const snapshotTop5 = [...allNomineeFilms]
+        .sort((a, b) => Number(b.votes || 0) - Number(a.votes || 0))
+        .slice(0, 5);
+      const totalVotes = allNomineeFilms.reduce((sum, f) => sum + Number(f.votes || 0), 0);
+
+      const snapshotRowsHtml = snapshotTop5.length
+        ? snapshotTop5.map((film, idx) => {
+            const votes = Number(film.votes || 0);
+            const pct = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
+            const isLeader = idx === 0 && votes > 0;
+            return `<div class="leaderboard-row ${isLeader ? "leader" : ""}">
+              <div class="row-rank">${idx === 0 ? "★1" : `#${idx + 1}`}</div>
+              <div class="row-info">
+                <div class="row-title-row">
+                  <span class="row-title">“${escapeHtml(film.title || "Untitled Film")}”</span>
+                  <span class="row-author">${escapeHtml(film.director || "Student Filmmaker")} · ${escapeHtml(film.category || "")}</span>
+                  ${isLeader ? `<span class="row-leader-tag">· Leader</span>` : ""}
+                </div>
+                <div class="row-progress-container"><div class="row-progress-bar" style="width:${pct}%;"></div></div>
+              </div>
+              <div class="row-votes-box"><div class="row-votes-num">${votes}</div><div class="row-votes-percent">${pct}%</div></div>
+            </div>`;
+          }).join("")
+        : `<div style="text-align:center; padding:18px; color:var(--muted);">Awaiting live voting standings...</div>`;
+
+      return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AISFF ${escapeHtml(editionYear)} — Live Voting Leaderboard Overlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg: ${bg}; --surf: ${surf}; --surf-elevated: #142B1E; --oak: ${accent}; --moss: #234632; --paper: #DDE3D0; --muted: #9FB09D; --lb-title: 1.48rem; }
+    body[data-scale="cinema"] { --lb-title: 1.72rem; }
+    body[data-scale="compact"] { --lb-title: 1.24rem; }
+    * { box-sizing: border-box; margin: 0; padding: 0; pointer-events: none !important; user-select: none; }
+    body { background: transparent; color: var(--paper); font-family: 'Schibsted Grotesk', system-ui, sans-serif; width: 100vw; height: 100vh; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 28px 34px; }
+    .overlay-banner-wrapper { position: relative; background: linear-gradient(180deg, rgba(11, 24, 17, 0.98) 0%, rgba(7, 15, 11, 0.99) 100%); border: 1px solid var(--moss); border-top: 2px solid var(--oak); border-radius: 4px; padding: 24px 28px 22px; max-width: 1180px; width: 100%; margin: 0 auto; animation: slideInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+    .overlay-banner-wrapper::before, .overlay-banner-wrapper::after { content: ""; position: absolute; width: 14px; height: 14px; border-color: var(--oak); border-style: solid; opacity: 0.72; }
+    .overlay-banner-wrapper::before { top: 7px; left: 7px; border-width: 1.5px 0 0 1.5px; }
+    .overlay-banner-wrapper::after { bottom: 7px; right: 7px; border-width: 0 1.5px 1.5px 0; }
+    body[data-anim="none"] .overlay-banner-wrapper, body[data-anim="none"] .leaderboard-row { animation: none !important; }
+    .overlay-top-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--moss); padding-bottom: 14px; }
+    .overlay-brand { display: flex; align-items: center; gap: 16px; }
+    .overlay-logo-frame { background: #FFFFFF; border: 1px solid var(--oak); border-radius: 4px; padding: 6px 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .overlay-logo-frame img { width: 44px; height: 44px; object-fit: contain; display: block; }
+    .overlay-kicker { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--oak); display: block; }
+    .overlay-title { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: var(--lb-title); font-weight: 800; color: var(--paper); line-height: 1.12; }
+    .overlay-subtitle { font-size: 0.82rem; color: var(--muted); }
+    .overlay-status-cluster { display: flex; align-items: center; gap: 14px; }
+    .overlay-badge { display: inline-flex; align-items: center; gap: 8px; background: var(--surf); border: 1px solid var(--oak); color: var(--oak); padding: 6px 13px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+    .overlay-live-dot { width: 7px; height: 7px; border-radius: 1px; background: #EF4444; }
+    .overlay-total-box { display: flex; flex-direction: column; align-items: flex-end; padding-left: 14px; border-left: 1px solid var(--moss); }
+    .overlay-total-label { font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 600; }
+    .overlay-total-value { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 1.5rem; font-weight: 800; color: var(--paper); line-height: 1.05; font-variant-numeric: tabular-nums; }
+    .leaderboard-items { display: flex; flex-direction: column; gap: 8px; }
+    .leaderboard-row { display: flex; align-items: center; gap: 14px; background: var(--surf); border: 1px solid var(--moss); border-radius: 4px; padding: 10px 16px; }
+    .leaderboard-row.leader { border-color: var(--oak); border-left: 3px solid var(--oak); background: var(--surf-elevated); }
+    .row-rank { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-variant-numeric: tabular-nums; font-size: 1.05rem; font-weight: 700; width: 36px; text-align: center; color: var(--oak); }
+    .row-info { flex: 1; min-width: 0; }
+    .row-title-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 5px; }
+    .row-title { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 700; font-size: 0.98rem; color: var(--paper); }
+    .row-author { font-size: 0.76rem; color: var(--muted); }
+    .row-leader-tag { color: var(--oak); font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+    .row-progress-container { height: 5px; background: #172B1F; border-radius: 2px; overflow: hidden; }
+    .row-progress-bar { height: 100%; background: var(--oak); border-radius: 2px; transition: width 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+    .row-votes-box { min-width: 78px; text-align: right; }
+    .row-votes-num { font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 1.12rem; font-weight: 700; color: var(--paper); font-variant-numeric: tabular-nums; }
+    .row-votes-percent { font-size: 0.72rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .overlay-footer-row { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-top: 11px; border-top: 1px solid rgba(35, 70, 50, 0.9); font-size: 0.76rem; color: var(--muted); }
+    .overlay-footer-row strong { color: var(--oak); }
+    @keyframes slideInUp { from { transform: translateY(36px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .overlay-banner-wrapper { animation: none; } }
+  </style>
+</head>
+<body data-scale="${escapeHtml(scaleAttr)}" data-anim="${escapeHtml(animAttr)}">
+  <div class="overlay-banner-wrapper">
+    <div class="overlay-top-header">
+      <div class="overlay-brand">
+        <div class="overlay-logo-frame"><img src="${escapeHtml(whiteLogoSrc)}" alt="AISFF Logo" width="44" height="44"></div>
+        <div>
+          <span class="overlay-kicker">Ąžuolynas International Students Film Festival</span>
+          <div class="overlay-title">Live Broadcast Results</div>
+          <div class="overlay-subtitle">Official Selection &amp; Audience Choice Voting</div>
+        </div>
+      </div>
+      <div class="overlay-status-cluster">
+        <div class="overlay-badge"><span class="overlay-live-dot"></span><span>Live On Air</span></div>
+        <div class="overlay-total-box"><span class="overlay-total-label">Total Votes</span><span class="overlay-total-value" id="lbTotalVotes">${totalVotes}</span></div>
+      </div>
+    </div>
+    <div class="leaderboard-items" id="lbRows">${snapshotRowsHtml}</div>
+    <div class="overlay-footer-row">
+      <span>Vote on your device: <strong>${escapeHtml(votingDisplay)}</strong></span>
+      <span>${escapeHtml(organizerText)}</span>
+    </div>
+  </div>
+</body>
+</html>`;
+    },
+
+    /**
+     * Generate standalone self-contained Ceremony Presentation HTML (Full Deck OR Individual Scene)
+     */
+    generateCeremonyHtml(rawPayload = {}, options = {}) {
       const payload = rawPayload || {};
+      const opts = options || {};
       const films = Array.isArray(payload.films) ? payload.films : [];
-      const rawMeta = payload.ceremonyMeta || payload.festivalMeta || {};
+      const rawMeta = { ...(payload.ceremonyMeta || payload.festivalMeta || {}) };
+
+      if (!rawMeta.embeddedTransparentLogoSrc) {
+        rawMeta.embeddedTransparentLogoSrc = logoCache.transparent;
+      }
+      if (!rawMeta.embeddedWhiteBadgeLogoSrc) {
+        rawMeta.embeddedWhiteBadgeLogoSrc = logoCache.whiteBadge;
+      }
+
       const accent = sanitizeHex(rawMeta.accentColor, "#C2AA7E");
       const surf = sanitizeHex(rawMeta.surfaceColor, "#102218");
       const bg = sanitizeHex(rawMeta.bgColor, "#09140E");
       const editionYear = escapeHtml(rawMeta.editionYear || "2027");
-      const votingUrl = rawMeta.votingUrl || "https://www.azuolynasfilmfestival.lt/voting.html";
+      const votingUrl = rawMeta.votingUrl || VOTING_URL;
       const qrSvg = buildQrSvgMarkup(votingUrl, "#09140E");
+      const scaleAttr = ["cinema", "compact", "standard"].includes(rawMeta.typographyScale) ? rawMeta.typographyScale : "standard";
+      const animAttr = ["sweep", "fade", "none"].includes(rawMeta.animationStyle) ? rawMeta.animationStyle : "sweep";
 
       let preparedSlides = [];
       if (window.FestivalCeremony && typeof window.FestivalCeremony.buildCeremonySlides === "function") {
@@ -720,7 +1064,8 @@
           }
           return {
             id: s.id,
-            sectionLabel: s.sectionLabel || "Ceremonija",
+            type: s.type,
+            sectionLabel: s.sectionLabel || "Ceremony",
             drawerLabel: s.drawerLabel || s.sectionLabel || s.id,
             html
           };
@@ -729,20 +1074,25 @@
         preparedSlides = buildCeremonySlidesFallback(films, rawMeta);
       }
 
+      const sceneFilter = opts.sceneFilter || payload.sceneFilter || "all";
+      const filteredSlides = filterSlidesByScene(preparedSlides, sceneFilter);
+      const isSinglePlate = opts.obsClean === true || filteredSlides.length === 1;
+
       const bgUrlSafe = safeUrl(rawMeta.bgImageUrl || "");
       const bgLayerCss = bgUrlSafe
         ? `linear-gradient(180deg, rgba(6, 13, 9, 0.84) 0%, rgba(9, 20, 14, 0.9) 100%), url("${bgUrlSafe.replace(/["'()\\]/g, "")}")`
         : "none";
 
-      const firstSlide = preparedSlides[0] || { sectionLabel: "Ceremonija", html: "" };
-      const slidesJson = serializeForInlineScript(preparedSlides);
+      const firstSlide = filteredSlides[0] || { sectionLabel: "Ceremony", html: "" };
+      const slidesJson = serializeForInlineScript(filteredSlides);
+      const bodyClassAttr = isSinglePlate ? ' class="obs-clean single-plate"' : "";
 
       return `<!DOCTYPE html>
-<html lang="lt">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AISFF ${editionYear} — Ceremonijos Pristatymas</title>
+  <title>AISFF ${editionYear} — ${escapeHtml(firstSlide.sectionLabel || "Ceremony Presentation")}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -761,6 +1111,37 @@
       --sage: #AEBD9F;
       --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
       --font-ui: 'Schibsted Grotesk', system-ui, sans-serif;
+      --type-intro-title: clamp(2.8rem, 6vw, 5.1rem);
+      --type-intro-sub: clamp(1.15rem, 2.2vw, 1.8rem);
+      --type-intro-theme: clamp(1.25rem, 2.5vw, 2rem);
+      --type-cat-num: clamp(4.5rem, 9vw, 7.5rem);
+      --type-cat-heading: clamp(2.1rem, 4.2vw, 3.6rem);
+      --type-film-title: clamp(2rem, 3.8vw, 3.4rem);
+      --type-film-dir: clamp(1.15rem, 1.9vw, 1.55rem);
+      --type-nom-heading: clamp(1.7rem, 3vw, 2.5rem);
+      --type-outro-heading: clamp(2rem, 4vw, 3.3rem);
+    }
+    body[data-scale="cinema"] {
+      --type-intro-title: clamp(3.3rem, 7.2vw, 6.2rem);
+      --type-intro-sub: clamp(1.3rem, 2.5vw, 2.1rem);
+      --type-intro-theme: clamp(1.45rem, 2.9vw, 2.35rem);
+      --type-cat-num: clamp(5.2rem, 10vw, 8.6rem);
+      --type-cat-heading: clamp(2.4rem, 4.8vw, 4.2rem);
+      --type-film-title: clamp(2.35rem, 4.5vw, 4.1rem);
+      --type-film-dir: clamp(1.3rem, 2.2vw, 1.8rem);
+      --type-nom-heading: clamp(2rem, 3.5vw, 3rem);
+      --type-outro-heading: clamp(2.3rem, 4.5vw, 3.85rem);
+    }
+    body[data-scale="compact"] {
+      --type-intro-title: clamp(2.2rem, 4.6vw, 3.8rem);
+      --type-intro-sub: clamp(1rem, 1.8vw, 1.45rem);
+      --type-intro-theme: clamp(1.1rem, 2vw, 1.65rem);
+      --type-cat-num: clamp(3.5rem, 7vw, 5.8rem);
+      --type-cat-heading: clamp(1.75rem, 3.2vw, 2.8rem);
+      --type-film-title: clamp(1.7rem, 3vw, 2.65rem);
+      --type-film-dir: clamp(1.05rem, 1.55vw, 1.32rem);
+      --type-nom-heading: clamp(1.45rem, 2.5vw, 2.1rem);
+      --type-outro-heading: clamp(1.65rem, 3.2vw, 2.6rem);
     }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -776,32 +1157,61 @@
     }
     .ceremony-frame-grid { position: fixed; inset: 20px; border: 1px solid var(--moss); pointer-events: none; z-index: 1; }
     .ceremony-frame-grid::before { content: ""; position: absolute; inset: 6px; border: 1px solid rgba(194, 170, 126, 0.16); }
+    .ceremony-reticle { position: fixed; width: 22px; height: 22px; border-color: var(--oak); border-style: solid; pointer-events: none; z-index: 2; opacity: 0.72; }
+    .ceremony-reticle.tl { top: 14px; left: 14px; border-width: 2px 0 0 2px; }
+    .ceremony-reticle.tr { top: 14px; right: 14px; border-width: 2px 2px 0 0; }
+    .ceremony-reticle.bl { bottom: 14px; left: 14px; border-width: 0 0 2px 2px; }
+    .ceremony-reticle.br { bottom: 14px; right: 14px; border-width: 0 2px 2px 0; }
     .ceremony-top-bar { position: relative; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: 36px 56px 14px; font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
     .ceremony-top-left { display: flex; align-items: center; gap: 14px; font-weight: 700; color: var(--oak); }
     .ceremony-top-divider { width: 24px; height: 1px; background: rgba(194, 170, 126, 0.45); }
     .ceremony-top-right { display: flex; align-items: center; gap: 16px; font-variant-numeric: tabular-nums; color: var(--sage); font-weight: 600; }
     .ceremony-stage { position: relative; z-index: 4; flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px 56px 76px; min-height: 0; }
-    .slide-surface { width: 100%; max-width: 1360px; height: 100%; display: flex; align-items: center; justify-content: center; animation: sceneReveal 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
-    @keyframes sceneReveal { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
-    .intro-scene { text-align: center; max-width: 980px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 18px; }
-    .intro-logo-wrap { display: flex; align-items: center; justify-content: center; padding: 6px; }
+    .slide-surface { width: 100%; max-width: 1360px; height: 100%; display: flex; align-items: center; justify-content: center; animation: sceneReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1); }
+    body[data-anim="fade"] .slide-surface { animation: sceneFadeOnly 0.45s ease both; }
+    body[data-anim="none"] .slide-surface, body[data-anim="none"] .intro-logo-wrap, body[data-anim="none"] .intro-rule,
+    body[data-anim="none"] .intro-eyebrow, body[data-anim="none"] .intro-title, body[data-anim="none"] .intro-subtitle,
+    body[data-anim="none"] .intro-theme-block, body[data-anim="none"] .film-title, body[data-anim="none"] .film-director-line,
+    body[data-anim="none"] .film-meta-grid, body[data-anim="none"] .film-sponsor-col, body[data-anim="none"] .cat-numeral-box,
+    body[data-anim="none"] .cat-body, body[data-anim="none"] .nom-card, body[data-anim="none"] .outro-text-col,
+    body[data-anim="none"] .outro-qr-col { animation: none !important; }
+    @keyframes sceneReveal { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes sceneFadeOnly { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes itemRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes introLogoRise { 0% { opacity: 0; transform: scale(0.92) translateY(20px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+    @keyframes introRuleExpand { from { transform: scaleX(0); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
+    body[data-anim="sweep"] .intro-eyebrow { animation: itemRise 0.55s 0.08s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .intro-title { animation: itemRise 0.6s 0.14s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .intro-subtitle { animation: itemRise 0.6s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .intro-theme-block { animation: itemRise 0.65s 0.26s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .cat-numeral-box { animation: itemRise 0.55s 0.06s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .cat-body { animation: itemRise 0.6s 0.14s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .film-title { animation: itemRise 0.55s 0.08s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .film-director-line { animation: itemRise 0.55s 0.14s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .film-meta-grid { animation: itemRise 0.6s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .film-sponsor-col { animation: itemRise 0.65s 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .nom-card { animation: itemRise 0.55s 0.12s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .outro-text-col { animation: itemRise 0.55s 0.08s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .outro-qr-col { animation: itemRise 0.65s 0.18s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .intro-scene { text-align: center; max-width: 1040px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+    .intro-logo-wrap { display: flex; align-items: center; justify-content: center; padding: 6px; animation: introLogoRise 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
     .intro-logo-white-frame { background: #FFFFFF; border: 1px solid var(--oak); border-radius: 4px; padding: 12px 16px; display: inline-flex; align-items: center; justify-content: center; }
     .intro-logo-img { width: clamp(160px, 22vh, 240px); height: auto; object-fit: contain; background: transparent; }
     .intro-eyebrow { font-size: 0.85rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--oak); }
-    .intro-title { font-family: var(--font-display); font-size: clamp(2.8rem, 6vw, 5.1rem); font-weight: 800; line-height: 1.02; letter-spacing: -0.03em; color: var(--paper); text-transform: uppercase; }
-    .intro-subtitle { font-family: var(--font-display); font-size: clamp(1.15rem, 2.2vw, 1.8rem); font-weight: 500; color: var(--sage); }
-    .intro-rule { width: 120px; height: 2px; background: var(--oak); }
+    .intro-title { font-family: var(--font-display); font-size: var(--type-intro-title); font-weight: 800; line-height: 1.02; letter-spacing: -0.03em; color: var(--paper); text-transform: uppercase; }
+    .intro-subtitle { font-family: var(--font-display); font-size: var(--type-intro-sub); font-weight: 500; color: var(--sage); }
+    .intro-rule { width: 128px; height: 2px; background: var(--oak); transform-origin: center; animation: introRuleExpand 0.8s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
     .intro-theme-block { margin-top: 6px; padding: 18px 34px; border: 1px solid var(--moss); border-top: 2px solid var(--oak); border-radius: 4px; background: var(--surf); }
     .intro-theme-kicker { font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
-    .intro-theme-value { font-family: var(--font-display); font-size: clamp(1.25rem, 2.5vw, 2rem); font-weight: 700; color: var(--oak); }
+    .intro-theme-value { font-family: var(--font-display); font-size: var(--type-intro-theme); font-weight: 700; color: var(--oak); }
     .intro-meta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 26px; font-size: 0.88rem; color: var(--muted); margin-top: 4px; }
     .category-scene { width: 100%; max-width: 1120px; background: var(--surf); border: 1px solid var(--moss); border-top: 2px solid var(--oak); border-radius: 4px; padding: clamp(32px, 5vw, 60px); display: grid; grid-template-columns: auto 1fr; gap: clamp(24px, 4vw, 54px); align-items: center; }
     .cat-numeral-box { display: flex; flex-direction: column; align-items: flex-start; padding-right: clamp(20px, 3vw, 44px); border-right: 1px solid rgba(194, 170, 126, 0.32); }
-    .cat-numeral { font-family: var(--font-display); font-variant-numeric: tabular-nums; font-size: clamp(4.5rem, 9vw, 7.5rem); font-weight: 800; line-height: 0.9; color: var(--oak); }
+    .cat-numeral { font-family: var(--font-display); font-variant-numeric: tabular-nums; font-size: var(--type-cat-num); font-weight: 800; line-height: 0.9; color: var(--oak); }
     .cat-numeral-label { margin-top: 10px; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
     .cat-body { display: flex; flex-direction: column; gap: 14px; }
     .cat-eyebrow { font-size: 0.82rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--leaf); }
-    .cat-heading { font-family: var(--font-display); font-size: clamp(2.1rem, 4.2vw, 3.6rem); font-weight: 800; line-height: 1.06; color: var(--paper); }
+    .cat-heading { font-family: var(--font-display); font-size: var(--type-cat-heading); font-weight: 800; line-height: 1.06; color: var(--paper); }
     .cat-desc { font-size: clamp(1rem, 1.5vw, 1.22rem); line-height: 1.55; color: var(--sage); max-width: 62ch; }
     .cat-stats-row { display: grid; grid-template-columns: repeat(3, minmax(120px, 1fr)); gap: 16px; margin-top: 10px; padding-top: 18px; border-top: 1px solid var(--moss); }
     .cat-stat-item { display: flex; flex-direction: column; gap: 4px; }
@@ -813,8 +1223,8 @@
     .film-kicker-bar { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid rgba(35, 70, 50, 0.85); }
     .film-cat-label { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--oak); }
     .film-index-readout { font-family: var(--font-display); font-variant-numeric: tabular-nums; font-size: 0.95rem; font-weight: 700; color: var(--muted); }
-    .film-title { font-family: var(--font-display); font-size: clamp(2rem, 3.8vw, 3.4rem); font-weight: 800; line-height: 1.08; color: var(--paper); overflow-wrap: anywhere; }
-    .film-director-line { font-family: var(--font-display); font-size: clamp(1.15rem, 1.9vw, 1.55rem); font-weight: 600; color: var(--leaf); }
+    .film-title { font-family: var(--font-display); font-size: var(--type-film-title); font-weight: 800; line-height: 1.08; color: var(--paper); overflow-wrap: anywhere; }
+    .film-director-line { font-family: var(--font-display); font-size: var(--type-film-dir); font-weight: 600; color: var(--leaf); }
     .film-meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px 22px; padding: 16px 0; border-top: 1px solid rgba(35, 70, 50, 0.75); border-bottom: 1px solid rgba(35, 70, 50, 0.75); }
     .film-meta-cell { display: flex; flex-direction: column; gap: 3px; }
     .film-meta-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); font-weight: 600; }
@@ -829,7 +1239,7 @@
     .nominations-scene { width: 100%; max-width: 1280px; background: var(--surf); border: 1px solid var(--moss); border-top: 2px solid var(--oak); border-radius: 4px; padding: clamp(26px, 3.8vw, 46px); display: flex; flex-direction: column; gap: 22px; max-height: 100%; overflow: hidden; }
     .nom-header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--moss); }
     .nom-eyebrow { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--oak); margin-bottom: 4px; }
-    .nom-heading { font-family: var(--font-display); font-size: clamp(1.7rem, 3vw, 2.5rem); font-weight: 800; color: var(--paper); line-height: 1.1; }
+    .nom-heading { font-family: var(--font-display); font-size: var(--type-nom-heading); font-weight: 800; color: var(--paper); line-height: 1.1; }
     .nom-subtitle { font-size: 0.92rem; color: var(--muted); }
     .nom-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
     .nom-card { background: var(--bg); border: 1px solid var(--moss); border-radius: 4px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
@@ -847,7 +1257,7 @@
     .outro-scene { width: 100%; max-width: 1120px; background: var(--surf); border: 1px solid var(--moss); border-top: 2px solid var(--oak); border-radius: 4px; padding: clamp(30px, 4.5vw, 56px); display: grid; grid-template-columns: minmax(0, 1.3fr) auto; gap: clamp(24px, 4vw, 54px); align-items: center; }
     .outro-text-col { display: flex; flex-direction: column; gap: 16px; }
     .outro-eyebrow { font-size: 0.82rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--oak); }
-    .outro-heading { font-family: var(--font-display); font-size: clamp(2rem, 4vw, 3.3rem); font-weight: 800; line-height: 1.08; color: var(--paper); }
+    .outro-heading { font-family: var(--font-display); font-size: var(--type-outro-heading); font-weight: 800; line-height: 1.08; color: var(--paper); }
     .outro-body { font-size: clamp(1rem, 1.4vw, 1.18rem); line-height: 1.6; color: var(--sage); max-width: 52ch; }
     .outro-url-box { padding: 12px 16px; background: var(--bg); border: 1px solid var(--bark); border-radius: 4px; display: inline-flex; flex-direction: column; gap: 3px; align-self: flex-start; }
     .outro-url-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
@@ -878,47 +1288,54 @@
       .ceremony-hud { flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 24px); }
     }
     @media (prefers-reduced-motion: reduce) {
-      .slide-surface { animation: none; }
+      .slide-surface, .intro-logo-wrap, .intro-rule, .intro-eyebrow, .intro-title,
+      .intro-subtitle, .intro-theme-block, .cat-numeral-box, .cat-body, .film-title,
+      .film-director-line, .film-meta-grid, .film-sponsor-col, .nom-card,
+      .outro-text-col, .outro-qr-col { animation: none !important; }
     }
   </style>
 </head>
-<body>
+<body data-scale="${escapeHtml(scaleAttr)}" data-anim="${escapeHtml(animAttr)}"${bodyClassAttr}>
   <div class="ceremony-frame-grid" aria-hidden="true"></div>
+  <div class="ceremony-reticle tl" aria-hidden="true"></div>
+  <div class="ceremony-reticle tr" aria-hidden="true"></div>
+  <div class="ceremony-reticle bl" aria-hidden="true"></div>
+  <div class="ceremony-reticle br" aria-hidden="true"></div>
   <header class="ceremony-top-bar">
     <div class="ceremony-top-left">
-      <span id="ceremonyTopBrand">AISFF · Ceremonija</span>
+      <span id="ceremonyTopBrand">AISFF · Ceremony</span>
       <span class="ceremony-top-divider" aria-hidden="true"></span>
       <span id="ceremonyTopSection">${escapeHtml(firstSlide.sectionLabel)}</span>
     </div>
     <div class="ceremony-top-right">
-      <span id="ceremonyTopEdition">${editionYear} m.</span>
-      <span id="ceremonyTopCounter">01 / ${String(preparedSlides.length || 1).padStart(2, "0")}</span>
+      <span id="ceremonyTopEdition">${editionYear}</span>
+      <span id="ceremonyTopCounter">01 / ${String(filteredSlides.length || 1).padStart(2, "0")}</span>
     </div>
   </header>
   <main class="ceremony-stage" id="ceremonyStage" aria-live="polite">
     <div class="slide-surface" id="ceremonySlideRoot">${firstSlide.html}</div>
   </main>
-  <aside class="scene-drawer" id="sceneDrawer" aria-label="Ceremonijos scenų sąrašas">
+  <aside class="scene-drawer" id="sceneDrawer" aria-label="Ceremony scene index">
     <div class="scene-drawer-header">
-      <span>Ceremonijos Scenos</span>
-      <button type="button" class="hud-btn" id="btnCloseDrawer" style="padding:3px 8px;">Uždaryti</button>
+      <span>Ceremony Scenes</span>
+      <button type="button" class="hud-btn" id="btnCloseDrawer" style="padding:3px 8px;">Close</button>
     </div>
     <div id="sceneDrawerList" style="display:flex; flex-direction:column; gap:4px;"></div>
   </aside>
-  <nav class="ceremony-hud" id="ceremonyHud" aria-label="Ceremonijos valdymas">
-    <button type="button" class="hud-btn" id="btnPrevSlide">← Atgal</button>
-    <span class="hud-counter" id="hudSlideCounter">01 / ${String(preparedSlides.length || 1).padStart(2, "0")}</span>
-    <button type="button" class="hud-btn" id="btnNextSlide">Pirmyn →</button>
-    <button type="button" class="hud-btn" id="btnAutoPlay">▶ Automatiškai</button>
+  <nav class="ceremony-hud" id="ceremonyHud" aria-label="Ceremony controls">
+    <button type="button" class="hud-btn" id="btnPrevSlide">← Prev</button>
+    <span class="hud-counter" id="hudSlideCounter">01 / ${String(filteredSlides.length || 1).padStart(2, "0")}</span>
+    <button type="button" class="hud-btn" id="btnNextSlide">Next →</button>
+    <button type="button" class="hud-btn" id="btnAutoPlay">▶ Autoplay</button>
     <select class="hud-select" id="selectAutoInterval">
-      <option value="8000">8 sek.</option>
-      <option value="12000" selected>12 sek.</option>
-      <option value="18000">18 sek.</option>
-      <option value="25000">25 sek.</option>
+      <option value="8000">8s</option>
+      <option value="12000" selected>12s</option>
+      <option value="18000">18s</option>
+      <option value="25000">25s</option>
     </select>
-    <button type="button" class="hud-btn" id="btnToggleDrawer">Scenos</button>
-    <button type="button" class="hud-btn" id="btnFullscreen">Visas ekranas</button>
-    <button type="button" class="hud-btn" id="btnHideHud">Slėpti (H)</button>
+    <button type="button" class="hud-btn" id="btnToggleDrawer">Scenes</button>
+    <button type="button" class="hud-btn" id="btnFullscreen">Fullscreen</button>
+    <button type="button" class="hud-btn" id="btnHideHud">Hide HUD (H)</button>
   </nav>
   <script id="ceremonySlidesData" type="application/json">${slidesJson}</script>
   <script>
@@ -950,8 +1367,13 @@
         var topC = document.getElementById('ceremonyTopCounter');
         var hudC = document.getElementById('hudSlideCounter');
         var label = pad2(idx + 1) + ' / ' + pad2(slides.length);
-        if (root) root.innerHTML = s.html || '';
-        if (sec) sec.textContent = s.sectionLabel || 'Ceremonija';
+        if (root) {
+          root.style.animation = 'none';
+          void root.offsetWidth;
+          root.style.animation = '';
+          root.innerHTML = s.html || '';
+        }
+        if (sec) sec.textContent = s.sectionLabel || 'Ceremony';
         if (topC) topC.textContent = label;
         if (hudC) hudC.textContent = label;
         renderDrawer();
@@ -959,11 +1381,11 @@
       function toggleAuto(on) {
         autoPlay = Boolean(on);
         if (timerId) { clearInterval(timerId); timerId = null; }
-        if (autoPlay) timerId = setInterval(function () { show(idx + 1); }, intervalMs);
+        if (autoPlay && slides.length > 1) timerId = setInterval(function () { show(idx + 1); }, intervalMs);
         var btn = document.getElementById('btnAutoPlay');
         if (btn) {
           btn.classList.toggle('active', autoPlay);
-          btn.textContent = autoPlay ? '⏸ Pauzė' : '▶ Automatiškai';
+          btn.textContent = autoPlay ? '⏸ Pause' : '▶ Autoplay';
         }
       }
       document.getElementById('btnPrevSlide').addEventListener('click', function () { show(idx - 1); });
@@ -1007,20 +1429,38 @@
 </html>`;
     },
 
-    /**
-     * Download standalone OBS Browser Source HTML file
-     */
-    downloadOBSHtml(rawPayload, filename = "asiff-h2h-overlay.html") {
+    downloadOBSHtml(rawPayload, filename = "aisff-obs-lower-third.html") {
       const htmlContent = this.generateOBSHtml(rawPayload);
       this.triggerDownload(htmlContent, filename, "text/html;charset=utf-8;");
     },
 
-    /**
-     * Download standalone self-contained Ceremony Presentation HTML file
-     */
-    downloadCeremonyHtml(rawPayload, filename = "asiff-ceremony-presentation.html") {
-      const htmlContent = this.generateCeremonyHtml(rawPayload);
+    downloadLeaderboardHtml(rawPayload, filename = "aisff-leaderboard-overlay.html") {
+      const htmlContent = this.generateLeaderboardHtml(rawPayload);
       this.triggerDownload(htmlContent, filename, "text/html;charset=utf-8;");
+    },
+
+    downloadCeremonyHtml(rawPayload, filename = "aisff-ceremony-presentation.html", options = {}) {
+      const htmlContent = this.generateCeremonyHtml(rawPayload, options);
+      this.triggerDownload(htmlContent, filename, "text/html;charset=utf-8;");
+    },
+
+    downloadSingleGraphicHtml(sceneKey, rawPayload = {}, filename) {
+      const key = String(sceneKey || "intro").trim();
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      if (key === "obs-lower-third") {
+        this.downloadOBSHtml(rawPayload, filename || `aisff-obs-lower-third-${dateStamp}.html`);
+        return;
+      }
+      if (key === "leaderboard-overlay") {
+        this.downloadLeaderboardHtml(rawPayload, filename || `aisff-leaderboard-overlay-${dateStamp}.html`);
+        return;
+      }
+      const slug = key.replace(/[^a-z0-9-]+/gi, "-").toLowerCase();
+      this.downloadCeremonyHtml(
+        rawPayload,
+        filename || `aisff-graphic-${slug}-${dateStamp}.html`,
+        { sceneFilter: key, obsClean: !["all", "all-films", "noms"].includes(key) }
+      );
     },
 
     triggerDownload(content, filename, mimeType) {

@@ -1,6 +1,6 @@
 /**
  * js/ceremony.js
- * Unified HTML Ceremony Presentation Controller
+ * Unified HTML Ceremony Presentation Controller (English Broadcast Edition)
  * Sequence: Intro -> Category I & Films -> Category II & Films -> Nominations Intro & Categories -> Outro + QR
  */
 
@@ -11,32 +11,31 @@
   const VOTING_URL = "https://www.azuolynasfilmfestival.lt/voting.html";
   const VOTING_DISPLAY_URL = "www.azuolynasfilmfestival.lt/voting.html";
   const TRANSPARENT_LOGO_SRC = "assets/azuolynas-logo-tamsiam-fonui.png";
-
   const WHITE_BADGE_LOGO_SRC = "public/assets/aistudio/IMG_7102_3932b9fb.png";
 
   const DEFAULT_FESTIVAL_META = {
     editionYear: "2027",
     festivalName: "Ąžuolynas",
     festivalSubtitle: "International Students Film Festival",
-    organizer: "Kauno Tarptautinė Gimnazija · Vytauto pr. 50, Kaunas",
-    themeLt: "Mano pašaukimas",
+    organizer: "Kaunas International Gymnasium · Vytauto pr. 50, Kaunas",
+    themeLt: "My Purpose",
     themeEn: "My Purpose",
-    dateText: "2027 m. pavasaris · Kaunas",
+    dateText: "Spring 2027 · Kaunas, Lithuania",
     introEyebrow: "",
     introThemeLabel: "",
-    introMetaLine: "Tarptautinis mokinių filmų festivalis",
+    introMetaLine: "International Students Film Festival",
     introLogoMode: "transparent",
     introLogoUrl: "",
-    cat1Eyebrow: "I Kategorija · Junior",
-    cat1Title: "Jaunieji kino kūrėjai",
+    cat1Eyebrow: "Category I · Junior",
+    cat1Title: "Young Filmmakers",
     cat1Desc: "",
-    cat2Eyebrow: "II Kategorija · Senior",
-    cat2Title: "Vyresnieji kino kūrėjai",
+    cat2Eyebrow: "Category II · Senior",
+    cat2Title: "Senior Filmmakers",
     cat2Desc: "",
-    outroEyebrow: "Ačiū visiems kūrėjams ir žiūrovams",
-    outroHeading: "Atiduokite balsą už mėgstamiausią filmą",
-    outroBody: "Nuskenuokite QR kodą telefonu arba apsilankykite balsavimo puslapyje ir išrinkite žiūrovų simpatijų laureatą.",
-    outroQrCaption: "Skenuokite ir balsuokite",
+    outroEyebrow: "Thank You to All Filmmakers & Viewers",
+    outroHeading: "Cast Your Vote for Your Favorite Film",
+    outroBody: "Scan the QR code with your phone or visit the official voting page to choose the Audience Choice winner.",
+    outroQrCaption: "Scan & Vote",
     outroCredits: "",
     showOutroQr: true,
     votingUrl: VOTING_URL,
@@ -49,7 +48,10 @@
     showFilmSynopsis: true,
     defaultSponsorName: "",
     defaultSponsorLogoUrl: "",
-    defaultSponsorInfo: ""
+    defaultSponsorInfo: "",
+    typographyScale: "standard",
+    animationStyle: "sweep",
+    showObsLogo: true
   };
 
   function sanitizeHexColor(val, fallback) {
@@ -75,6 +77,18 @@
     merged.bgColor = sanitizeHexColor(merged.bgColor, DEFAULT_FESTIVAL_META.bgColor);
     if (!["transparent", "white-badge", "custom", "none"].includes(merged.introLogoMode)) {
       merged.introLogoMode = "transparent";
+    }
+    if (!["standard", "cinema", "compact"].includes(merged.typographyScale)) {
+      merged.typographyScale = "standard";
+    }
+    if (!["sweep", "fade", "none"].includes(merged.animationStyle)) {
+      merged.animationStyle = "sweep";
+    }
+    if (typeof src.embeddedTransparentLogoSrc === "string" && src.embeddedTransparentLogoSrc.startsWith("data:image/")) {
+      merged.embeddedTransparentLogoSrc = src.embeddedTransparentLogoSrc;
+    }
+    if (typeof src.embeddedWhiteBadgeLogoSrc === "string" && src.embeddedWhiteBadgeLogoSrc.startsWith("data:image/")) {
+      merged.embeddedWhiteBadgeLogoSrc = src.embeddedWhiteBadgeLogoSrc;
     }
     return merged;
   }
@@ -103,7 +117,12 @@
   function safeImageUrl(rawUrl) {
     if (!rawUrl) return "";
     const trimmed = String(rawUrl).trim();
-    if (/^https:\/\//i.test(trimmed) || /^assets\//i.test(trimmed) || /^public\//i.test(trimmed)) {
+    if (
+      /^https:\/\//i.test(trimmed) ||
+      /^assets\//i.test(trimmed) ||
+      /^public\//i.test(trimmed) ||
+      /^data:image\/(png|jpeg|jpg|webp|svg\+xml);base64,/i.test(trimmed)
+    ) {
       return trimmed;
     }
     return "";
@@ -115,7 +134,7 @@
       .filter((v) => typeof v === "string" && v.trim())
       .join(" ")
       .trim();
-    return joined || String(film.director || film.directorName || film.author || film.name || "Jaunasis kūrėjas").trim();
+    return joined || String(film.director || film.directorName || film.author || film.name || "Student Filmmaker").trim();
   }
 
   function classifyCategory(film) {
@@ -145,7 +164,7 @@
 
   function formatCategoryDisplay(film) {
     const key = classifyCategory(film);
-    return key === "cat2" ? "II Kategorija · 14–18 m." : "I Kategorija · 10–13 m.";
+    return key === "cat2" ? "Category II · Ages 14–18" : "Category I · Ages 10–13";
   }
 
   function padTwo(num) {
@@ -169,7 +188,7 @@
     });
 
     const sortByTitle = (a, b) =>
-      String(a.filmTitle || a.title || "").localeCompare(String(b.filmTitle || b.title || ""), "lt");
+      String(a.filmTitle || a.title || "").localeCompare(String(b.filmTitle || b.title || ""), "en");
 
     const cat1Films = eligible.filter((f) => classifyCategory(f) === "cat1").sort(sortByTitle);
     const cat2Films = eligible.filter((f) => classifyCategory(f) === "cat2").sort(sortByTitle);
@@ -216,46 +235,60 @@
     rootStyle.setProperty("--bg", m.bgColor);
 
     const bgUrl = sanitizeCssImageUrl(m.bgImageUrl);
-    if (docRef.body && docRef.body.style) {
-      if (bgUrl) {
-        docRef.body.style.setProperty(
-          "--ceremony-bg-layer",
-          `linear-gradient(180deg, rgba(6, 13, 9, 0.84) 0%, rgba(9, 20, 14, 0.9) 100%), url("${bgUrl}")`
-        );
-      } else {
-        docRef.body.style.removeProperty("--ceremony-bg-layer");
+    if (docRef.body) {
+      docRef.body.setAttribute("data-scale", m.typographyScale || "standard");
+      docRef.body.setAttribute("data-anim", m.animationStyle || "sweep");
+      if (docRef.body.style) {
+        if (bgUrl) {
+          docRef.body.style.setProperty(
+            "--ceremony-bg-layer",
+            `linear-gradient(180deg, rgba(6, 13, 9, 0.84) 0%, rgba(9, 20, 14, 0.9) 100%), url("${bgUrl}")`
+          );
+        } else {
+          docRef.body.style.removeProperty("--ceremony-bg-layer");
+        }
       }
     }
+  }
+
+  function resolveThemeDisplayText(meta) {
+    const en = String(meta.themeEn || "").trim();
+    const lt = String(meta.themeLt || "").trim();
+    if (en && lt && en.toLowerCase() !== lt.toLowerCase()) {
+      return `“${escapeHtml(lt)}” · ${escapeHtml(en)}`;
+    }
+    return escapeHtml(en || lt);
   }
 
   function buildCeremonySlides(options = {}) {
     const meta = normalizeCeremonyMeta(options.festivalMeta || {});
     const grouped = groupFilmsForCeremony(options.films || []);
     const slides = [];
+    const themeLabelText = meta.themeEn || meta.themeLt || "My Purpose";
 
     slides.push({
       id: "intro",
       type: "intro",
-      sectionLabel: "Festivalio Atidarymas",
-      drawerLabel: "Festivalio Intro",
+      sectionLabel: "Festival Opening",
+      drawerLabel: "Festival Intro",
       meta
     });
 
-    const cat1DefaultDesc = `Pirmosios amžiaus grupės mokinių darbai, savarankiškai atskleidžiantys ${meta.editionYear} m. temą „${meta.themeLt}“.`;
+    const cat1DefaultDesc = `Original short films created independently by junior students exploring the ${meta.editionYear} theme “${themeLabelText}”.`;
     slides.push({
       id: "cat-1-intro",
       type: "category",
       categoryKey: "cat1",
       numeral: "01",
-      eyebrow: meta.cat1Eyebrow || "I Kategorija · Junior",
-      title: meta.cat1Title || "Jaunieji kino kūrėjai",
-      ageRange: "10–13 m.",
-      maxDuration: "Iki 3 min.",
-      formatNote: "Telefonas arba planšetė",
+      eyebrow: meta.cat1Eyebrow || "Category I · Junior",
+      title: meta.cat1Title || "Young Filmmakers",
+      ageRange: "10–13 yrs",
+      maxDuration: "Up to 3 min",
+      formatNote: "Phone or Tablet",
       description: meta.cat1Desc && meta.cat1Desc.trim() ? meta.cat1Desc : cat1DefaultDesc,
       filmCount: grouped.cat1Films.length,
-      sectionLabel: "I Kategorija · 10–13 m.",
-      drawerLabel: "I Kategorija (10–13 m.) · Pristatymas",
+      sectionLabel: "Category I · 10–13 yrs",
+      drawerLabel: "Category I (10–13 yrs) · Intro",
       meta
     });
 
@@ -264,31 +297,31 @@
         id: `film-${film.id || `c1_${idx}`}`,
         type: "film",
         categoryKey: "cat1",
-        categoryTitle: "I Kategorija · Junior · 10–13 m.",
+        categoryTitle: "Category I · Junior · 10–13 yrs",
         indexInCategory: idx + 1,
         totalInCategory: grouped.cat1Films.length,
         film,
         meta,
-        sectionLabel: "I Kategorija · Filmai",
-        drawerLabel: `I kat. · ${film.filmTitle || film.title || `Filmas #${idx + 1}`}`
+        sectionLabel: "Category I · Films",
+        drawerLabel: `Cat I · ${film.filmTitle || film.title || `Film #${idx + 1}`}`
       });
     });
 
-    const cat2DefaultDesc = `Antrosios amžiaus grupės mokinių filmai, perteikiantys asmeninį požiūrį į temą „${meta.themeLt}“.`;
+    const cat2DefaultDesc = `Independent student cinema from our senior group reflecting personal perspectives on “${themeLabelText}”.`;
     slides.push({
       id: "cat-2-intro",
       type: "category",
       categoryKey: "cat2",
       numeral: "02",
-      eyebrow: meta.cat2Eyebrow || "II Kategorija · Senior",
-      title: meta.cat2Title || "Vyresnieji kino kūrėjai",
-      ageRange: "14–18 m.",
-      maxDuration: "Iki 3 min.",
-      formatNote: "Telefonas arba planšetė",
+      eyebrow: meta.cat2Eyebrow || "Category II · Senior",
+      title: meta.cat2Title || "Senior Filmmakers",
+      ageRange: "14–18 yrs",
+      maxDuration: "Up to 3 min",
+      formatNote: "Phone or Tablet",
       description: meta.cat2Desc && meta.cat2Desc.trim() ? meta.cat2Desc : cat2DefaultDesc,
       filmCount: grouped.cat2Films.length,
-      sectionLabel: "II Kategorija · 14–18 m.",
-      drawerLabel: "II Kategorija (14–18 m.) · Pristatymas",
+      sectionLabel: "Category II · 14–18 yrs",
+      drawerLabel: "Category II (14–18 yrs) · Intro",
       meta
     });
 
@@ -297,21 +330,21 @@
         id: `film-${film.id || `c2_${idx}`}`,
         type: "film",
         categoryKey: "cat2",
-        categoryTitle: "II Kategorija · Senior · 14–18 m.",
+        categoryTitle: "Category II · Senior · 14–18 yrs",
         indexInCategory: idx + 1,
         totalInCategory: grouped.cat2Films.length,
         film,
         meta,
-        sectionLabel: "II Kategorija · Filmai",
-        drawerLabel: `II kat. · ${film.filmTitle || film.title || `Filmas #${idx + 1}`}`
+        sectionLabel: "Category II · Films",
+        drawerLabel: `Cat II · ${film.filmTitle || film.title || `Film #${idx + 1}`}`
       });
     });
 
     slides.push({
       id: "nominations-intro",
       type: "nominations-intro",
-      sectionLabel: "Nominacijos ir Laureatai",
-      drawerLabel: "Nominacijų Pristatymas (Intro)",
+      sectionLabel: "Nominations & Laureates",
+      drawerLabel: "Nominations Overview",
       meta,
       winnersCount: grouped.winnersAll.length,
       filmsCount: grouped.eligible.length
@@ -321,28 +354,28 @@
       id: "nominations-cat1",
       type: "nomination-group",
       categoryKey: "cat1",
-      eyebrow: "Nominacijos ir Nugalėtojai · I Kategorija",
-      title: "I Kategorija (10–13 m.)",
-      subtitle: "Komisijos įvertinti laureatai ir nominuoti šios kategorijos filmai",
+      eyebrow: "Nominations & Winners · Category I",
+      title: "Category I (10–13 yrs)",
+      subtitle: "Jury-selected laureates and official category nominees",
       winners: grouped.cat1Winners,
       nominees: grouped.cat1Films,
       meta,
-      sectionLabel: "Nominacijos · I Kategorija",
-      drawerLabel: "Nominacijos · I Kategorija"
+      sectionLabel: "Nominations · Category I",
+      drawerLabel: "Nominations · Category I"
     });
 
     slides.push({
       id: "nominations-cat2",
       type: "nomination-group",
       categoryKey: "cat2",
-      eyebrow: "Nominacijos ir Nugalėtojai · II Kategorija",
-      title: "II Kategorija (14–18 m.)",
-      subtitle: "Komisijos įvertinti laureatai ir nominuoti šios kategorijos filmai",
+      eyebrow: "Nominations & Winners · Category II",
+      title: "Category II (14–18 yrs)",
+      subtitle: "Jury-selected laureates and official category nominees",
       winners: grouped.cat2Winners,
       nominees: grouped.cat2Films,
       meta,
-      sectionLabel: "Nominacijos · II Kategorija",
-      drawerLabel: "Nominacijos · II Kategorija"
+      sectionLabel: "Nominations · Category II",
+      drawerLabel: "Nominations · Category II"
     });
 
     if (grouped.specialWinners.length > 0) {
@@ -350,22 +383,22 @@
         id: "nominations-special",
         type: "nomination-group",
         categoryKey: "special",
-        eyebrow: "Specialiosios Nominacijos",
-        title: "Žiūrovų simpatijos ir specialūs prizai",
-        subtitle: "Publikos balsavimo bei festivalio partnerių paskirti apdovanojimai",
+        eyebrow: "Special Honors",
+        title: "Audience Choice & Special Awards",
+        subtitle: "Awards presented by audience vote and festival partners",
         winners: grouped.specialWinners,
         nominees: grouped.eligible,
         meta,
-        sectionLabel: "Nominacijos · Specialūs prizai",
-        drawerLabel: "Nominacijos · Žiūrovų ir specialūs prizai"
+        sectionLabel: "Nominations · Special Awards",
+        drawerLabel: "Nominations · Audience & Special Awards"
       });
     }
 
     slides.push({
       id: "outro",
       type: "outro",
-      sectionLabel: "Ceremonijos Pabaiga · QR Balsavimas",
-      drawerLabel: "Outro · Žiūrovų Balsavimo QR",
+      sectionLabel: "Closing · Audience Voting QR",
+      drawerLabel: "Outro · Audience Voting QR",
       meta,
       votingUrl: meta.votingUrl || VOTING_URL,
       votingDisplayUrl: meta.votingDisplayUrl || VOTING_DISPLAY_URL
@@ -378,11 +411,12 @@
     const mode = meta.introLogoMode || "transparent";
     if (mode === "none") return "";
     if (allowWhiteBadge && mode === "white-badge") {
+      const badgeSrc = meta.embeddedWhiteBadgeLogoSrc || WHITE_BADGE_LOGO_SRC;
       return `
         <div class="intro-logo-wrap">
           <div class="intro-logo-white-frame">
             <img
-              src="${WHITE_BADGE_LOGO_SRC}"
+              src="${escapeHtml(badgeSrc)}"
               alt="Ąžuolynas International Students Film Festival"
               class="intro-logo-img"
               width="200"
@@ -393,7 +427,7 @@
       `;
     }
     const customUrl = mode === "custom" ? safeImageUrl(meta.introLogoUrl || "") : "";
-    const logoSrc = customUrl || TRANSPARENT_LOGO_SRC;
+    const logoSrc = customUrl || meta.embeddedTransparentLogoSrc || TRANSPARENT_LOGO_SRC;
     return `
       <div class="intro-logo-wrap">
         <img
@@ -415,14 +449,12 @@
       const eyebrowText = (m.introEyebrow && m.introEyebrow.trim()) ? m.introEyebrow : m.organizer;
       const themeLabel = (m.introThemeLabel && m.introThemeLabel.trim())
         ? m.introThemeLabel
-        : `${m.editionYear} m. festivalio tema`;
+        : `${m.editionYear} Festival Theme`;
       const metaLine = (m.introMetaLine && m.introMetaLine.trim())
         ? m.introMetaLine
-        : "Tarptautinis mokinių filmų festivalis";
-      const hasTheme = Boolean((m.themeLt && m.themeLt.trim()) || (m.themeEn && m.themeEn.trim()));
-      const themeDisplay = (m.themeLt && m.themeEn)
-        ? `„${escapeHtml(m.themeLt)}“ · ${escapeHtml(m.themeEn)}`
-        : (m.themeLt ? `„${escapeHtml(m.themeLt)}“` : escapeHtml(m.themeEn));
+        : "International Students Film Festival";
+      const hasTheme = Boolean((m.themeEn && m.themeEn.trim()) || (m.themeLt && m.themeLt.trim()));
+      const themeDisplay = resolveThemeDisplayText(m);
 
       return `
         <section class="intro-scene">
@@ -451,7 +483,7 @@
         <section class="category-scene">
           <div class="cat-numeral-box">
             <div class="cat-numeral">${escapeHtml(slide.numeral)}</div>
-            <div class="cat-numeral-label">Kategorija</div>
+            <div class="cat-numeral-label">Category</div>
           </div>
           <div class="cat-body">
             <div class="cat-eyebrow">${escapeHtml(slide.eyebrow)}</div>
@@ -459,15 +491,15 @@
             <p class="cat-desc">${escapeHtml(slide.description)}</p>
             <div class="cat-stats-row">
               <div class="cat-stat-item">
-                <span class="cat-stat-lbl">Dalyvių amžius</span>
+                <span class="cat-stat-lbl">Participant Age</span>
                 <span class="cat-stat-val">${escapeHtml(slide.ageRange)}</span>
               </div>
               <div class="cat-stat-item">
-                <span class="cat-stat-lbl">Trukmė ir formatas</span>
+                <span class="cat-stat-lbl">Runtime &amp; Format</span>
                 <span class="cat-stat-val">${escapeHtml(slide.maxDuration)} · ${escapeHtml(slide.formatNote)}</span>
               </div>
               <div class="cat-stat-item">
-                <span class="cat-stat-lbl">Atrinkti filmai</span>
+                <span class="cat-stat-lbl">Official Selection</span>
                 <span class="cat-stat-val">${slide.filmCount}</span>
               </div>
             </div>
@@ -480,11 +512,11 @@
       const m = normalizeCeremonyMeta(slide.meta || DEFAULT_FESTIVAL_META);
       const f = slide.film || {};
       const studentName = formatStudentName(f);
-      const ageText = f.age ? `${f.age} m.` : "—";
-      const locationText = f.location || f.countryCity || f.country || "Lietuva";
-      const schoolText = f.institution || f.school || "Nepateikta";
-      const durationText = f.videoDurationSeconds ? `${f.videoDurationSeconds} s` : "Iki 3 min.";
-      const synopsisText = f.synopsis || "Konkursinis mokinio trumpametražis filmas festivalio programoje.";
+      const ageText = f.age ? `${f.age} yrs` : "—";
+      const locationText = f.location || f.countryCity || f.country || "Lithuania";
+      const schoolText = f.institution || f.school || "Not specified";
+      const durationText = f.videoDurationSeconds ? `${f.videoDurationSeconds} s` : "Up to 3 min";
+      const synopsisText = f.synopsis || "Official competition short film presented in the festival programme.";
 
       const perFilmLogo = safeImageUrl(f.sponsorLogoUrl || "");
       const perFilmName = String(f.sponsorName || "").trim();
@@ -495,14 +527,14 @@
       const sponsorName = hasPerFilmSponsor ? perFilmName : String(m.defaultSponsorName || "").trim();
       const sponsorInfo = hasPerFilmSponsor ? perFilmInfo : String(m.defaultSponsorInfo || "").trim();
       const hasSponsor = Boolean(sponsorLogo || sponsorName || sponsorInfo);
-      const sponsorKicker = hasPerFilmSponsor ? "Kūrybos rėmėjas" : "Festivalio rėmėjas";
+      const sponsorKicker = hasPerFilmSponsor ? "Production Sponsor" : "Festival Sponsor";
 
       const sponsorHtml = hasSponsor ? `
-        <aside class="film-sponsor-col" aria-label="Filmo rėmėjas">
+        <aside class="film-sponsor-col" aria-label="Film sponsor">
           <div class="sponsor-kicker">${sponsorKicker}</div>
           ${sponsorLogo ? `
             <div class="sponsor-white-card">
-              <img src="${escapeHtml(sponsorLogo)}" alt="${escapeHtml(sponsorName || "Rėmėjo logotipas")}">
+              <img src="${escapeHtml(sponsorLogo)}" alt="${escapeHtml(sponsorName || "Sponsor logo")}">
             </div>
           ` : ""}
           ${sponsorName ? `<div class="sponsor-title">${escapeHtml(sponsorName)}</div>` : ""}
@@ -519,26 +551,26 @@
             </div>
 
             <div>
-              <h2 class="film-title">„${escapeHtml(f.filmTitle || f.title || "Be pavadinimo")}“</h2>
+              <h2 class="film-title">“${escapeHtml(f.filmTitle || f.title || "Untitled Film")}”</h2>
               <div class="film-director-line">${escapeHtml(studentName)}</div>
             </div>
 
             <div class="film-meta-grid">
               <div class="film-meta-cell">
-                <span class="film-meta-label">Amžius</span>
+                <span class="film-meta-label">Age</span>
                 <span class="film-meta-value">${escapeHtml(ageText)}</span>
               </div>
               <div class="film-meta-cell">
-                <span class="film-meta-label">Miestas / Šalis</span>
+                <span class="film-meta-label">City / Country</span>
                 <span class="film-meta-value">${escapeHtml(locationText)}</span>
               </div>
               <div class="film-meta-cell">
-                <span class="film-meta-label">Mokykla / Studija</span>
+                <span class="film-meta-label">School / Studio</span>
                 <span class="film-meta-value">${escapeHtml(schoolText)}</span>
               </div>
               ${m.showFilmDuration !== false ? `
                 <div class="film-meta-cell">
-                  <span class="film-meta-label">Trukmė</span>
+                  <span class="film-meta-label">Runtime</span>
                   <span class="film-meta-value">${escapeHtml(durationText)}</span>
                 </div>
               ` : ""}
@@ -556,16 +588,16 @@
       return `
         <section class="intro-scene">
           ${renderIntroLogoHtml(m, false)}
-          <div class="intro-eyebrow">${escapeHtml(m.editionYear)} m. Apdovanojimų Ceremonija</div>
-          <h2 class="intro-title">Nominacijos ir Laureatai</h2>
-          <div class="intro-subtitle">Geriausi ${escapeHtml(m.editionYear)} m. mokinių darbai pagal kategorijas</div>
+          <div class="intro-eyebrow">${escapeHtml(m.editionYear)} Awards Ceremony</div>
+          <h2 class="intro-title">Nominations &amp; Laureates</h2>
+          <div class="intro-subtitle">Best ${escapeHtml(m.editionYear)} Student Short Films by Category</div>
           <div class="intro-rule" aria-hidden="true"></div>
           <div class="intro-meta-row">
-            <span>I Kategorija (10–13 m.)</span>
+            <span>Category I (10–13 yrs)</span>
             <span>·</span>
-            <span>II Kategorija (14–18 m.)</span>
+            <span>Category II (14–18 yrs)</span>
             <span>·</span>
-            <span>Atrinkti filmai: ${slide.filmsCount}</span>
+            <span>Selected Films: ${slide.filmsCount}</span>
           </div>
         </section>
       `;
@@ -577,7 +609,7 @@
 
       const cardsHtml = winners.length > 0
         ? winners.map((w, idx) => {
-            const placeText = w.juryPlace ? `${w.juryPlace}-oji vieta` : `Laureatas #${idx + 1}`;
+            const placeText = w.juryPlace ? `Place ${w.juryPlace}` : `Laureate #${idx + 1}`;
             const awardText = w.awardTitle || placeText;
             const student = formatStudentName(w);
             const school = [w.institution, w.location].filter(Boolean).join(" · ");
@@ -589,13 +621,13 @@
                   <span>${escapeHtml(awardText)}</span>
                   <span>${escapeHtml(placeText)}</span>
                 </div>
-                <div class="nom-film-title">„${escapeHtml(w.filmTitle || w.title || "Filmas")}“</div>
+                <div class="nom-film-title">“${escapeHtml(w.filmTitle || w.title || "Untitled Film")}”</div>
                 <div class="nom-film-author">${escapeHtml(student)}</div>
                 ${school ? `<div class="nom-film-school">${escapeHtml(school)}</div>` : ""}
                 ${(sLogo || sName) ? `
                   <div class="nom-sponsor-inline">
-                    ${sLogo ? `<span class="nom-sponsor-thumb"><img src="${escapeHtml(sLogo)}" alt="${escapeHtml(sName || "Rėmėjas")}"></span>` : ""}
-                    <span>Rėmėjas: <strong>${escapeHtml(sName || "Partneris")}</strong></span>
+                    ${sLogo ? `<span class="nom-sponsor-thumb"><img src="${escapeHtml(sLogo)}" alt="${escapeHtml(sName || "Sponsor")}"></span>` : ""}
+                    <span>Sponsor: <strong>${escapeHtml(sName || "Partner")}</strong></span>
                   </div>
                 ` : ""}
               </article>
@@ -607,10 +639,10 @@
             return `
               <article class="nom-card">
                 <div class="nom-award-row">
-                  <span>Kandidatas · ${padTwo(idx + 1)}</span>
+                  <span>Nominee · ${padTwo(idx + 1)}</span>
                   <span>${escapeHtml(formatCategoryDisplay(n))}</span>
                 </div>
-                <div class="nom-film-title">„${escapeHtml(n.filmTitle || n.title || "Filmas")}“</div>
+                <div class="nom-film-title">“${escapeHtml(n.filmTitle || n.title || "Untitled Film")}”</div>
                 <div class="nom-film-author">${escapeHtml(student)}</div>
                 ${school ? `<div class="nom-film-school">${escapeHtml(school)}</div>` : ""}
               </article>
@@ -618,12 +650,12 @@
           }).join("");
 
       const emptyFallback = nominees.length === 0 && winners.length === 0
-        ? `<div class="nom-card"><div class="nom-film-title">Šios kategorijos filmai ir laureatai bus paskelbti tiesioginės transliacijos metu.</div></div>`
+        ? `<div class="nom-card"><div class="nom-film-title">Category selections and laureates will be announced during the live broadcast.</div></div>`
         : "";
 
       const nomineeNamesLine = nominees.length > 0
-        ? nominees.map((n) => `„${n.filmTitle || n.title || "Filmas"}“ (${formatStudentName(n)})`).join("  ·  ")
-        : "Nominuotų darbų sąrašas atnaujinamas iš festivalio sistemos.";
+        ? nominees.map((n) => `“${n.filmTitle || n.title || "Untitled Film"}” (${formatStudentName(n)})`).join("  ·  ")
+        : "Official nominee list syncs live from the festival platform.";
 
       return `
         <section class="nominations-scene">
@@ -641,7 +673,7 @@
 
           ${winners.length > 0 && nominees.length > 0 ? `
             <div class="nom-nominees-footer">
-              <div class="nom-nominees-lbl">Visi šios kategorijos nominuoti filmai (${nominees.length})</div>
+              <div class="nom-nominees-lbl">All Official Nominees in Category (${nominees.length})</div>
               <div class="nom-nominees-list">${escapeHtml(nomineeNamesLine)}</div>
             </div>
           ` : ""}
@@ -662,7 +694,7 @@
             <h2 class="outro-heading">${escapeHtml(m.outroHeading)}</h2>
             <p class="outro-body">${escapeHtml(m.outroBody)}</p>
             <div class="outro-url-box">
-              <span class="outro-url-label">Žiūrovų balsavimas</span>
+              <span class="outro-url-label">Audience Voting</span>
               <span class="outro-url-val">${escapeHtml(slide.votingDisplayUrl || m.votingDisplayUrl || VOTING_DISPLAY_URL)}</span>
             </div>
             <div class="outro-credits">${escapeHtml(creditsText)}</div>
@@ -743,11 +775,12 @@
       const ceremonyCfg = ceremonyCfgRes && ceremonyCfgRes.fields ? decodeFirestoreDoc(ceremonyCfgRes) : null;
 
       if (festSet && festSet.selectedYear) meta.editionYear = String(festSet.selectedYear);
-      if (ed2027 && ed2027.theme) meta.themeLt = ed2027.theme;
-      else if (home && home.theme) meta.themeLt = home.theme;
       if (ed2027 && ed2027.themeEn) meta.themeEn = ed2027.themeEn;
       else if (home && home.themeEn) meta.themeEn = home.themeEn;
-      if (ed2027 && ed2027.date) meta.dateText = ed2027.date;
+      if (ed2027 && ed2027.theme) meta.themeLt = ed2027.theme;
+      else if (home && home.theme) meta.themeLt = home.theme;
+      if (ed2027 && ed2027.dateEn) meta.dateText = ed2027.dateEn;
+      else if (ed2027 && ed2027.date) meta.dateText = ed2027.date;
 
       if (ceremonyCfg) {
         meta = normalizeCeremonyMeta({ ...meta, ...ceremonyCfg });
@@ -817,7 +850,6 @@
           rows.forEach((row) => {
             if (!row || !row.document) return;
             const d = decodeFirestoreDoc(row.document);
-            // Strip applicant PII before keeping in ceremony memory
             delete d.email;
             delete d.phone;
             mergedFilms.set(d.id, d);
@@ -849,8 +881,8 @@
     rootEl.innerHTML = renderSlideMarkup(slide);
 
     const counterLabel = `${padTwo(state.currentIndex + 1)} / ${padTwo(state.slides.length)}`;
-    if (topSection) topSection.textContent = slide.sectionLabel || "Ceremonija";
-    if (topEdition) topEdition.textContent = `${state.meta.editionYear} m.`;
+    if (topSection) topSection.textContent = slide.sectionLabel || "Ceremony";
+    if (topEdition) topEdition.textContent = `${state.meta.editionYear}`;
     if (topCounter) topCounter.textContent = counterLabel;
     if (hudCounter) hudCounter.textContent = counterLabel;
 
@@ -876,7 +908,7 @@
         class="scene-jump-btn ${idx === state.currentIndex ? "current" : ""}"
         data-slide-idx="${idx}"
       >
-        <span>${escapeHtml(s.drawerLabel || s.sectionLabel || `Scena ${idx + 1}`)}</span>
+        <span>${escapeHtml(s.drawerLabel || s.sectionLabel || `Scene ${idx + 1}`)}</span>
         <span class="scene-jump-idx">${padTwo(idx + 1)}</span>
       </button>
     `).join("");
@@ -909,7 +941,7 @@
     const btn = document.getElementById("btnAutoPlay");
     if (btn) {
       btn.classList.toggle("active", state.autoPlay);
-      btn.textContent = state.autoPlay ? "⏸ Pauzė" : "▶ Automatiškai";
+      btn.textContent = state.autoPlay ? "⏸ Pause" : "▶ Autoplay";
     }
   }
 

@@ -1423,13 +1423,13 @@ async function pushFilmToLiveBroadcast() {
   const film = submissions.find((s) => s.id === filmId);
   if (!film) return;
 
-  const participant = getParticipantName(film) || "Autorius";
+  const participant = getParticipantName(film) || "Student Filmmaker";
   const nowPlaying = {
     id: film.id,
-    title: film.filmTitle || film.title || "Filmas",
+    title: film.filmTitle || film.title || "Untitled Film",
     director: participant,
-    category: film.category || "Bendroji",
-    country: film.location || film.country || "Lietuva",
+    category: film.category || "General Competition",
+    country: film.location || film.country || "Lithuania",
     sponsorName: film.sponsorName || "",
     sponsorLogoUrl: film.sponsorLogoUrl || "",
     sponsorInfo: film.sponsorInfo || ""
@@ -1446,20 +1446,32 @@ async function pushFilmToLiveBroadcast() {
       saved = true;
     }
     if (await hasBackendServer()) {
+      const headers = { "Content-Type": "application/json" };
+      const sessionTok = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("admin_session_token") : "";
+      const jwtTok = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("admin_jwt_token") : "";
+      let fbToken = "";
+      try {
+        if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) {
+          fbToken = await firebase.auth().currentUser.getIdToken();
+        }
+      } catch {}
+      const bearer = sessionTok || jwtTok || fbToken;
+      if (bearer) headers["Authorization"] = `Bearer ${bearer}`;
+      if (fbToken) headers["X-Firebase-ID-Token"] = fbToken;
       const res = await fetch("/api/broadcast/overlay", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ nowPlaying, isPublicVisible: true })
       }).catch(() => null);
       if (res && res.ok) saved = true;
     }
-    if (!saved) throw new Error("Nepavyko atnaujinti tiesioginio eterio");
+    if (!saved) throw new Error("Failed to update live broadcast overlay");
     if (typeof window.refreshBroadcastOverlaySelects === "function") {
       window.refreshBroadcastOverlaySelects(submissions);
     }
-    showToast(`„${nowPlaying.title}“ (${participant}) perduotas į tiesioginį eterį!`, "success");
+    showToast(`“${nowPlaying.title}” (${participant}) pushed to Live On Air!`, "success");
   } catch (err) {
-    showToast("Klaida siunčiant į eterį: " + err.message, "error");
+    showToast("Error pushing film to broadcast: " + err.message, "error");
   }
 }
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="lt">
+<html lang="en">
 <head>
   <script src="js/server-api.min.js" defer></script>
   <script src="config.min.js" defer></script>
@@ -8,7 +8,7 @@
   <script src="js/ceremony.js" defer></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ceremonijos Pristatymas | Ąžuolynas International Students Film Festival</title>
+  <title>Ceremony Presentation | Ąžuolynas International Students Film Festival</title>
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/png" href="public/assets/aistudio/IMG_7102_3932b9fb.png">
   <link rel="apple-touch-icon" href="public/assets/aistudio/IMG_7102_3932b9fb.png">
@@ -30,6 +30,39 @@
       --sage: #AEBD9F;
       --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
       --font-ui: 'Schibsted Grotesk', system-ui, sans-serif;
+      --type-intro-title: clamp(2.8rem, 6vw, 5.1rem);
+      --type-intro-sub: clamp(1.15rem, 2.2vw, 1.8rem);
+      --type-intro-theme: clamp(1.25rem, 2.5vw, 2rem);
+      --type-cat-num: clamp(4.5rem, 9vw, 7.5rem);
+      --type-cat-heading: clamp(2.1rem, 4.2vw, 3.6rem);
+      --type-film-title: clamp(2rem, 3.8vw, 3.4rem);
+      --type-film-dir: clamp(1.15rem, 1.9vw, 1.55rem);
+      --type-nom-heading: clamp(1.7rem, 3vw, 2.5rem);
+      --type-outro-heading: clamp(2rem, 4vw, 3.3rem);
+    }
+
+    body[data-scale="cinema"] {
+      --type-intro-title: clamp(3.3rem, 7.2vw, 6.2rem);
+      --type-intro-sub: clamp(1.3rem, 2.5vw, 2.1rem);
+      --type-intro-theme: clamp(1.45rem, 2.9vw, 2.35rem);
+      --type-cat-num: clamp(5.2rem, 10vw, 8.6rem);
+      --type-cat-heading: clamp(2.4rem, 4.8vw, 4.2rem);
+      --type-film-title: clamp(2.35rem, 4.5vw, 4.1rem);
+      --type-film-dir: clamp(1.3rem, 2.2vw, 1.8rem);
+      --type-nom-heading: clamp(2rem, 3.5vw, 3rem);
+      --type-outro-heading: clamp(2.3rem, 4.5vw, 3.85rem);
+    }
+
+    body[data-scale="compact"] {
+      --type-intro-title: clamp(2.2rem, 4.6vw, 3.8rem);
+      --type-intro-sub: clamp(1rem, 1.8vw, 1.45rem);
+      --type-intro-theme: clamp(1.1rem, 2vw, 1.65rem);
+      --type-cat-num: clamp(3.5rem, 7vw, 5.8rem);
+      --type-cat-heading: clamp(1.75rem, 3.2vw, 2.8rem);
+      --type-film-title: clamp(1.7rem, 3vw, 2.65rem);
+      --type-film-dir: clamp(1.05rem, 1.55vw, 1.32rem);
+      --type-nom-heading: clamp(1.45rem, 2.5vw, 2.1rem);
+      --type-outro-heading: clamp(1.65rem, 3.2vw, 2.6rem);
     }
 
     *, *::before, *::after {
@@ -58,7 +91,7 @@
       background-position: center;
     }
 
-    /* Subtle structural frame lines */
+    /* Structural Broadcast Frame & Corner Reticles */
     .ceremony-frame-grid {
       position: fixed;
       inset: 20px;
@@ -73,6 +106,21 @@
       inset: 6px;
       border: 1px solid rgba(194, 170, 126, 0.16);
     }
+
+    .ceremony-reticle {
+      position: fixed;
+      width: 22px;
+      height: 22px;
+      border-color: var(--oak);
+      border-style: solid;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0.72;
+    }
+    .ceremony-reticle.tl { top: 14px; left: 14px; border-width: 2px 0 0 2px; }
+    .ceremony-reticle.tr { top: 14px; right: 14px; border-width: 2px 2px 0 0; }
+    .ceremony-reticle.bl { bottom: 14px; left: 14px; border-width: 0 0 2px 2px; }
+    .ceremony-reticle.br { bottom: 14px; right: 14px; border-width: 0 2px 2px 0; }
 
     /* Top Minimal Broadcast Chrome */
     .ceremony-top-bar {
@@ -133,43 +181,72 @@
       animation: sceneReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
+    body[data-anim="fade"] .slide-surface {
+      animation: sceneFadeOnly 0.45s ease both;
+    }
+
+    body[data-anim="none"] .slide-surface,
+    body[data-anim="none"] .intro-logo-wrap,
+    body[data-anim="none"] .intro-rule,
+    body[data-anim="none"] .intro-eyebrow,
+    body[data-anim="none"] .intro-title,
+    body[data-anim="none"] .intro-subtitle,
+    body[data-anim="none"] .intro-theme-block,
+    body[data-anim="none"] .film-title,
+    body[data-anim="none"] .film-director-line,
+    body[data-anim="none"] .film-meta-grid,
+    body[data-anim="none"] .film-sponsor-col,
+    body[data-anim="none"] .cat-numeral-box,
+    body[data-anim="none"] .cat-body,
+    body[data-anim="none"] .nom-card,
+    body[data-anim="none"] .outro-text-col,
+    body[data-anim="none"] .outro-qr-col {
+      animation: none !important;
+    }
+
     @keyframes sceneReveal {
-      from {
-        opacity: 0;
-        transform: translateY(18px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes sceneFadeOnly {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes itemRise {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     @keyframes introLogoRise {
-      0% {
-        opacity: 0;
-        transform: scale(0.92) translateY(20px);
-      }
-      100% {
-        opacity: 1;
-        transform: scale(1) translateY(0);
-      }
+      0% { opacity: 0; transform: scale(0.92) translateY(20px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
     }
 
     @keyframes introRuleExpand {
-      from {
-        transform: scaleX(0);
-        opacity: 0;
-      }
-      to {
-        transform: scaleX(1);
-        opacity: 1;
-      }
+      from { transform: scaleX(0); opacity: 0; }
+      to { transform: scaleX(1); opacity: 1; }
     }
 
-    /* 1. INTRO & NOMINATIONS INTRO (Transparent Logo, NO White Box) */
+    body[data-anim="sweep"] .intro-eyebrow { animation: itemRise 0.55s 0.08s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .intro-title { animation: itemRise 0.6s 0.14s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .intro-subtitle { animation: itemRise 0.6s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .intro-theme-block { animation: itemRise 0.65s 0.26s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .cat-numeral-box { animation: itemRise 0.55s 0.06s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .cat-body { animation: itemRise 0.6s 0.14s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .film-title { animation: itemRise 0.55s 0.08s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .film-director-line { animation: itemRise 0.55s 0.14s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .film-meta-grid { animation: itemRise 0.6s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .film-sponsor-col { animation: itemRise 0.65s 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .nom-card { animation: itemRise 0.55s 0.12s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .outro-text-col { animation: itemRise 0.55s 0.08s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    body[data-anim="sweep"] .outro-qr-col { animation: itemRise 0.65s 0.18s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+    /* 1. INTRO & NOMINATIONS INTRO */
     .intro-scene {
       text-align: center;
-      max-width: 980px;
+      max-width: 1040px;
       width: 100%;
       display: flex;
       flex-direction: column;
@@ -184,10 +261,6 @@
       justify-content: center;
       padding: 6px;
       animation: introLogoRise 0.9s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .intro-logo-wrap::before {
-      content: none;
     }
 
     .intro-logo-img {
@@ -219,7 +292,7 @@
 
     .intro-title {
       font-family: var(--font-display);
-      font-size: clamp(2.8rem, 6vw, 5.1rem);
+      font-size: var(--type-intro-title);
       font-weight: 800;
       line-height: 1.02;
       letter-spacing: -0.03em;
@@ -229,14 +302,14 @@
 
     .intro-subtitle {
       font-family: var(--font-display);
-      font-size: clamp(1.15rem, 2.2vw, 1.8rem);
+      font-size: var(--type-intro-sub);
       font-weight: 500;
       color: var(--sage);
       letter-spacing: -0.01em;
     }
 
     .intro-rule {
-      width: 120px;
+      width: 128px;
       height: 2px;
       background: var(--oak);
       transform-origin: center;
@@ -262,7 +335,7 @@
 
     .intro-theme-value {
       font-family: var(--font-display);
-      font-size: clamp(1.25rem, 2.5vw, 2rem);
+      font-size: var(--type-intro-theme);
       font-weight: 700;
       color: var(--oak);
     }
@@ -304,7 +377,7 @@
     .cat-numeral {
       font-family: var(--font-display);
       font-variant-numeric: tabular-nums;
-      font-size: clamp(4.5rem, 9vw, 7.5rem);
+      font-size: var(--type-cat-num);
       font-weight: 800;
       line-height: 0.9;
       color: var(--oak);
@@ -336,7 +409,7 @@
 
     .cat-heading {
       font-family: var(--font-display);
-      font-size: clamp(2.1rem, 4.2vw, 3.6rem);
+      font-size: var(--type-cat-heading);
       font-weight: 800;
       line-height: 1.06;
       letter-spacing: -0.025em;
@@ -437,7 +510,7 @@
 
     .film-title {
       font-family: var(--font-display);
-      font-size: clamp(2rem, 3.8vw, 3.4rem);
+      font-size: var(--type-film-title);
       font-weight: 800;
       line-height: 1.08;
       letter-spacing: -0.025em;
@@ -447,7 +520,7 @@
 
     .film-director-line {
       font-family: var(--font-display);
-      font-size: clamp(1.15rem, 1.9vw, 1.55rem);
+      font-size: var(--type-film-dir);
       font-weight: 600;
       color: var(--leaf);
     }
@@ -586,7 +659,7 @@
 
     .nom-heading {
       font-family: var(--font-display);
-      font-size: clamp(1.7rem, 3vw, 2.5rem);
+      font-size: var(--type-nom-heading);
       font-weight: 800;
       color: var(--paper);
       line-height: 1.1;
@@ -732,7 +805,7 @@
 
     .outro-heading {
       font-family: var(--font-display);
-      font-size: clamp(2rem, 4vw, 3.3rem);
+      font-size: var(--type-outro-heading);
       font-weight: 800;
       line-height: 1.08;
       letter-spacing: -0.025em;
@@ -805,7 +878,7 @@
       text-align: center;
     }
 
-    /* PRESENTER HUD CONTROLS (Hidden automatically in ?obs=1) */
+    /* PRESENTER HUD CONTROLS */
     .ceremony-hud {
       position: fixed;
       left: 50%;
@@ -983,23 +1056,40 @@
     @media (prefers-reduced-motion: reduce) {
       .slide-surface,
       .intro-logo-wrap,
-      .intro-rule {
-        animation: none;
+      .intro-rule,
+      .intro-eyebrow,
+      .intro-title,
+      .intro-subtitle,
+      .intro-theme-block,
+      .cat-numeral-box,
+      .cat-body,
+      .film-title,
+      .film-director-line,
+      .film-meta-grid,
+      .film-sponsor-col,
+      .nom-card,
+      .outro-text-col,
+      .outro-qr-col {
+        animation: none !important;
       }
     }
   </style>
 </head>
-<body>
+<body data-scale="standard" data-anim="sweep">
   <div class="ceremony-frame-grid" aria-hidden="true"></div>
+  <div class="ceremony-reticle tl" aria-hidden="true"></div>
+  <div class="ceremony-reticle tr" aria-hidden="true"></div>
+  <div class="ceremony-reticle bl" aria-hidden="true"></div>
+  <div class="ceremony-reticle br" aria-hidden="true"></div>
 
   <header class="ceremony-top-bar">
     <div class="ceremony-top-left">
-      <span id="ceremonyTopBrand">AISFF · Ceremonija</span>
+      <span id="ceremonyTopBrand">AISFF · Ceremony</span>
       <span class="ceremony-top-divider" aria-hidden="true"></span>
-      <span id="ceremonyTopSection">Pristatymas</span>
+      <span id="ceremonyTopSection">Opening</span>
     </div>
     <div class="ceremony-top-right">
-      <span id="ceremonyTopEdition">2027 m.</span>
+      <span id="ceremonyTopEdition">2027</span>
       <span id="ceremonyTopCounter">01 / 01</span>
     </div>
   </header>
@@ -1016,41 +1106,41 @@
             height="210"
           >
         </div>
-        <div class="intro-eyebrow">Kauno Tarptautinė Gimnazija · AISFF</div>
+        <div class="intro-eyebrow">Kaunas International Gymnasium · AISFF</div>
         <h1 class="intro-title">Ąžuolynas</h1>
         <div class="intro-subtitle">International Students Film Festival</div>
         <div class="intro-rule" aria-hidden="true"></div>
         <div class="intro-theme-block">
-          <div class="intro-theme-kicker">2027 m. festivalio tema</div>
-          <div class="intro-theme-value">„Mano pašaukimas“ · My Purpose</div>
+          <div class="intro-theme-kicker">2027 Festival Theme</div>
+          <div class="intro-theme-value">My Purpose</div>
         </div>
       </div>
     </div>
   </main>
 
-  <aside class="scene-drawer" id="sceneDrawer" aria-label="Ceremonijos scenų sąrašas">
+  <aside class="scene-drawer" id="sceneDrawer" aria-label="Ceremony scene index">
     <div class="scene-drawer-header">
-      <span>Ceremonijos Scenos</span>
-      <button type="button" class="hud-btn" id="btnCloseDrawer" style="padding:3px 8px;">Uždaryti</button>
+      <span>Ceremony Scenes</span>
+      <button type="button" class="hud-btn" id="btnCloseDrawer" style="padding:3px 8px;">Close</button>
     </div>
     <div id="sceneDrawerList" style="display:flex; flex-direction:column; gap:4px;"></div>
   </aside>
 
-  <nav class="ceremony-hud" id="ceremonyHud" aria-label="Ceremonijos valdymas">
-    <button type="button" class="hud-btn" id="btnPrevSlide" title="Ankstesnė scena (Rodyklė kairėn)">← Atgal</button>
+  <nav class="ceremony-hud" id="ceremonyHud" aria-label="Ceremony controls">
+    <button type="button" class="hud-btn" id="btnPrevSlide" title="Previous scene (Left Arrow)">← Prev</button>
     <span class="hud-counter" id="hudSlideCounter">01 / 01</span>
-    <button type="button" class="hud-btn" id="btnNextSlide" title="Kita scena (Rodyklė dešinėn / Space)">Pirmyn →</button>
-    <button type="button" class="hud-btn" id="btnAutoPlay" title="Automatinis ciklas (P)">▶ Automatiškai</button>
-    <select class="hud-select" id="selectAutoInterval" title="Skaidrės trukmė">
-      <option value="8000">8 sek.</option>
-      <option value="12000" selected>12 sek.</option>
-      <option value="18000">18 sek.</option>
-      <option value="25000">25 sek.</option>
+    <button type="button" class="hud-btn" id="btnNextSlide" title="Next scene (Right Arrow / Space)">Next →</button>
+    <button type="button" class="hud-btn" id="btnAutoPlay" title="Autoplay cycle (P)">▶ Autoplay</button>
+    <select class="hud-select" id="selectAutoInterval" title="Slide interval">
+      <option value="8000">8s</option>
+      <option value="12000" selected>12s</option>
+      <option value="18000">18s</option>
+      <option value="25000">25s</option>
     </select>
-    <button type="button" class="hud-btn" id="btnToggleDrawer" title="Scenų sąrašas (M)">Scenos</button>
-    <button type="button" class="hud-btn" id="btnRefreshData" title="Atnaujinti duomenis (R)">Atnaujinti</button>
-    <button type="button" class="hud-btn" id="btnFullscreen" title="Visas ekranas (F)">Visas ekranas</button>
-    <button type="button" class="hud-btn" id="btnHideHud" title="Slėpti valdymą (H)">Slėpti (H)</button>
+    <button type="button" class="hud-btn" id="btnToggleDrawer" title="Scene index (M)">Scenes</button>
+    <button type="button" class="hud-btn" id="btnRefreshData" title="Refresh data (R)">Refresh</button>
+    <button type="button" class="hud-btn" id="btnFullscreen" title="Fullscreen (F)">Fullscreen</button>
+    <button type="button" class="hud-btn" id="btnHideHud" title="Hide controls (H)">Hide HUD (H)</button>
   </nav>
 </body>
 </html>

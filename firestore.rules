@@ -157,6 +157,70 @@ service cloud.firestore {
         !('sponsorStoragePath' in data);
     }
 
+    function isOptStringOrNull(data, key, maxLen) {
+      return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptBool(data, key) {
+      return !(key in data) || data[key] is bool;
+    }
+
+    function isOptMapOrNull(data, key) {
+      return !(key in data) || data[key] == null || data[key] is map;
+    }
+
+    function isValidStreamConfig(data) {
+      return isOptStringOrNull(data, 'iframeUrl', 2000) &&
+        isOptStringOrNull(data, 'serverUrl', 500) &&
+        isOptStringOrNull(data, 'viewPermission', 64) &&
+        isOptStringOrNull(data, 'streamState', 64) &&
+        isOptBool(data, 'isLive') &&
+        isOptBool(data, 'votingActive') &&
+        isOptBool(data, 'isPublicVisible') &&
+        isOptMapOrNull(data, 'nowPlaying') &&
+        isOptMapOrNull(data, 'nextFilm') &&
+        isOptMapOrNull(data, 'ceremonyConfig') &&
+        isOptStringOrNull(data, 'editionYear', 16) &&
+        isOptStringOrNull(data, 'festivalName', 200) &&
+        isOptStringOrNull(data, 'festivalSubtitle', 240) &&
+        isOptStringOrNull(data, 'organizer', 300) &&
+        isOptStringOrNull(data, 'themeLt', 200) &&
+        isOptStringOrNull(data, 'themeEn', 200) &&
+        isOptStringOrNull(data, 'dateText', 200) &&
+        isOptStringOrNull(data, 'introEyebrow', 240) &&
+        isOptStringOrNull(data, 'introThemeLabel', 120) &&
+        isOptStringOrNull(data, 'introMetaLine', 300) &&
+        isOptStringOrNull(data, 'introLogoMode', 32) &&
+        isOptStringOrNull(data, 'introLogoUrl', 2000) &&
+        isOptStringOrNull(data, 'cat1Eyebrow', 120) &&
+        isOptStringOrNull(data, 'cat1Title', 200) &&
+        isOptStringOrNull(data, 'cat1Desc', 1200) &&
+        isOptStringOrNull(data, 'cat2Eyebrow', 120) &&
+        isOptStringOrNull(data, 'cat2Title', 200) &&
+        isOptStringOrNull(data, 'cat2Desc', 1200) &&
+        isOptStringOrNull(data, 'outroEyebrow', 200) &&
+        isOptStringOrNull(data, 'outroHeading', 240) &&
+        isOptStringOrNull(data, 'outroBody', 1200) &&
+        isOptStringOrNull(data, 'outroQrCaption', 160) &&
+        isOptStringOrNull(data, 'outroCredits', 300) &&
+        isOptBool(data, 'showOutroQr') &&
+        isOptStringOrNull(data, 'votingUrl', 2000) &&
+        isOptStringOrNull(data, 'votingDisplayUrl', 300) &&
+        isOptStringOrNull(data, 'accentColor', 16) &&
+        isOptStringOrNull(data, 'surfaceColor', 16) &&
+        isOptStringOrNull(data, 'bgColor', 16) &&
+        isOptStringOrNull(data, 'bgImageUrl', 2000) &&
+        isOptBool(data, 'showFilmDuration') &&
+        isOptBool(data, 'showFilmSynopsis') &&
+        isOptStringOrNull(data, 'defaultSponsorName', 200) &&
+        isOptStringOrNull(data, 'defaultSponsorLogoUrl', 2000) &&
+        isOptStringOrNull(data, 'defaultSponsorInfo', 400) &&
+        (!('typographyScale' in data) || data.typographyScale in ['standard', 'cinema', 'compact']) &&
+        (!('animationStyle' in data) || data.animationStyle in ['sweep', 'fade', 'none']) &&
+        isOptBool(data, 'showObsLogo') &&
+        (!('viewerCount' in data) || data.viewerCount is int || data.viewerCount is float);
+    }
+
     // 0. Movies Collection: Public read, atomic increment of +1 on 'votes', admin controls rest
     match /movies/{movieId} {
       allow get: if isValidId(movieId);
@@ -247,11 +311,11 @@ service cloud.firestore {
       }
     }
 
-    // 4. Stream Configuration: Public read of playback state, Super Admin / Moderator write only
+    // 4. Stream Configuration: Public read of playback state & ceremony graphics, Admin / Moderator / Editor write
     match /stream_config/{configId} {
       allow get: if isValidId(configId);
       allow list: if true;
-      allow create, update: if (isSuperAdmin() || isModerator()) && isValidId(configId);
+      allow create, update: if (isSuperAdmin() || isModerator() || isEditor()) && isValidId(configId) && isValidStreamConfig(incoming());
       allow delete: if isSuperAdmin() && isValidId(configId);
     }
 

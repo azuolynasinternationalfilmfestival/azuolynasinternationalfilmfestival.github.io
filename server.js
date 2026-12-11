@@ -290,7 +290,17 @@ if (!fs.existsSync(DATA_DIR)) {
 function loadJson(file, defaultVal) {
   try {
     if (fs.existsSync(file)) {
-      return JSON.parse(fs.readFileSync(file, 'utf-8'));
+      const raw = fs.readFileSync(file, 'utf-8');
+      if (!raw || !raw.trim()) return defaultVal;
+      const parsed = JSON.parse(raw);
+      if (parsed === null || parsed === undefined) return defaultVal;
+      if (Array.isArray(defaultVal)) {
+        return Array.isArray(parsed) ? parsed : defaultVal;
+      }
+      if (typeof defaultVal === 'object' && defaultVal !== null) {
+        return (typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : defaultVal;
+      }
+      return parsed;
     }
   } catch (e) {
     console.warn(`Error reading ${file}:`, e.message);
@@ -736,6 +746,77 @@ async function syncToFirestore(collection, docId, rawDataOrFields) {
   }
 }
 
+function fromFirestoreValue(val) {
+  if (!val || typeof val !== 'object') return val;
+  if ('nullValue' in val) return null;
+  if ('booleanValue' in val) return Boolean(val.booleanValue);
+  if ('integerValue' in val) {
+    const n = Number(val.integerValue);
+    return Number.isFinite(n) ? n : 0;
+  }
+  if ('doubleValue' in val) {
+    const n = Number(val.doubleValue);
+    return Number.isFinite(n) ? n : 0;
+  }
+  if ('stringValue' in val) return String(val.stringValue);
+  if ('timestampValue' in val) return String(val.timestampValue);
+  if ('arrayValue' in val) {
+    const arr = val.arrayValue && Array.isArray(val.arrayValue.values) ? val.arrayValue.values : [];
+    return arr.map(fromFirestoreValue);
+  }
+  if ('mapValue' in val) {
+    const fields = (val.mapValue && val.mapValue.fields) || {};
+    const out = {};
+    for (const [k, v] of Object.entries(fields)) {
+      out[k] = fromFirestoreValue(v);
+    }
+    return out;
+  }
+  return null;
+}
+
+function fromFirestoreDoc(doc) {
+  if (!doc || typeof doc !== 'object') return null;
+  const out = {};
+  const parts = typeof doc.name === 'string' ? doc.name.split('/') : [];
+  if (parts.length > 0) {
+    out.id = parts[parts.length - 1];
+  }
+  const fields = doc.fields || {};
+  for (const [k, v] of Object.entries(fields)) {
+    out[k] = fromFirestoreValue(v);
+  }
+  return out;
+}
+
+async function fetchFirestoreDoc(collection, docId) {
+  try {
+    if (!FIREBASE_PROJECT_ID || !FIREBASE_API_KEY) return null;
+    const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/${FIREBASE_DATABASE_ID}/documents/${encodeURIComponent(collection)}/${encodeURIComponent(docId)}?key=${FIREBASE_API_KEY}`;
+    const res = await fetch(url, { headers: getFirestoreHeaders() });
+    if (!res.ok) return null;
+    const json = await res.json().catch(() => null);
+    return json ? fromFirestoreDoc(json) : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+async function fetchFirestoreCollection(collection, pageSize = 100) {
+  try {
+    if (!FIREBASE_PROJECT_ID || !FIREBASE_API_KEY) return [];
+    const safeSize = Math.max(1, Math.min(Number(pageSize) || 100, 300));
+    const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/${FIREBASE_DATABASE_ID}/documents/${encodeURIComponent(collection)}?pageSize=${safeSize}&key=${FIREBASE_API_KEY}`;
+    const res = await fetch(url, { headers: getFirestoreHeaders() });
+    if (!res.ok) return [];
+    const json = await res.json().catch(() => null);
+    const docs = json && Array.isArray(json.documents) ? json.documents : [];
+    return docs.map(fromFirestoreDoc).filter(Boolean);
+  } catch (err) {
+    return [];
+  }
+}
+
 async function deleteFromFirestore(collection, docId) {
   try {
     const delUrl = `https://firestore.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/databases/${FIREBASE_DATABASE_ID}/documents/${collection}/${docId}?key=${FIREBASE_API_KEY}`;
@@ -1140,9 +1221,18 @@ function safeSettings(settings) {
 }
 
 
-// Resilient JSON parser error handler (protects against malformed body 400/500 crashes)
+// Resilient JSON parser error handler (protects against malformed body 400/413/500 crashes)
 app.use((err, req, res, next) => {
-  if (err instanceof SyntaxError && (err.status === 400 || err.statusCode === 400) && 'body' in err) {
+  if (err && err.type === 'entity.too.large') {
+    recordServerErrorLog({
+      level: "WARN",
+      source: "Express/Payload-Limit",
+      message: "Atmestas per didelis užklausos turinys",
+      details: `${req.method} ${req.url}`
+    });
+    return res.status(413).json({ success: false, error: 'payload_too_large', message: 'Request payload exceeds allowed size limit.' });
+  }
+  if (err instanceof SyntaxError && (err.status === 400 || err.statusCode === 400 || err.type === 'entity.parse.failed') && 'body' in err) {
     console.warn(`[JSON Parse Warning] Malformed payload in ${req.method} ${req.url}:`, err.message);
     recordServerErrorLog({
       level: "WARN",
@@ -1150,7 +1240,7 @@ app.use((err, req, res, next) => {
       message: "Atmestas netinkamas JSON užklausos turinys",
       details: `${req.method} ${req.url} - ${err.message}`
     });
-    return res.status(400).json({ error: 'Invalid JSON payload', message: err.message });
+    return res.status(400).json({ success: false, error: 'invalid_json', message: 'Malformed JSON request body.' });
   }
   next(err);
 });
@@ -1375,7 +1465,14 @@ app.get('/api/votes', (req, res) => {
       totalVotes: totalVotes
     });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to retrieve votes' });
+    console.warn('[Votes API Fallback]:', err.message);
+    res.status(200).json({
+      success: true,
+      fallback: true,
+      votingActive: false,
+      votes: {},
+      totalVotes: 0
+    });
   }
 });
 
@@ -1394,7 +1491,12 @@ app.get('/api/my-votes', (req, res) => {
       votedCategories: userVotes
     });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to retrieve voter status' });
+    console.warn('[My Votes API Fallback]:', err.message);
+    res.status(200).json({
+      success: true,
+      fallback: true,
+      votedCategories: {}
+    });
   }
 });
 
@@ -1590,17 +1692,10 @@ app.get('/api/settings', (req, res) => {
   }
 });
 
-// Safe fallback for POST /api/settings alias to prevent 404 or unhandled errors
-app.post('/api/settings', (req, res, next) => {
-  req.url = '/api/admin/settings';
-  app._router.handle(req, res, next);
-});
-
-// API: Update global settings and feature tumblers (including Maintenance Mode)
-app.post('/api/admin/settings', (req, res) => {
+function handleSaveSettings(req, res) {
   try {
     const current = loadSettingsData();
-    const updates = req.body || {};
+    const updates = (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) ? req.body : {};
     const updated = {
       ...current,
       ...updates,
@@ -1633,15 +1728,27 @@ app.post('/api/admin/settings', (req, res) => {
     });
 
     if (!res.headersSent) {
-      res.status(200).json({ success: true, settings: updated });
+      res.status(200).json({ success: true, settings: safeSettings(updated) });
     }
   } catch (e) {
-    console.error('[Admin Settings Save Error]:', e.message);
+    console.error('[Admin Settings Save Error]:', e);
+    recordServerErrorLog({
+      level: "ERROR",
+      source: "API/AdminSettingsSave",
+      message: "Failed to save festival settings",
+      details: e.stack || e.message
+    });
     if (!res.headersSent) {
-      res.status(500).json({ error: 'Failed to save settings', message: e.message });
+      res.status(500).json({ success: false, error: 'Failed to save settings' });
     }
   }
-});
+}
+
+// Safe handler for POST /api/settings alias (protected by requireAdminAuth above)
+app.post('/api/settings', handleSaveSettings);
+
+// API: Update global settings and feature tumblers (including Maintenance Mode)
+app.post('/api/admin/settings', handleSaveSettings);
 
 // API: Get & Update Archive settings, videos, photos, and accessibility visibility
 app.get('/api/admin/archive', (req, res) => {
@@ -1721,13 +1828,23 @@ app.get('/api/logs', (req, res) => {
   }
 });
 
-app.get('/api/submissions', (req, res) => {
+app.get('/api/submissions', async (req, res) => {
   try {
     const data = loadSubmissionsData();
+    let list = Array.isArray(data?.submissions) ? data.submissions : [];
+    let fromFallback = false;
+    if (list.length === 0) {
+      const fsDocs = await fetchFirestoreCollection('submissions', 150).catch(() => []);
+      if (Array.isArray(fsDocs) && fsDocs.length > 0) {
+        list = fsDocs;
+        fromFallback = true;
+      }
+    }
     res.status(200).json({
       success: true,
-      submissions: ((data && data.submissions) || [])
-        .filter(film => film.inVoting === true || film.isWinner === true)
+      ...(fromFallback ? { fallback: true } : {}),
+      submissions: list
+        .filter(film => film && (film.inVoting === true || film.isWinner === true))
         .map(({
           id, name, directorFirstName, directorLastName, age, location, institution, synopsis,
           filmTitle, category, videoUrl, inVoting, isWinner, awardTitle, juryPlace, votesCount, status,
@@ -1740,7 +1857,7 @@ app.get('/api/submissions', (req, res) => {
     });
   } catch (e) {
     console.warn('[Submissions API Notice]:', e.message);
-    res.status(200).json({ success: true, submissions: [] });
+    res.status(200).json({ success: true, fallback: true, submissions: [] });
   }
 });
 
@@ -1765,7 +1882,8 @@ app.get('/api/admin/email-status', (req, res) => {
       firestoreQueueEnabled: true
     });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to retrieve email status: ' + err.message });
+    console.error('[Email Status Error]:', err);
+    res.status(500).json({ success: false, error: 'Failed to retrieve email status' });
   }
 });
 
@@ -1838,7 +1956,7 @@ app.post('/api/admin/email/test', async (req, res) => {
     });
   } catch (err) {
     console.error('[Email Test Error]:', err);
-    res.status(500).json({ error: 'Klaida siunčiant bandomąjį laišką: ' + err.message });
+    res.status(500).json({ success: false, error: 'Klaida siunčiant bandomąjį laišką' });
   }
 });
 
@@ -1881,7 +1999,7 @@ app.post('/api/admin/email/config', (req, res) => {
     });
   } catch (err) {
     console.error('[SMTP Config Save Error]:', err);
-    res.status(500).json({ error: 'Nepavyko išsaugoti SMTP nustatymų: ' + err.message });
+    res.status(500).json({ success: false, error: 'Nepavyko išsaugoti SMTP nustatymų' });
   }
 });
 
@@ -1937,7 +2055,7 @@ app.post('/api/admin/send-email', async (req, res) => {
     });
   } catch (err) {
     console.error('[Direct Email Send Error]:', err);
-    res.status(500).json({ error: 'Klaida siunčiant el. laišką: ' + err.message });
+    res.status(500).json({ success: false, error: 'Klaida siunčiant el. laišką' });
   }
 });
 
@@ -2026,7 +2144,7 @@ app.post('/api/admin/submissions/send-email', async (req, res) => {
     });
   } catch (err) {
     console.error('[Submission Email Send Error]:', err);
-    res.status(500).json({ error: 'Klaida siunčiant paraiškos laišką: ' + err.message });
+    res.status(500).json({ success: false, error: 'Klaida siunčiant paraiškos laišką' });
   }
 });
 
@@ -2154,10 +2272,11 @@ app.get('/api/admin/voting-health', (req, res) => {
       serverTime: new Date().toISOString()
     });
   } catch (err) {
+    console.error('[Voting Ping Error]:', err);
     return res.status(500).json({
       success: false,
       healthy: false,
-      error: err.message
+      error: 'Failed to run voting health check'
     });
   }
 });
@@ -2231,7 +2350,7 @@ app.post('/api/admin/test-vote', async (req, res) => {
     });
   } catch (err) {
     console.error('Error in /api/admin/test-vote:', err);
-    return res.status(500).json({ error: 'Failed to execute test vote', details: err.message });
+    return res.status(500).json({ success: false, error: 'Failed to execute test vote' });
   }
 });
 
@@ -2289,7 +2408,7 @@ app.post('/api/admin/reset-votes', async (req, res) => {
     });
   } catch (err) {
     console.error('Error in /api/admin/reset-votes:', err);
-    return res.status(500).json({ error: 'Failed to reset votes', details: err.message });
+    return res.status(500).json({ success: false, error: 'Failed to reset votes' });
   }
 });
 
@@ -3564,7 +3683,7 @@ app.post('/api/admin/stream/viewers/create', async (req, res) => {
     });
   } catch (err) {
     console.error('Error creating stream viewer token:', err);
-    res.status(500).json({ error: 'Nepavyko sugeneruoti žiūrovo žetono: ' + (err.message || String(err)) });
+    res.status(500).json({ success: false, error: 'Nepavyko sugeneruoti žiūrovo žetono' });
   }
 });
 
@@ -3691,7 +3810,7 @@ app.post('/api/admin/stream/viewers/resend', async (req, res) => {
     return res.json({ success: true, template: tpl, message: 'Laiškas sėkmingai išsiųstas!' });
   } catch (err) {
     console.error('Error in /api/admin/stream/viewers/resend:', err);
-    return res.status(500).json({ error: 'Nepavyko išsiųsti laiško: ' + err.message });
+    return res.status(500).json({ success: false, error: 'Nepavyko išsiųsti laiško' });
   }
 });
 
@@ -3952,7 +4071,8 @@ app.delete('/api/admin/logs', (req, res) => {
       message: 'Visi audito pranešimai ir veiklos žurnalo įrašai sėkmingai ištrinti.'
     });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to clear activity logs: ' + (err.message || String(err)) });
+    console.error('[Logs Delete Error]:', err);
+    res.status(500).json({ success: false, error: 'Failed to clear activity logs' });
   }
 });
 
@@ -4108,15 +4228,25 @@ app.get('/api/admin/judge-evaluations', (req, res) => {
   }
 });
 
-app.get('/api/jury-members', (req, res) => {
+app.get('/api/jury-members', async (req, res) => {
   try {
     const data = loadJuryMembersData();
-    const visible = (data.members || [])
+    let members = Array.isArray(data.members) ? data.members : [];
+    let fromFallback = false;
+    if (members.length === 0) {
+      const fsMembers = await fetchFirestoreCollection('jury_members', 80).catch(() => []);
+      if (Array.isArray(fsMembers) && fsMembers.length > 0) {
+        members = fsMembers;
+        fromFallback = true;
+      }
+    }
+    const visible = members
       .filter(m => m && m.showOnSite === true)
       .sort((a, b) => Number(a.order ?? 99) - Number(b.order ?? 99));
-    res.json({ success: true, members: visible });
+    res.json({ success: true, ...(fromFallback ? { fallback: true } : {}), members: visible });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to load public jury members' });
+    console.warn('[Jury Members API Fallback]:', err.message);
+    res.status(200).json({ success: true, fallback: true, members: [] });
   }
 });
 
@@ -4353,12 +4483,22 @@ app.get('/api/admin/voting-analytics', (req, res) => {
 // EDITIONS API (METŲ LEIDINIAI 2026, 2027 SU LT/EN BILINGUAL PALAIKYMU)
 // ---------------------------------------------------------------------------
 
-app.get('/api/editions', (req, res) => {
+app.get('/api/editions', async (req, res) => {
   try {
     const data = loadEditionsData();
-    res.json({ success: true, editions: data.editions || [] });
+    let editions = Array.isArray(data.editions) ? data.editions : [];
+    let fromFallback = false;
+    if (editions.length === 0) {
+      const fsEditions = await fetchFirestoreCollection('editions', 50).catch(() => []);
+      if (Array.isArray(fsEditions) && fsEditions.length > 0) {
+        editions = fsEditions;
+        fromFallback = true;
+      }
+    }
+    res.json({ success: true, ...(fromFallback ? { fallback: true } : {}), editions });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to load editions' });
+    console.warn('[Editions API Fallback]:', err.message);
+    res.status(200).json({ success: true, fallback: true, editions: [] });
   }
 });
 
@@ -4497,7 +4637,8 @@ app.post('/api/admin/albums/upload', requireAdminAuth, (req, res) => {
     fs.writeFileSync(path.join(targetDir, outName), buffer);
     res.json({ success: true, url: `/uploads/albums/${cleanYear}/${outName}` });
   } catch (err) {
-    res.status(500).json({ error: 'Nepavyko įkelti nuotraukos į serverį: ' + err.message });
+    console.error('[Album Upload Error]:', err);
+    res.status(500).json({ success: false, error: 'Nepavyko įkelti nuotraukos į serverį' });
   }
 });
 
@@ -4596,9 +4737,10 @@ app.get('/api/stream/events', (req, res) => {
 });
 
 // API: Get Live Stream Status & Configuration
-app.get('/api/live/status', (req, res) => {
+app.get('/api/live/status', async (req, res) => {
   try {
     const config = loadStreamConfig();
+    const { streamKey, ...safeConfig } = config || {};
     const viewersData = loadLiveViewersData();
     const fiveMinutesAgo = Date.now() - 5 * 60 * 1000;
     const activeViewers = (viewersData.viewers || []).filter(v => {
@@ -4608,11 +4750,19 @@ app.get('/api/live/status', (req, res) => {
 
     res.json({
       success: true,
-      ...config,
-      viewerCount: Math.max(config.viewerCount || 0, activeViewers.length, 1)
+      ...safeConfig,
+      viewerCount: Math.max(safeConfig.viewerCount || 0, activeViewers.length, 1)
     });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to retrieve stream status' });
+    console.warn('[Live Status API Fallback]:', err.message);
+    res.status(200).json({
+      success: true,
+      fallback: true,
+      isLive: false,
+      streamState: 'paused',
+      viewerCount: 1,
+      iframeUrl: 'https://customer-auu36r7owuzogvfb.cloudflarestream.com/937d1a8b2c545a980c9fabc8502d8af4/iframe'
+    });
   }
 });
 
@@ -5074,7 +5224,7 @@ app.get('/api/admin/submissions/:id/pdf', async (req, res) => {
     res.send(pdfDoc.buffer);
   } catch (err) {
     console.error('[Submission PDF GET Error]:', err);
-    res.status(500).json({ error: 'Failed to generate submission PDF', message: err.message });
+    res.status(500).json({ success: false, error: 'Failed to generate submission PDF' });
   }
 });
 
@@ -5094,7 +5244,7 @@ app.post('/api/admin/submissions/pdf', async (req, res) => {
     res.send(pdfDoc.buffer);
   } catch (err) {
     console.error('[Submission PDF POST Error]:', err);
-    res.status(500).json({ error: 'Failed to generate submission PDF', message: err.message });
+    res.status(500).json({ success: false, error: 'Failed to generate submission PDF' });
   }
 });
 
@@ -5189,7 +5339,7 @@ app.post('/api/admin/submissions/update', async (req, res) => {
     res.json({ success: true, submission: targetSubmission });
   } catch (err) {
     console.error('[Admin Submissions Update Error]:', err);
-    res.status(500).json({ error: 'Failed to update submission', message: err.message });
+    res.status(500).json({ success: false, error: 'Failed to update submission' });
   }
 });
 
@@ -5296,7 +5446,7 @@ app.post('/api/admin/submissions/delete', async (req, res) => {
     res.json({ success: true, id: cleanId });
   } catch (err) {
     console.error('[Admin Submissions Delete Error]:', err);
-    res.status(500).json({ error: 'Failed to delete submission', message: err.message });
+    res.status(500).json({ success: false, error: 'Failed to delete submission' });
   }
 });
 
@@ -5627,7 +5777,7 @@ app.post('/api/submissions/record', async (req, res) => {
       details: err.stack || err.message
     });
     if (!res.headersSent) {
-      res.status(500).json({ error: 'Failed to record submission', message: err.message });
+      res.status(500).json({ success: false, error: 'Failed to record submission' });
     }
   } finally {
     if (dispatchKey) pendingSubmissionDispatches.delete(dispatchKey);
@@ -5714,7 +5864,7 @@ app.post('/api/admin/resend-live-link', async (req, res) => {
     });
   } catch (err) {
     console.error('Error in /api/admin/resend-live-link:', err);
-    res.status(500).json({ error: 'Failed to resend live stream link: ' + err.message });
+    res.status(500).json({ success: false, error: 'Failed to resend live stream link' });
   }
 });
 
@@ -5754,7 +5904,7 @@ app.get('/api/admin/live/viewers', (req, res) => {
   }
 });
 
-// API: Broadcast Overlay (H2H Graphic & Now Playing)
+// API: Broadcast Overlay (H2H Graphic & Now Playing + Ceremony Config)
 let broadcastOverlayCache = {
   nowPlaying: null,
   nextFilm: null,
@@ -5763,28 +5913,79 @@ let broadcastOverlayCache = {
   updatedAt: new Date().toISOString()
 };
 
-app.get('/api/broadcast/overlay', (req, res) => {
+function sanitizeBroadcastFilmNode(node) {
+  if (node === null || node === undefined) return null;
+  if (typeof node !== 'object' || Array.isArray(node)) return undefined;
+  const pickStr = (v, max = 300) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  const title = pickStr(node.title || node.filmTitle, 240);
+  if (!title && !node.id) return null;
+  return {
+    id: pickStr(node.id, 120),
+    title: title || 'Festival Film',
+    director: pickStr(node.director, 200) || 'Student Filmmaker',
+    category: pickStr(node.category, 140) || 'General Competition',
+    country: pickStr(node.country, 120) || 'Lithuania',
+    sponsorName: pickStr(node.sponsorName, 160),
+    sponsorLogoUrl: pickStr(node.sponsorLogoUrl, 600),
+    sponsorInfo: pickStr(node.sponsorInfo, 300)
+  };
+}
+
+app.get('/api/broadcast/overlay', async (req, res) => {
   try {
     const settings = loadSettingsData();
-    if (settings.broadcast_overlay) {
+    if (settings && settings.broadcast_overlay && typeof settings.broadcast_overlay === 'object') {
       broadcastOverlayCache = { ...broadcastOverlayCache, ...settings.broadcast_overlay };
     }
+
+    // Hydrate from Firestore stream_config when local cache lacks broadcast or ceremony state
+    if (!broadcastOverlayCache.nowPlaying || !broadcastOverlayCache.ceremonyConfig) {
+      const [fsBroadcast, fsCeremony] = await Promise.all([
+        fetchFirestoreDoc('stream_config', 'broadcast').catch(() => null),
+        fetchFirestoreDoc('stream_config', 'ceremony').catch(() => null)
+      ]);
+      if (fsBroadcast) {
+        if (!broadcastOverlayCache.nowPlaying && fsBroadcast.nowPlaying) broadcastOverlayCache.nowPlaying = fsBroadcast.nowPlaying;
+        if (!broadcastOverlayCache.nextFilm && fsBroadcast.nextFilm) broadcastOverlayCache.nextFilm = fsBroadcast.nextFilm;
+        if (typeof fsBroadcast.isPublicVisible === 'boolean' && settings?.broadcast_overlay?.isPublicVisible === undefined) {
+          broadcastOverlayCache.isPublicVisible = fsBroadcast.isPublicVisible;
+        }
+        if (!broadcastOverlayCache.ceremonyConfig && fsBroadcast.ceremonyConfig) {
+          broadcastOverlayCache.ceremonyConfig = fsBroadcast.ceremonyConfig;
+        }
+      }
+      if (!broadcastOverlayCache.ceremonyConfig && fsCeremony) {
+        const { id, ...cleanCeremony } = fsCeremony;
+        if (Object.keys(cleanCeremony).length > 0) {
+          broadcastOverlayCache.ceremonyConfig = cleanCeremony;
+        }
+      }
+    }
+
     const subsData = loadSubmissionsData();
-    const films = subsData.submissions || [];
-    
-    // Group nominations
+    let films = Array.isArray(subsData?.submissions) ? subsData.submissions : [];
+    if (films.length === 0) {
+      const fsSubs = await fetchFirestoreCollection('submissions', 150).catch(() => []);
+      if (Array.isArray(fsSubs) && fsSubs.length > 0) {
+        films = fsSubs.filter(f => f && f.status !== 'rejected');
+      }
+    }
+
+    // Group nominations cleanly with English fallback labels
     const nominationsMap = {};
     films.forEach(f => {
-      const cat = f.category || "Bendra nominacija";
+      if (!f || f.status === 'rejected') return;
+      const cat = f.category || "General Competition";
       if (!nominationsMap[cat]) nominationsMap[cat] = [];
+      const fullDirector = [f.directorFirstName, f.directorLastName].filter(Boolean).join(' ').trim();
       nominationsMap[cat].push({
         id: f.id,
-        filmTitle: f.filmTitle,
-        director: f.name || f.director,
-        country: f.country || f.location || "Lietuva",
-        votesCount: f.votesCount || 0,
+        filmTitle: f.filmTitle || f.title || "Untitled Film",
+        director: fullDirector || f.name || f.director || "Student Filmmaker",
+        country: f.country || f.location || "Lithuania",
+        votesCount: Number(f.votesCount) || 0,
         synopsis: f.synopsis || "",
-        videoDurationSeconds: f.videoDurationSeconds || 0,
+        videoDurationSeconds: Number(f.videoDurationSeconds) || 0,
         awardTitle: f.awardTitle || "",
         sponsorName: f.sponsorName || "",
         sponsorLogoUrl: f.sponsorLogoUrl || "",
@@ -5799,24 +6000,57 @@ app.get('/api/broadcast/overlay', (req, res) => {
     }));
 
     res.json({
+      success: true,
       ...broadcastOverlayCache,
       nominations
     });
   } catch (err) {
-    res.json(broadcastOverlayCache);
+    console.warn('[Broadcast Overlay Fallback]:', err.message);
+    res.status(200).json({
+      success: true,
+      fallback: true,
+      ...broadcastOverlayCache,
+      nominations: []
+    });
   }
 });
 
-app.post('/api/broadcast/overlay', (req, res) => {
+app.post('/api/broadcast/overlay', requireAdminAuth, (req, res) => {
   try {
-    const { nowPlaying, nextFilm, isPublicVisible, ceremonyConfig } = req.body || {};
+    const role = req.adminUser?.role;
+    const isAllowed = Boolean(
+      req.adminUser?.isSuperAdmin ||
+      role === 'admin' ||
+      role === 'superadmin' ||
+      role === 'moderator' ||
+      role === 'editor'
+    );
+    if (!isAllowed) {
+      return res.status(403).json({ success: false, error: 'Administrator or staff access required' });
+    }
+
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      return res.status(400).json({ success: false, error: 'Invalid overlay payload' });
+    }
+
+    const { nowPlaying, nextFilm, isPublicVisible, ceremonyConfig } = req.body;
+    const nextNp = nowPlaying !== undefined ? sanitizeBroadcastFilmNode(nowPlaying) : broadcastOverlayCache.nowPlaying;
+    const nextUp = nextFilm !== undefined ? sanitizeBroadcastFilmNode(nextFilm) : broadcastOverlayCache.nextFilm;
+    if (nextNp === undefined || nextUp === undefined) {
+      return res.status(400).json({ success: false, error: 'Invalid film payload structure' });
+    }
+    if (ceremonyConfig !== undefined && ceremonyConfig !== null && (typeof ceremonyConfig !== 'object' || Array.isArray(ceremonyConfig))) {
+      return res.status(400).json({ success: false, error: 'Invalid ceremonyConfig payload' });
+    }
+
     broadcastOverlayCache = {
-      nowPlaying: nowPlaying !== undefined ? (nowPlaying || null) : broadcastOverlayCache.nowPlaying,
-      nextFilm: nextFilm !== undefined ? (nextFilm || null) : broadcastOverlayCache.nextFilm,
-      isPublicVisible: isPublicVisible !== undefined ? (isPublicVisible !== false) : broadcastOverlayCache.isPublicVisible,
+      nowPlaying: nextNp,
+      nextFilm: nextUp,
+      isPublicVisible: isPublicVisible !== undefined ? Boolean(isPublicVisible) : broadcastOverlayCache.isPublicVisible,
       ceremonyConfig: ceremonyConfig !== undefined ? (ceremonyConfig || null) : broadcastOverlayCache.ceremonyConfig,
       updatedAt: new Date().toISOString()
     };
+
     try {
       const settings = loadSettingsData();
       settings.broadcast_overlay = broadcastOverlayCache;
@@ -5825,9 +6059,26 @@ app.post('/api/broadcast/overlay', (req, res) => {
       console.warn('[Overlay Save Notice]:', e.message);
     }
 
+    // Non-blocking sync to Firestore stream_config/broadcast and stream_config/ceremony
+    syncToFirestore('stream_config', 'broadcast', {
+      nowPlaying: broadcastOverlayCache.nowPlaying,
+      nextFilm: broadcastOverlayCache.nextFilm,
+      isPublicVisible: broadcastOverlayCache.isPublicVisible,
+      ...(broadcastOverlayCache.ceremonyConfig ? { ceremonyConfig: broadcastOverlayCache.ceremonyConfig } : {}),
+      updatedAt: broadcastOverlayCache.updatedAt
+    }).catch(() => {});
+
+    if (broadcastOverlayCache.ceremonyConfig) {
+      syncToFirestore('stream_config', 'ceremony', {
+        ...broadcastOverlayCache.ceremonyConfig,
+        updatedAt: broadcastOverlayCache.updatedAt
+      }).catch(() => {});
+    }
+
     res.json({ success: true, overlay: broadcastOverlayCache });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to update broadcast overlay' });
+    console.error('[Broadcast Overlay Save Error]:', err);
+    res.status(500).json({ success: false, error: 'Failed to update broadcast overlay' });
   }
 });
 
@@ -5888,7 +6139,8 @@ app.post('/api/stream/validate-token', (req, res) => {
       expiresAt: viewer.expiresAt || null
     });
   } catch (err) {
-    res.status(500).json({ valid: false, error: 'server_error', message: err.message });
+    console.error('[Stream Validate Token Error]:', err);
+    res.status(500).json({ valid: false, error: 'server_error', message: 'Failed to validate stream access token' });
   }
 });
 
@@ -5957,15 +6209,34 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-// Express Global Fallback Error Handler (prevents unhandled route crashes and returns JSON error)
+// JSON 404 fallback for unknown /api/* routes (prevents HTML Cannot GET/POST responses)
+app.use('/api', (req, res) => {
+  res.status(404).json({
+    success: false,
+    error: 'not_found',
+    message: 'API endpoint not found'
+  });
+});
+
+// Express Global Fallback Error Handler (prevents unhandled route crashes and returns safe JSON error)
 app.use((err, req, res, next) => {
   console.error('[Express Unhandled Error]:', err);
+  recordServerErrorLog({
+    level: 'ERROR',
+    source: 'Express/GlobalErrorHandler',
+    message: 'Unhandled server error',
+    details: err ? (err.stack || err.message || String(err)) : 'Unknown error'
+  });
   if (res.headersSent) {
     return next(err);
   }
-  res.status(500).json({
-    error: 'Internal server error',
-    message: err.message || 'An unexpected server error occurred'
+  const statusCode = (err && Number.isInteger(err.statusCode) && err.statusCode >= 400 && err.statusCode < 500)
+    ? err.statusCode
+    : 500;
+  res.status(statusCode).json({
+    success: false,
+    error: statusCode === 500 ? 'Internal server error' : 'Bad request',
+    message: statusCode === 500 ? 'An unexpected server error occurred' : 'Request could not be processed'
   });
 });
 

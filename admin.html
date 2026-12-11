@@ -1586,18 +1586,21 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
         <div id="graphicsTab" class="d-none">
           <div class="gfx-studio-head">
             <div>
-              <h3 class="content-card-title" style="margin-bottom:4px;">Ceremonijos ir Transliacijos Grafikos Studija</h3>
+              <h3 class="content-card-title" style="margin-bottom:4px;">Broadcast &amp; Ceremony Graphics Studio</h3>
               <p class="content-card-sub" style="margin-bottom:0;">
-                Tvarkykite tiesioginio eterio titrus (OBS Lower Third), ceremonijos skaidrių tekstus, spalvas, foną ir eksportuokite paruoštą HTML failą.
+                Configure live broadcast plates (OBS Lower Third), English ceremony scenes, typography scale, motion presets, and download standalone or individual graphics HTML.
               </p>
             </div>
             <div class="gfx-studio-actions">
               <button type="button" id="btnDownloadCeremonyHtml" class="btn-solid btn-sm" style="font-weight:700; display:inline-flex; align-items:center; gap:6px;">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                <span>Atsisiųsti Ceremonijos HTML</span>
+                <span>Download Full Ceremony HTML</span>
               </button>
               <button type="button" id="btnDownloadH2hHtml" class="btn-outline btn-sm" style="font-weight:700; display:inline-flex; align-items:center; gap:6px;">
                 <span>OBS Lower-Third HTML</span>
+              </button>
+              <button type="button" id="btnDownloadLeaderboardHtml" class="btn-outline btn-sm" style="font-weight:700; display:inline-flex; align-items:center; gap:6px;">
+                <span>Leaderboard Overlay HTML</span>
               </button>
               <button type="button" id="btnDownloadH2hJson" class="btn-outline btn-sm">
                 JSON
@@ -1606,45 +1609,70 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
                 Rundown CSV
               </button>
               <button type="button" id="btnDownloadVotingCsv" class="btn-outline btn-sm">
-                Balsavimo CSV
+                Voting CSV
               </button>
               <a href="/ceremony.html" target="_blank" rel="noopener noreferrer" class="btn-outline btn-sm" style="text-decoration:none;">
-                Atidaryti Ceremoniją &nearr;
+                Open Live Ceremony &nearr;
               </a>
+            </div>
+
+            <div class="gfx-separate-export-bar">
+              <div class="gfx-separate-row">
+                <span class="gfx-separate-label">Download Individual Graphic (Standalone HTML + Embedded Logo):</span>
+                <select id="gfxSeparateDownloadSelect" class="field gfx-separate-select" aria-label="Select individual graphic to download">
+                  <option value="intro">Festival Opening Intro Slate</option>
+                  <option value="cat1">Category I Intro (Ages 10–13)</option>
+                  <option value="cat2">Category II Intro (Ages 14–18)</option>
+                  <option value="selected-film">Single Film Showcase Card...</option>
+                  <option value="all-films">All Film Showcase Cards Deck</option>
+                  <option value="noms">Nominations &amp; Laureates Slides</option>
+                  <option value="outro">Closing Outro + Voting QR Slate</option>
+                  <option value="obs-lower-third">OBS Lower-Third Plate (1080p)</option>
+                  <option value="leaderboard-overlay">Live Voting Leaderboard Overlay</option>
+                </select>
+                <select id="gfxSeparateFilmSelect" class="field gfx-separate-select d-none" aria-label="Choose film for single showcase card export"></select>
+                <button type="button" id="btnDownloadSelectedGraphic" class="btn-solid btn-sm" style="font-weight:700;">
+                  Download Selected Graphic
+                </button>
+              </div>
             </div>
           </div>
 
           <div class="gfx-workspace">
             <!-- LEFT: Graphics Configurator -->
             <div class="gfx-editor-panel">
-              <div class="gfx-subtab-bar" role="tablist" aria-label="Grafikos nustatymų skyriai">
-                <button type="button" class="gfx-subtab-btn active" data-gfx-pane="paneEteris" role="tab" aria-selected="true">Eteris (OBS)</button>
-                <button type="button" class="gfx-subtab-btn" data-gfx-pane="paneIntro" role="tab" aria-selected="false">Intro ir Tapatybė</button>
-                <button type="button" class="gfx-subtab-btn" data-gfx-pane="paneDizainas" role="tab" aria-selected="false">Kategorijos ir Dizainas</button>
-                <button type="button" class="gfx-subtab-btn" data-gfx-pane="paneOutro" role="tab" aria-selected="false">Outro ir QR</button>
+              <div class="gfx-subtab-bar" role="tablist" aria-label="Graphics configuration sections">
+                <button type="button" class="gfx-subtab-btn active" data-gfx-pane="paneEteris" role="tab" aria-selected="true">On Air (OBS)</button>
+                <button type="button" class="gfx-subtab-btn" data-gfx-pane="paneIntro" role="tab" aria-selected="false">Intro &amp; Identity</button>
+                <button type="button" class="gfx-subtab-btn" data-gfx-pane="paneDizainas" role="tab" aria-selected="false">Categories &amp; Design</button>
+                <button type="button" class="gfx-subtab-btn" data-gfx-pane="paneOutro" role="tab" aria-selected="false">Outro &amp; QR</button>
               </div>
 
               <!-- Pane 1: OBS Lower Third & On Air -->
               <div id="paneEteris" class="gfx-section-pane">
                 <div class="input-cell">
-                  <label for="graphicsNowPlayingSelect">Dabar rodomas filmas (Now Playing) *</label>
+                  <label for="graphicsNowPlayingSelect">Now Playing Film *</label>
                   <select id="graphicsNowPlayingSelect" class="field"></select>
                 </div>
 
                 <div class="input-cell">
-                  <label for="graphicsNextSelect">Sekantis filmas (Next Up)</label>
+                  <label for="graphicsNextSelect">Up Next Film</label>
                   <select id="graphicsNextSelect" class="field"></select>
                 </div>
 
-                <div style="display:flex; align-items:center; gap:8px; padding:4px 0;">
-                  <input type="checkbox" id="graphicsPublicVisible" checked style="width:16px; height:16px; accent-color:#C2AA7E;">
-                  <label for="graphicsPublicVisible" style="font-size:0.85rem; color:#DDE3D0; cursor:pointer;">
-                    Rodyti „Dabar ekrane“ juostelę viešoje svetainėje
+                <div style="display:flex; flex-direction:column; gap:8px; padding:4px 0;">
+                  <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem; color:#DDE3D0; cursor:pointer;">
+                    <input type="checkbox" id="graphicsPublicVisible" checked style="width:16px; height:16px; accent-color:#C2AA7E;">
+                    <span>Display “Now Playing” banner on the public site</span>
+                  </label>
+                  <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem; color:#DDE3D0; cursor:pointer;">
+                    <input type="checkbox" id="gfxShowObsLogo" checked style="width:16px; height:16px; accent-color:#C2AA7E;">
+                    <span>Embed white-framed festival logo on OBS Lower-Third plate</span>
                   </label>
                 </div>
 
                 <div style="font-size:0.78rem; color:#9FB09D; line-height:1.45; border-top:1px solid #234632; padding-top:10px;">
-                  API šaltinis OBS / H2H sistemoms: <code style="background:#060D09; border:1px solid #234632; padding:2px 6px; border-radius:4px; color:#DDE3D0;">GET /api/broadcast/overlay</code>
+                  API endpoint for OBS / H2H automation: <code style="background:#060D09; border:1px solid #234632; padding:2px 6px; border-radius:4px; color:#DDE3D0;">GET /api/broadcast/overlay</code>
                 </div>
               </div>
 
@@ -1652,54 +1680,54 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
               <div id="paneIntro" class="gfx-section-pane d-none">
                 <div class="gfx-field-row">
                   <div class="input-cell">
-                    <label for="gfxEditionYear">Festivalio metai</label>
+                    <label for="gfxEditionYear">Edition Year</label>
                     <input type="text" id="gfxEditionYear" class="field" value="2027" placeholder="2027">
                   </div>
                   <div class="input-cell">
-                    <label for="gfxDateText">Datos ir vietos eilutė</label>
-                    <input type="text" id="gfxDateText" class="field" value="2027 m. pavasaris · Kaunas">
+                    <label for="gfxDateText">Date &amp; Location Line</label>
+                    <input type="text" id="gfxDateText" class="field" value="Spring 2027 · Kaunas, Lithuania">
                   </div>
                 </div>
 
                 <div class="gfx-field-row">
                   <div class="input-cell">
-                    <label for="gfxFestivalName">Pagrindinė antraštė</label>
+                    <label for="gfxFestivalName">Main Headline</label>
                     <input type="text" id="gfxFestivalName" class="field" value="Ąžuolynas">
                   </div>
                   <div class="input-cell">
-                    <label for="gfxFestivalSubtitle">Paantraštė (EN)</label>
+                    <label for="gfxFestivalSubtitle">Festival Subtitle</label>
                     <input type="text" id="gfxFestivalSubtitle" class="field" value="International Students Film Festival">
                   </div>
                 </div>
 
                 <div class="input-cell">
-                  <label for="gfxOrganizer">Organizatorius / Eyebrow virš pavadinimo</label>
-                  <input type="text" id="gfxOrganizer" class="field" value="Kauno Tarptautinė Gimnazija · Vytauto pr. 50, Kaunas">
+                  <label for="gfxOrganizer">Organizer / Top Eyebrow</label>
+                  <input type="text" id="gfxOrganizer" class="field" value="Kaunas International Gymnasium · Vytauto pr. 50, Kaunas">
                 </div>
 
                 <div class="gfx-field-row">
                   <div class="input-cell">
-                    <label for="gfxThemeLt">Tema (LT)</label>
-                    <input type="text" id="gfxThemeLt" class="field" value="Mano pašaukimas">
+                    <label for="gfxThemeLt">Primary Theme</label>
+                    <input type="text" id="gfxThemeLt" class="field" value="My Purpose">
                   </div>
                   <div class="input-cell">
-                    <label for="gfxThemeEn">Tema (EN)</label>
+                    <label for="gfxThemeEn">Theme Subtitle (EN)</label>
                     <input type="text" id="gfxThemeEn" class="field" value="My Purpose">
                   </div>
                 </div>
 
                 <div class="gfx-field-row">
                   <div class="input-cell">
-                    <label for="gfxIntroLogoMode">Intro logotipo stilius</label>
+                    <label for="gfxIntroLogoMode">Intro Logo Style</label>
                     <select id="gfxIntroLogoMode" class="field">
-                      <option value="transparent">Permatomas logotipas (tamsiam fonui)</option>
-                      <option value="white-badge">Logotipas baltame rėmelyje</option>
-                      <option value="custom">Nuosavas logotipo URL</option>
-                      <option value="none">Nerodyti logotipo</option>
+                      <option value="transparent">Transparent Crest (Dark Stage)</option>
+                      <option value="white-badge">Framed White Badge Logo</option>
+                      <option value="custom">Custom Logo URL</option>
+                      <option value="none">Hide Logo</option>
                     </select>
                   </div>
                   <div class="input-cell">
-                    <label for="gfxIntroLogoUrl">Nuosavo logotipo URL (jei pasirinkta)</label>
+                    <label for="gfxIntroLogoUrl">Custom Logo URL (if selected)</label>
                     <input type="url" id="gfxIntroLogoUrl" class="field" placeholder="https://...">
                   </div>
                 </div>
@@ -1709,76 +1737,95 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
               <div id="paneDizainas" class="gfx-section-pane d-none">
                 <div class="gfx-field-row">
                   <div class="input-cell">
-                    <label for="gfxCat1Title">I kategorijos pavadinimas</label>
-                    <input type="text" id="gfxCat1Title" class="field" value="Jaunieji kino kūrėjai">
+                    <label for="gfxCat1Title">Category I Title (Junior)</label>
+                    <input type="text" id="gfxCat1Title" class="field" value="Young Filmmakers">
                   </div>
                   <div class="input-cell">
-                    <label for="gfxCat2Title">II kategorijos pavadinimas</label>
-                    <input type="text" id="gfxCat2Title" class="field" value="Vyresnieji kino kūrėjai">
+                    <label for="gfxCat2Title">Category II Title (Senior)</label>
+                    <input type="text" id="gfxCat2Title" class="field" value="Senior Filmmakers">
                   </div>
                 </div>
 
                 <div class="input-cell">
-                  <label for="gfxCat1Desc">I kategorijos aprašymas (palikus tuščią — automatinis)</label>
-                  <textarea id="gfxCat1Desc" class="field" rows="2" placeholder="Automatinis aprašymas su festivalio tema"></textarea>
+                  <label for="gfxCat1Desc">Category I Description (leave blank for auto)</label>
+                  <textarea id="gfxCat1Desc" class="field" rows="2" placeholder="Automatic description featuring the festival theme"></textarea>
                 </div>
 
                 <div class="input-cell">
-                  <label for="gfxCat2Desc">II kategorijos aprašymas (palikus tuščią — automatinis)</label>
-                  <textarea id="gfxCat2Desc" class="field" rows="2" placeholder="Automatinis aprašymas su festivalio tema"></textarea>
+                  <label for="gfxCat2Desc">Category II Description (leave blank for auto)</label>
+                  <textarea id="gfxCat2Desc" class="field" rows="2" placeholder="Automatic description featuring the festival theme"></textarea>
                 </div>
 
                 <div class="gfx-field-row">
                   <div class="input-cell">
-                    <label for="gfxAccentHex">Akcento spalva</label>
+                    <label for="gfxTypographyScale">Typography Scale</label>
+                    <select id="gfxTypographyScale" class="field">
+                      <option value="standard">Standard Broadcast</option>
+                      <option value="cinema">Large Cinema Display</option>
+                      <option value="compact">Compact Slate</option>
+                    </select>
+                  </div>
+                  <div class="input-cell">
+                    <label for="gfxAnimationStyle">Motion &amp; Reveal Style</label>
+                    <select id="gfxAnimationStyle" class="field">
+                      <option value="sweep">Editorial Sweep Reveal</option>
+                      <option value="fade">Smooth Crossfade</option>
+                      <option value="none">Static (Zero Animation)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="gfx-field-row">
+                  <div class="input-cell">
+                    <label for="gfxAccentHex">Accent Gold Hex</label>
                     <div class="gfx-color-row">
-                      <input type="color" id="gfxAccentColor" value="#C2AA7E" aria-label="Akcento spalva">
+                      <input type="color" id="gfxAccentColor" value="#C2AA7E" aria-label="Accent color">
                       <input type="text" id="gfxAccentHex" class="field" value="#C2AA7E" maxlength="7">
                     </div>
                   </div>
                   <div class="input-cell">
-                    <label for="gfxSurfaceHex">Kortelių paviršius</label>
+                    <label for="gfxSurfaceHex">Card Surface Hex</label>
                     <div class="gfx-color-row">
-                      <input type="color" id="gfxSurfaceColor" value="#102218" aria-label="Kortelių paviršius">
+                      <input type="color" id="gfxSurfaceColor" value="#102218" aria-label="Card surface color">
                       <input type="text" id="gfxSurfaceHex" class="field" value="#102218" maxlength="7">
                     </div>
                   </div>
                   <div class="input-cell">
-                    <label for="gfxBgHex">Fono spalva</label>
+                    <label for="gfxBgHex">Stage Background Hex</label>
                     <div class="gfx-color-row">
-                      <input type="color" id="gfxBgColor" value="#09140E" aria-label="Fono spalva">
+                      <input type="color" id="gfxBgColor" value="#09140E" aria-label="Background color">
                       <input type="text" id="gfxBgHex" class="field" value="#09140E" maxlength="7">
                     </div>
                   </div>
                 </div>
 
                 <div class="input-cell">
-                  <label for="gfxBgImageUrl">Fono nuotraukos URL (su tamsinimo užsklanda)</label>
-                  <input type="text" id="gfxBgImageUrl" class="field" placeholder="Be papildomo fono arba įveskite URL">
+                  <label for="gfxBgImageUrl">Stage Background Image URL (dark vignette applied)</label>
+                  <input type="text" id="gfxBgImageUrl" class="field" placeholder="Matte background only, or enter URL">
                   <div class="gfx-preset-chips">
-                    <button type="button" class="gfx-preset-chip" data-gfx-bg="">Tik matinis fonas</button>
-                    <button type="button" class="gfx-preset-chip" data-gfx-bg="assets/hero_ceremony_2026_16x9.jpg">2026 Ceremonijos salė</button>
+                    <button type="button" class="gfx-preset-chip" data-gfx-bg="">Solid Matte Stage</button>
+                    <button type="button" class="gfx-preset-chip" data-gfx-bg="assets/hero_ceremony_2026_16x9.jpg">2026 Ceremony Hall</button>
                   </div>
                 </div>
 
                 <div class="gfx-field-row">
                   <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; color:#DDE3D0; cursor:pointer;">
                     <input type="checkbox" id="gfxShowFilmDuration" checked style="width:15px; height:15px; accent-color:#C2AA7E;">
-                    <span>Rodyti filmo trukmę kortelėje</span>
+                    <span>Show runtime on film slate</span>
                   </label>
                   <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; color:#DDE3D0; cursor:pointer;">
                     <input type="checkbox" id="gfxShowFilmSynopsis" checked style="width:15px; height:15px; accent-color:#C2AA7E;">
-                    <span>Rodyti filmo sinopsį kortelėje</span>
+                    <span>Show synopsis on film slate</span>
                   </label>
                 </div>
 
                 <div class="gfx-field-row" style="border-top:1px solid #234632; padding-top:10px;">
                   <div class="input-cell">
-                    <label for="gfxDefaultSponsorName">Bendras festivalio rėmėjas (jei filmas neturi savo)</label>
-                    <input type="text" id="gfxDefaultSponsorName" class="field" placeholder="Pvz.: Festivalio rėmėjas">
+                    <label for="gfxDefaultSponsorName">Default Festival Sponsor (fallback)</label>
+                    <input type="text" id="gfxDefaultSponsorName" class="field" placeholder="e.g. Official Partner">
                   </div>
                   <div class="input-cell">
-                    <label for="gfxDefaultSponsorLogo">Bendro rėmėjo logotipo URL</label>
+                    <label for="gfxDefaultSponsorLogo">Default Sponsor Logo URL</label>
                     <input type="url" id="gfxDefaultSponsorLogo" class="field" placeholder="https://...">
                   </div>
                 </div>
@@ -1787,43 +1834,43 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
               <!-- Pane 4: Outro & Voting QR -->
               <div id="paneOutro" class="gfx-section-pane d-none">
                 <div class="input-cell">
-                  <label for="gfxOutroEyebrow">Outro įvadinė eilutė</label>
-                  <input type="text" id="gfxOutroEyebrow" class="field" value="Ačiū visiems kūrėjams ir žiūrovams">
+                  <label for="gfxOutroEyebrow">Outro Eyebrow</label>
+                  <input type="text" id="gfxOutroEyebrow" class="field" value="Thank You to All Filmmakers &amp; Viewers">
                 </div>
                 <div class="input-cell">
-                  <label for="gfxOutroHeading">Outro antraštė</label>
-                  <input type="text" id="gfxOutroHeading" class="field" value="Atiduokite balsą už mėgstamiausią filmą">
+                  <label for="gfxOutroHeading">Outro Headline</label>
+                  <input type="text" id="gfxOutroHeading" class="field" value="Cast Your Vote for Your Favorite Film">
                 </div>
                 <div class="input-cell">
-                  <label for="gfxOutroBody">Outro tekstas</label>
-                  <textarea id="gfxOutroBody" class="field" rows="2">Nuskenuokite QR kodą telefonu arba apsilankykite balsavimo puslapyje ir išrinkite žiūrovų simpatijų laureatą.</textarea>
+                  <label for="gfxOutroBody">Outro Message</label>
+                  <textarea id="gfxOutroBody" class="field" rows="2">Scan the QR code with your phone or visit the official voting page to choose the Audience Choice winner.</textarea>
                 </div>
                 <div class="gfx-field-row">
                   <div class="input-cell">
-                    <label for="gfxVotingUrl">Balsavimo nuoroda (QR kodui)</label>
+                    <label for="gfxVotingUrl">Voting URL (for QR Code)</label>
                     <input type="url" id="gfxVotingUrl" class="field" value="https://www.azuolynasfilmfestival.lt/voting.html">
                   </div>
                   <div class="input-cell">
-                    <label for="gfxOutroQrCaption">Tekstas po QR kodu</label>
-                    <input type="text" id="gfxOutroQrCaption" class="field" value="Skenuokite ir balsuokite">
+                    <label for="gfxOutroQrCaption">QR Code Caption</label>
+                    <input type="text" id="gfxOutroQrCaption" class="field" value="Scan &amp; Vote">
                   </div>
                 </div>
                 <div class="input-cell">
-                  <label for="gfxOutroCredits">Outro apačios tekstas (palikus tuščią — automatinis)</label>
-                  <input type="text" id="gfxOutroCredits" class="field" placeholder="Kauno Tarptautinė Gimnazija · Ąžuolynas 2027">
+                  <label for="gfxOutroCredits">Outro Credits Line (leave blank for auto)</label>
+                  <input type="text" id="gfxOutroCredits" class="field" placeholder="Kaunas International Gymnasium · Ąžuolynas 2027">
                 </div>
                 <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; color:#DDE3D0; cursor:pointer;">
                   <input type="checkbox" id="gfxShowOutroQr" checked style="width:15px; height:15px; accent-color:#C2AA7E;">
-                  <span>Rodyti balsavimo QR kodą Outro skaidrėje</span>
+                  <span>Include Audience Voting QR code on Outro slate</span>
                 </label>
               </div>
 
               <div class="gfx-save-row">
                 <button type="button" id="btnSaveBroadcastOverlay" class="btn-solid" style="flex:1; min-width:200px; font-weight:700;">
-                  Išsaugoti ir Paskelbti Grafiką
+                  Save &amp; Publish Broadcast Graphics
                 </button>
                 <button type="button" id="btnResetCeremonyGraphics" class="btn-outline btn-sm">
-                  Atstatyti numatytuosius
+                  Reset to Defaults
                 </button>
               </div>
             </div>
@@ -1831,30 +1878,30 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
             <!-- RIGHT: Real-Time Interactive Preview Stage -->
             <div class="gfx-preview-panel">
               <div class="gfx-preview-toolbar">
-                <div class="gfx-preview-tabs" id="gfxPreviewSceneTabs" role="tablist" aria-label="Peržiūros scenos">
+                <div class="gfx-preview-tabs" id="gfxPreviewSceneTabs" role="tablist" aria-label="Preview scenes">
                   <button type="button" class="gfx-preview-scene-btn active" data-preview-scene="intro">Intro</button>
-                  <button type="button" class="gfx-preview-scene-btn" data-preview-scene="cat1">I Kat.</button>
-                  <button type="button" class="gfx-preview-scene-btn" data-preview-scene="film">Filmas</button>
-                  <button type="button" class="gfx-preview-scene-btn" data-preview-scene="noms">Nominacijos</button>
+                  <button type="button" class="gfx-preview-scene-btn" data-preview-scene="cat1">Category I</button>
+                  <button type="button" class="gfx-preview-scene-btn" data-preview-scene="film">Film Slate</button>
+                  <button type="button" class="gfx-preview-scene-btn" data-preview-scene="noms">Nominations</button>
                   <button type="button" class="gfx-preview-scene-btn" data-preview-scene="outro">Outro + QR</button>
                 </div>
-                <select id="gfxPreviewFilmSelect" class="field d-none" style="max-width:210px; padding:4px 8px; font-size:0.76rem;" aria-label="Pasirinkti filmą peržiūrai"></select>
+                <select id="gfxPreviewFilmSelect" class="field d-none" style="max-width:210px; padding:4px 8px; font-size:0.76rem;" aria-label="Select film to preview"></select>
               </div>
 
               <div class="gfx-stage-frame-wrap">
-                <iframe id="gfxLivePreviewFrame" class="gfx-stage-iframe" title="Ceremonijos grafikos tiesioginė peržiūra"></iframe>
+                <iframe id="gfxLivePreviewFrame" class="gfx-stage-iframe" title="Ceremony Graphics Live Preview"></iframe>
               </div>
 
               <div class="gfx-lower-third-box">
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; border-bottom:1px solid #234632; padding-bottom:6px;">
                   <div style="display:flex; align-items:center; gap:8px;">
                     <span style="display:inline-block; width:7px; height:7px; border-radius:2px; background:#ef4444;"></span>
-                    <span style="font-size:0.68rem; color:#fca5a5; font-weight:700; letter-spacing:0.08em;">DABAR ETERIS (OBS LOWER THIRD)</span>
+                    <span style="font-size:0.68rem; color:#fca5a5; font-weight:700; letter-spacing:0.08em;">LIVE ON AIR (OBS LOWER THIRD)</span>
                   </div>
                   <span style="font-size:0.7rem; color:#9FB09D;">1920&times;1080</span>
                 </div>
-                <h4 id="previewOverlayTitle" style="color:#DDE3D0; margin:0 0 4px 0; font-family:var(--font-display); font-size:1.1rem;">Filmo Pavadinimas</h4>
-                <p id="previewOverlayDirector" style="color:#9FB09D; margin:0; font-size:0.82rem;">Režisierius: Vardas Pavardė &middot; Lietuva</p>
+                <h4 id="previewOverlayTitle" style="color:#DDE3D0; margin:0 0 4px 0; font-family:var(--font-display); font-size:1.1rem;">Film Title</h4>
+                <p id="previewOverlayDirector" style="color:#9FB09D; margin:0; font-size:0.82rem;">Director: Full Name &middot; Lithuania</p>
               </div>
             </div>
           </div>

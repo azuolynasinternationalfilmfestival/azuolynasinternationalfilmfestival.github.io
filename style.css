@@ -12445,6 +12445,35 @@ body.faq-page-body .faq-callout-icon-wrap {
   border-top: 1px solid var(--moss, #234632);
 }
 
+.gfx-separate-export-bar {
+  width: 100%;
+  padding-top: 12px;
+  margin-top: 2px;
+  border-top: 1px solid var(--moss, #234632);
+}
+
+.gfx-separate-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.gfx-separate-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--oak, #C2AA7E);
+  letter-spacing: 0.02em;
+}
+
+.gfx-separate-select {
+  width: auto !important;
+  min-width: 210px;
+  max-width: 280px;
+  padding: 6px 10px !important;
+  font-size: 0.8rem !important;
+}
+
 @media (max-width: 1040px) {
   .gfx-workspace {
     grid-template-columns: 1fr;

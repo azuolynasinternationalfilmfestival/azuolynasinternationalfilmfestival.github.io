@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="lt">
+<html lang="en">
 <head>
   <script src="js/server-api.min.js" defer></script>
   <script src="config.min.js" defer></script>
@@ -52,21 +52,53 @@
 
     /* Lower-Third Broadcast Container */
     .overlay-banner-wrapper {
-      background: #09140E;
+      position: relative;
+      background: linear-gradient(180deg, rgba(11, 24, 17, 0.98) 0%, rgba(7, 15, 11, 0.99) 100%);
       border: 1px solid var(--moss);
       border-top: 2px solid var(--oak);
       border-radius: 4px;
-      padding: 22px 26px 20px;
-      box-shadow: none;
+      padding: 24px 28px 22px;
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.45);
       width: 100%;
-      max-width: 1160px;
+      max-width: 1200px;
       margin: 0 auto;
-      animation: slideInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: slideInUp 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .overlay-banner-wrapper::before,
+    .overlay-banner-wrapper::after {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: var(--oak);
+      border-style: solid;
+      opacity: 0.72;
+    }
+    .overlay-banner-wrapper::before {
+      top: 7px;
+      left: 7px;
+      border-width: 1.5px 0 0 1.5px;
+    }
+    .overlay-banner-wrapper::after {
+      bottom: 7px;
+      right: 7px;
+      border-width: 0 1.5px 1.5px 0;
     }
 
     @keyframes slideInUp {
       from { transform: translateY(42px); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
+    }
+
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    @keyframes itemReveal {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     .overlay-top-header {
@@ -125,15 +157,15 @@
 
     .overlay-title {
       font-family: var(--font-display);
-      font-size: 1.32rem;
-      font-weight: 700;
+      font-size: 1.48rem;
+      font-weight: 800;
       color: var(--paper);
-      letter-spacing: -0.02em;
-      line-height: 1.15;
+      letter-spacing: -0.025em;
+      line-height: 1.12;
     }
 
     .overlay-subtitle {
-      font-size: 0.78rem;
+      font-size: 0.82rem;
       color: var(--muted);
       line-height: 1.35;
     }
@@ -152,21 +184,22 @@
       background: var(--surf);
       border: 1px solid var(--oak);
       color: var(--oak);
-      padding: 6px 12px;
+      padding: 6px 13px;
       border-radius: 4px;
       font-size: 0.72rem;
       font-family: var(--font-ui);
       font-variant-numeric: tabular-nums;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.1em;
     }
 
     .overlay-live-dot {
-      width: 6px;
-      height: 6px;
+      width: 7px;
+      height: 7px;
       border-radius: 1px;
-      background: var(--oak);
+      background: #EF4444;
+      animation: livePulse 1.8s ease-in-out infinite;
     }
 
     .overlay-total-box {
@@ -181,17 +214,17 @@
     .overlay-total-label {
       font-size: 0.64rem;
       text-transform: uppercase;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.12em;
       color: var(--muted);
       font-weight: 600;
     }
 
     .overlay-total-value {
       font-family: var(--font-display);
-      font-size: 1.35rem;
-      font-weight: 700;
+      font-size: 1.52rem;
+      font-weight: 800;
       color: var(--paper);
-      line-height: 1.1;
+      line-height: 1.05;
     }
 
     /* Active Broadcast Lower-Third Strip */
@@ -201,7 +234,7 @@
       justify-content: space-between;
       gap: 18px;
       margin-bottom: 14px;
-      padding: 12px 16px;
+      padding: 13px 16px;
       background: var(--surf);
       border: 1px solid var(--moss);
       border-top: 2px solid var(--oak);
@@ -210,6 +243,7 @@
 
     .overlay-now-playing.visible {
       display: flex;
+      animation: itemReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .np-main {
@@ -222,17 +256,17 @@
       font-size: 0.66rem;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.14em;
       color: var(--oak);
       margin-bottom: 2px;
     }
 
     .np-film-title {
       font-family: var(--font-display);
-      font-size: 1.08rem;
-      font-weight: 700;
+      font-size: 1.18rem;
+      font-weight: 800;
       color: var(--paper);
-      line-height: 1.25;
+      line-height: 1.22;
     }
 
     .np-film-meta {
@@ -327,12 +361,20 @@
       background: var(--surf);
       border: 1px solid var(--moss);
       border-radius: 4px;
-      padding: 9px 14px;
+      padding: 10px 16px;
       transition: border-color 0.25s ease, background-color 0.25s ease;
+      animation: itemReveal 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
+
+    .leaderboard-row:nth-child(1) { animation-delay: 0.04s; }
+    .leaderboard-row:nth-child(2) { animation-delay: 0.08s; }
+    .leaderboard-row:nth-child(3) { animation-delay: 0.12s; }
+    .leaderboard-row:nth-child(4) { animation-delay: 0.16s; }
+    .leaderboard-row:nth-child(5) { animation-delay: 0.20s; }
 
     .leaderboard-row.leader {
       border-color: var(--oak);
+      border-left: 3px solid var(--oak);
       background: var(--surf-elevated);
     }
 
@@ -473,7 +515,10 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .overlay-banner-wrapper {
+      .overlay-banner-wrapper,
+      .overlay-live-dot,
+      .overlay-now-playing.visible,
+      .leaderboard-row {
         animation: none;
       }
       .leaderboard-row,
@@ -500,18 +545,18 @@
         </div>
         <div class="overlay-brand-text">
           <span class="overlay-kicker">Ąžuolynas International Students Film Festival</span>
-          <div class="overlay-title">Tiesioginės transliacijos rezultatai</div>
-          <div class="overlay-subtitle">Atrinkti finalo filmai ir žiūrovų simpatijų balsavimas</div>
+          <div class="overlay-title">Live Broadcast Results</div>
+          <div class="overlay-subtitle">Official Selection &amp; Audience Choice Voting</div>
         </div>
       </div>
 
       <div class="overlay-status-cluster">
         <div class="overlay-badge">
           <span class="overlay-live-dot"></span>
-          <span>Tiesiogiai eteryje</span>
+          <span>Live On Air</span>
         </div>
         <div class="overlay-total-box">
-          <span class="overlay-total-label">Balsų suma</span>
+          <span class="overlay-total-label">Total Votes</span>
           <span class="overlay-total-value" id="overlayTotalVotes">0</span>
         </div>
       </div>
@@ -520,7 +565,7 @@
     <!-- Active Broadcast Lower-Third Strip -->
     <div class="overlay-now-playing" id="overlayNowPlayingStrip">
       <div class="np-main">
-        <div class="np-kicker">Dabar eteryje</div>
+        <div class="np-kicker">Now Playing</div>
         <div class="np-film-title" id="overlayNpTitle"></div>
         <div class="np-film-meta" id="overlayNpMeta"></div>
       </div>
@@ -530,7 +575,7 @@
             <img id="overlayNpSponsorLogo" src="" alt="" width="72" height="24">
           </div>
           <div class="np-sponsor-meta">
-            <span class="np-sponsor-lbl">Rėmėjas</span>
+            <span class="np-sponsor-lbl">Sponsor</span>
             <span class="np-sponsor-name" id="overlayNpSponsorName"></span>
           </div>
         </div>
@@ -541,13 +586,13 @@
     <!-- Real-Time Dynamic Leaderboard Rows -->
     <div class="leaderboard-items" id="overlayLeaderboardRows">
       <div style="text-align:center; padding:16px; color:#9FB09D; font-size:0.88rem;">
-        Kraunami realaus laiko balsavimo duomenys...
+        Loading real-time voting standings...
       </div>
     </div>
 
     <div class="overlay-footer-row">
-      <span>Balsuokite savo įrenginyje: <strong>www.azuolynasfilmfestival.lt/voting.html</strong></span>
-      <span>Kauno Tarptautinė Gimnazija &middot; AISFF</span>
+      <span>Vote on your device: <strong>www.azuolynasfilmfestival.lt/voting.html</strong></span>
+      <span>Kaunas International Gymnasium &middot; AISFF</span>
     </div>
   </div>
 
@@ -624,7 +669,7 @@
 
       if (np && np.title) {
         strip.classList.add("visible");
-        npTitle.textContent = `„${np.title}“`;
+        npTitle.textContent = `“${np.title}”`;
         const parts = [];
         if (np.director) parts.push(np.director);
         if (np.category) parts.push(np.category);
@@ -645,14 +690,14 @@
           if (sponsorLogoWrap && sponsorLogo) {
             if (sLogo) {
               sponsorLogo.src = sLogo;
-              sponsorLogo.alt = sName || "Rėmėjas";
+              sponsorLogo.alt = sName || "Sponsor";
               sponsorLogoWrap.style.display = "flex";
             } else {
               sponsorLogoWrap.style.display = "none";
             }
           }
           if (sponsorName) {
-            sponsorName.textContent = sName || "Rėmėjas";
+            sponsorName.textContent = sName || "Partner";
           }
         } else if (sponsorBox) {
           sponsorBox.classList.remove("visible");
@@ -661,7 +706,7 @@
         if (nextHint) {
           const next = source.nextFilm;
           nextHint.textContent = (next && next.title)
-            ? `Kitas: ${next.title}${next.director ? ` (${next.director})` : ""}`
+            ? `Up Next: ${next.title}${next.director ? ` (${next.director})` : ""}`
             : "";
         }
       } else {
@@ -675,7 +720,7 @@
       if (!container) return;
 
       if (!films || films.length === 0) {
-        container.innerHTML = `<div style="text-align:center; padding:12px; color:var(--accent-light);">Laukiama atrinktų finalo filmų ir žiūrovų balsų...</div>`;
+        container.innerHTML = `<div style="text-align:center; padding:12px; color:var(--accent-light);">Awaiting finalist films and audience votes...</div>`;
         return;
       }
 
@@ -701,14 +746,14 @@
         const participantName = formatParticipantFullName(film);
         const tagLabel = film.isWinner && film.awardTitle
           ? film.awardTitle
-          : (isLeader ? "Lyderis" : "");
+          : (isLeader ? "Leader" : "");
 
         return `
           <div class="leaderboard-row ${isLeader ? 'leader' : ''}">
             <div class="row-rank">${rankBadge}</div>
             <div class="row-info">
               <div class="row-title-row">
-                <span class="row-title">„${escapeHtml(film.filmTitle || film.title || 'Be pavadinimo')}“</span>
+                <span class="row-title">“${escapeHtml(film.filmTitle || film.title || 'Untitled Film')}”</span>
                 <span class="row-author">${escapeHtml(participantName)}${film.category ? ` · ${escapeHtml(film.category)}` : ''}</span>
                 ${tagLabel ? `<span class="row-leader-tag">· ${escapeHtml(tagLabel)}</span>` : ''}
               </div>
