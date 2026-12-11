@@ -1005,10 +1005,17 @@
         ? `Balsuokite už filmą „${title}“${director ? ` (autorius: ${director})` : ""} Tarptautiniame Ąžuolyno filmų festivalyje. Žiūrėti ir balsuoti čia: ${shareUrl}`
         : `Vote for the film "${title}"${director ? ` by ${director}` : ""} at the Ąžuolynas International Film Festival. Watch & vote here: ${shareUrl}`;
 
-      if (platform === "whatsapp") {
-        window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank");
-      } else if (platform === "facebook") {
-        window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(text)}`, "_blank");
+      if (platform === "whatsapp" || platform === "facebook") {
+        const target = platform === "whatsapp"
+          ? `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`
+          : `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(text)}`;
+        const link = document.createElement("a");
+        link.href = target;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
       } else {
         const copyFallback = () => {
           try {

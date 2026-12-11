@@ -70,14 +70,15 @@
     }
   }
 
-  function openPopup(url, title = "Share", w = 620, h = 580) {
-    const left = window.screen.width / 2 - w / 2;
-    const top = window.screen.height / 2 - h / 2;
-    return window.open(
-      url,
-      title,
-      `toolbar=no, location=no, directories=no, status=no, menubar=no, scrollbars=yes, resizable=yes, copyhistory=no, width=${w}, height=${h}, top=${top}, left=${left}`
-    );
+  function openExternalShare(url) {
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    return link;
   }
 
   const FestivalShare = {
@@ -87,7 +88,7 @@
     shareFacebook(url, quote) {
       const targetUrl = getAbsoluteUrl(url);
       const fbUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(targetUrl)}${quote ? `&quote=${encodeURIComponent(quote)}` : ""}`;
-      openPopup(fbUrl, "Facebook Share");
+      openExternalShare(fbUrl);
     },
 
     /**
@@ -98,8 +99,8 @@
       const heading = title || `FEST ${year || "2027"}`;
       const url = getAbsoluteUrl(pageUrl || window.location.pathname);
       const quote = isLt
-        ? `Atraskite ${heading} – Ąžuolyno tarptautinis mokinių filmų festivalis! Keturios žemynų istorijos viename ekrane.`
-        : `Discover ${heading} – Ąžuolynas International Students Film Festival! Youth films from four continents.`;
+        ? `${heading} – Ąžuolyno tarptautinis mokinių filmų festivalis.`
+        : `${heading} – Ąžuolynas International Students Film Festival.`;
       this.shareFacebook(url, quote);
     },
 
@@ -110,8 +111,8 @@
       const isLt = document.documentElement.lang === "lt" || window.location.pathname.includes("/lt/");
       const url = getAbsoluteUrl(window.location.pathname + "#results");
       const quote = isLt
-        ? `Skelbiami oficialūs Ąžuolyno tarptautinio mokinių filmų festivalio laureatai ir nugalėtojai! Pažvelkite į jaunųjų kino kūrėjų pasiekimus.`
-        : `Official winners and laureates of the Ąžuolynas International Students Film Festival announced! Check out the youth filmmakers' awards.`;
+        ? `Oficialūs Ąžuolyno tarptautinio mokinių filmų festivalio laureatai ir rezultatai.`
+        : `Official laureates and results of the Ąžuolynas International Students Film Festival.`;
       this.shareFacebook(url, quote);
     },
 
@@ -126,12 +127,12 @@
 
       if (winner) {
         quote = isLt
-          ? `Sveikiname! „${winner.filmTitle || 'Kūrinys'}“ (${winner.name || 'Dalyvis'}) pelnė ${winner.awardTitle || 'Apdovanojimą'} Ąžuolyno filmų festivalyje. Žiūrėkite filmą:`
-          : `Congratulations! "${winner.filmTitle || 'Film'}" by ${winner.name || 'Filmmaker'} won ${winner.awardTitle || 'Award'} at Ąžuolynas Students Film Festival. Watch it here:`;
+          ? `Laureatas: „${winner.filmTitle || 'Kūrinys'}“ (${winner.name || 'Dalyvis'}) – ${winner.awardTitle || 'Apdovanojimas'} Ąžuolyno filmų festivalyje.`
+          : `Laureate: "${winner.filmTitle || 'Film'}" by ${winner.name || 'Filmmaker'} – ${winner.awardTitle || 'Award'} at Ąžuolynas Students Film Festival.`;
       } else {
         quote = isLt
-          ? "Ąžuolyno tarptautinio mokinių filmų festivalio nugalėtojai!"
-          : "Ąžuolynas International Students Film Festival Winners!";
+          ? "Ąžuolyno tarptautinio mokinių filmų festivalio nugalėtojai."
+          : "Ąžuolynas International Students Film Festival laureates.";
       }
 
       this.shareFacebook(url, quote);

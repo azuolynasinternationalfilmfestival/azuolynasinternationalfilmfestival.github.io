@@ -284,7 +284,7 @@
           <div class="pro-lightbox-topbar">
             <div class="pro-lightbox-info">
               <span class="pro-lightbox-title" id="proLbAlbumTitle">ĄŽUOLYNAS FESTIVAL</span>
-              <span class="pro-lightbox-divider">•</span>
+              <span class="pro-lightbox-divider">&middot;</span>
               <span class="pro-lightbox-counter" id="proLbCounter">1 / 1</span>
             </div>
             
@@ -426,7 +426,13 @@
         const photo = this.filteredPhotos[this.currentIdx];
         if (!photo) return;
         const shareUrl = encodeURIComponent(photo.url);
-        window.open(`https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`, "_blank", "width=640,height=520");
+        const link = document.createElement("a");
+        link.href = `https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
       });
 
       shareCopy.addEventListener("click", () => {

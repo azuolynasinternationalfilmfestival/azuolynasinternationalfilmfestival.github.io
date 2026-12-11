@@ -84,7 +84,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style id="criticalCss">:root{--bg:#09140E;--surf:#102218;--moss:#234632;--leaf:#7FA67E;--oak:#C2AA7E;--bark:#8C6E49;--paper:#DDE3D0;--muted:#9FB09D;--sage:#AEBD9F;--bg-color:#09140E;--surface-color:#102218;--surface-light:#162D20;--surface-card:#0D1B13;--surface-elevated:#183224;--accent-color:#234632;--accent-light:#C2AA7E;--accent-hover:#DDE3D0;--accent-mint:#7FA67E;--text-color:#DDE3D0;--text-muted:#9FB09D;--text-subtle:#7FA67E;--border-color:#234632;--border-light:#8C6E49;--font-display:'Bricolage Grotesque',system-ui,sans-serif;--font-ui:'Schibsted Grotesk',system-ui,sans-serif;--font-body:'Schibsted Grotesk',system-ui,sans-serif;--font-mono:'Schibsted Grotesk',system-ui,sans-serif;--container-max:1180px;--site-radius:8px}*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}html{font-size:16px;overflow-x:hidden;width:100%;max-width:100vw}body{background-color:var(--bg-color);color:var(--text-color);font-family:var(--font-ui);font-size:17px;line-height:1.56;overflow-x:hidden;width:100%;max-width:100vw}.d-none{display:none!important}.modal-curtain:not(.active),.lightbox-modal:not(.active),.pro-lightbox:not(.active),.vote-confirm-overlay:not(.active){display:none!important}.container{width:100%;max-width:var(--container-max);margin:0 auto;padding:0 20px}.btn-solid,.btn-outline{padding:8px 18px;border-radius:4px;font-size:.82rem;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer}.btn-solid{background:#C2AA7E;border:1px solid #C2AA7E;color:#09140E}.btn-outline{background:transparent;border:1px solid #234632;color:#DDE3D0}</style>
+  <style id="criticalCss">:root{--bg:#09140E;--surf:#102218;--moss:#234632;--leaf:#7FA67E;--oak:#C2AA7E;--bark:#8C6E49;--paper:#DDE3D0;--muted:#9FB09D;--sage:#AEBD9F;--bg-color:#09140E;--surface-color:#102218;--surface-light:#162D20;--surface-card:#0D1B13;--surface-elevated:#183224;--accent-color:#234632;--accent-light:#C2AA7E;--accent-hover:#DDE3D0;--accent-mint:#7FA67E;--text-color:#DDE3D0;--text-muted:#9FB09D;--text-subtle:#7FA67E;--border-color:#234632;--border-light:#8C6E49;--font-display:'Bricolage Grotesque',system-ui,sans-serif;--font-ui:'Schibsted Grotesk',system-ui,sans-serif;--font-body:'Schibsted Grotesk',system-ui,sans-serif;--font-mono:'Schibsted Grotesk',system-ui,sans-serif;--container-max:1180px;--site-radius:4px}*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}html{font-size:16px;overflow-x:hidden;width:100%;max-width:100vw}body{background-color:var(--bg-color);color:var(--text-color);font-family:var(--font-ui);font-size:17px;line-height:1.56;overflow-x:hidden;width:100%;max-width:100vw}.d-none{display:none!important}.modal-curtain:not(.active),.lightbox-modal:not(.active),.pro-lightbox:not(.active),.vote-confirm-overlay:not(.active){display:none!important}.container{width:100%;max-width:var(--container-max);margin:0 auto;padding:0 20px}.btn-solid,.btn-outline{padding:8px 18px;border-radius:4px;font-size:.82rem;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;cursor:pointer}.btn-solid{background:#C2AA7E;border:1px solid #C2AA7E;color:#09140E}.btn-outline{background:transparent;border:1px solid #234632;color:#DDE3D0}</style>
   <link rel="preload" href="style.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <link rel="stylesheet" href="style.min.css" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="live.min.css" media="print" onload="this.media='all'">
@@ -242,15 +242,22 @@
       align-items: center;
       justify-content: center;
       gap: 10px;
-      transition: background-color 0.15s ease, transform 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
     }
     .token-submit-btn:hover {
       background: #D4BE94;
     }
+    .token-submit-btn:focus-visible,
+    .live-lang-btn:focus-visible,
+    .live-exit-btn:focus-visible,
+    .btn-fullscreen:focus-visible,
+    .btn-voting-direct:focus-visible {
+      outline: 2px solid var(--oak);
+      outline-offset: 2px;
+    }
     .token-submit-btn:disabled {
       opacity: 0.5;
       cursor: not-allowed;
-      transform: none;
     }
     .token-gate-help {
       margin-top: 24px;
@@ -294,10 +301,11 @@
       width: 44px;
       height: 44px;
       border-radius: 4px;
-      object-fit: cover;
+      object-fit: contain;
+      padding: 4px;
       flex-shrink: 0;
-      border: 1px solid var(--moss);
-      background: var(--surf);
+      border: 1px solid var(--oak);
+      background: #FFFFFF;
     }
     .live-brand-info {
       flex: 1;
@@ -612,7 +620,7 @@
           verifyingBtn: "Tikrinama...",
           helpText: 'Neturite kodo? Pasitikrinkite registracijos patvirtinimo el. laišką arba kreipkitės: <a href="mailto:azuolynasfilmfestival@gmail.com">azuolynasfilmfestival@gmail.com</a>',
           headerTitle: "AISFF Ceremonija",
-          headerSub: "Ąžuolynas International Student Film Festival &bull; Oficiali laureatų apdovanojimų transliacija",
+          headerSub: "Ąžuolynas International Student Film Festival &middot; Oficiali laureatų apdovanojimų transliacija",
           defaultViewer: "Autorizuotas žiūrovas",
           classroomLabel: "Klasės prieiga",
           exitBtn: "Atsijungti",
@@ -641,7 +649,7 @@
           verifyingBtn: "Verifying...",
           helpText: 'Don\'t have a code? Check your registration confirmation email or contact: <a href="mailto:azuolynasfilmfestival@gmail.com">azuolynasfilmfestival@gmail.com</a>',
           headerTitle: "AISFF Ceremony",
-          headerSub: "Ąžuolynas International Student Film Festival &bull; Official live awards broadcast",
+          headerSub: "Ąžuolynas International Student Film Festival &middot; Official live awards broadcast",
           defaultViewer: "Authorized Viewer",
           classroomLabel: "Classroom Access",
           exitBtn: "Log out",
@@ -969,7 +977,7 @@
           <!-- Row 1: Festival Branding Header -->
           <div class="live-brand-row">
             <img 
-              src="assets/azuolynas-logo-tamsiam-fonui.png" 
+              src="public/assets/aistudio/IMG_7102_3932b9fb.png" 
               alt="AISFF" 
               class="live-brand-logo"
               width="44" height="44" decoding="async">

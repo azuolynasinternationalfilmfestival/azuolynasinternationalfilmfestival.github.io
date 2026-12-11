@@ -365,19 +365,341 @@ function initGraphicsManager() {
   const nextSelect = document.getElementById("graphicsNextSelect");
   const publicCb = document.getElementById("graphicsPublicVisible");
   const saveBtn = document.getElementById("btnSaveBroadcastOverlay");
+  const resetBtn = document.getElementById("btnResetCeremonyGraphics");
   const previewTitle = document.getElementById("previewOverlayTitle");
   const previewDir = document.getElementById("previewOverlayDirector");
 
+  const btnCeremonyHtml = document.getElementById("btnDownloadCeremonyHtml");
   const btnH2hHtml = document.getElementById("btnDownloadH2hHtml");
   const btnH2hJson = document.getElementById("btnDownloadH2hJson");
   const btnH2hCsv = document.getElementById("btnDownloadH2hCsv");
   const btnVotingCsv = document.getElementById("btnDownloadVotingCsv");
 
+  const previewFrame = document.getElementById("gfxLivePreviewFrame");
+  const previewSceneTabs = document.getElementById("gfxPreviewSceneTabs");
+  const previewFilmSelect = document.getElementById("gfxPreviewFilmSelect");
+
   let allFilms = [];
   let cachedOverlayState = null;
+  let cachedCeremonyMeta = null;
+  let activePreviewScene = "intro";
+
+  function getDefaultCeremonyMeta() {
+    if (window.FestivalCeremony && window.FestivalCeremony.DEFAULT_FESTIVAL_META) {
+      return { ...window.FestivalCeremony.DEFAULT_FESTIVAL_META };
+    }
+    return {
+      editionYear: "2027",
+      festivalName: "Ąžuolynas",
+      festivalSubtitle: "International Students Film Festival",
+      organizer: "Kauno Tarptautinė Gimnazija · Vytauto pr. 50, Kaunas",
+      themeLt: "Mano pašaukimas",
+      themeEn: "My Purpose",
+      dateText: "2027 m. pavasaris · Kaunas",
+      introLogoMode: "transparent",
+      introLogoUrl: "",
+      cat1Eyebrow: "I Kategorija · Junior",
+      cat1Title: "Jaunieji kino kūrėjai",
+      cat1Desc: "",
+      cat2Eyebrow: "II Kategorija · Senior",
+      cat2Title: "Vyresnieji kino kūrėjai",
+      cat2Desc: "",
+      outroEyebrow: "Ačiū visiems kūrėjams ir žiūrovams",
+      outroHeading: "Atiduokite balsą už mėgstamiausią filmą",
+      outroBody: "Nuskenuokite QR kodą telefonu arba apsilankykite balsavimo puslapyje ir išrinkite žiūrovų simpatijų laureatą.",
+      outroQrCaption: "Skenuokite ir balsuokite",
+      outroCredits: "",
+      showOutroQr: true,
+      votingUrl: "https://www.azuolynasfilmfestival.lt/voting.html",
+      votingDisplayUrl: "www.azuolynasfilmfestival.lt/voting.html",
+      accentColor: "#C2AA7E",
+      surfaceColor: "#102218",
+      bgColor: "#09140E",
+      bgImageUrl: "",
+      showFilmDuration: true,
+      showFilmSynopsis: true,
+      defaultSponsorName: "",
+      defaultSponsorLogoUrl: "",
+      defaultSponsorInfo: ""
+    };
+  }
+
+  function normalizeHex(val, fallback) {
+    if (typeof val !== "string") return fallback;
+    const t = val.trim();
+    return /^#[0-9a-fA-F]{6}$/.test(t) ? t.toUpperCase() : fallback;
+  }
+
+  function valOf(id, fallback = "") {
+    const el = document.getElementById(id);
+    return el ? String(el.value || "") : fallback;
+  }
+
+  function setVal(id, value) {
+    const el = document.getElementById(id);
+    if (el && value !== undefined && value !== null) {
+      el.value = String(value);
+    }
+  }
+
+  function checkOf(id, fallback = true) {
+    const el = document.getElementById(id);
+    return el ? Boolean(el.checked) : fallback;
+  }
+
+  function setCheck(id, value) {
+    const el = document.getElementById(id);
+    if (el && typeof value === "boolean") {
+      el.checked = value;
+    }
+  }
+
+  function readCeremonyMetaFromForm() {
+    const defaults = getDefaultCeremonyMeta();
+    const votingUrlRaw = valOf("gfxVotingUrl", defaults.votingUrl).trim() || defaults.votingUrl;
+    const votingDisplay = votingUrlRaw.replace(/^https?:\/\//i, "");
+    const raw = {
+      ...defaults,
+      editionYear: valOf("gfxEditionYear", defaults.editionYear).trim() || defaults.editionYear,
+      dateText: valOf("gfxDateText", defaults.dateText).trim() || defaults.dateText,
+      festivalName: valOf("gfxFestivalName", defaults.festivalName).trim() || defaults.festivalName,
+      festivalSubtitle: valOf("gfxFestivalSubtitle", defaults.festivalSubtitle).trim() || defaults.festivalSubtitle,
+      organizer: valOf("gfxOrganizer", defaults.organizer).trim() || defaults.organizer,
+      themeLt: valOf("gfxThemeLt", defaults.themeLt).trim(),
+      themeEn: valOf("gfxThemeEn", defaults.themeEn).trim(),
+      introLogoMode: valOf("gfxIntroLogoMode", defaults.introLogoMode) || "transparent",
+      introLogoUrl: valOf("gfxIntroLogoUrl", "").trim(),
+      cat1Title: valOf("gfxCat1Title", defaults.cat1Title).trim() || defaults.cat1Title,
+      cat1Desc: valOf("gfxCat1Desc", "").trim(),
+      cat2Title: valOf("gfxCat2Title", defaults.cat2Title).trim() || defaults.cat2Title,
+      cat2Desc: valOf("gfxCat2Desc", "").trim(),
+      accentColor: normalizeHex(valOf("gfxAccentHex", defaults.accentColor), defaults.accentColor),
+      surfaceColor: normalizeHex(valOf("gfxSurfaceHex", defaults.surfaceColor), defaults.surfaceColor),
+      bgColor: normalizeHex(valOf("gfxBgHex", defaults.bgColor), defaults.bgColor),
+      bgImageUrl: valOf("gfxBgImageUrl", "").trim(),
+      showFilmDuration: checkOf("gfxShowFilmDuration", true),
+      showFilmSynopsis: checkOf("gfxShowFilmSynopsis", true),
+      defaultSponsorName: valOf("gfxDefaultSponsorName", "").trim(),
+      defaultSponsorLogoUrl: valOf("gfxDefaultSponsorLogo", "").trim(),
+      outroEyebrow: valOf("gfxOutroEyebrow", defaults.outroEyebrow).trim() || defaults.outroEyebrow,
+      outroHeading: valOf("gfxOutroHeading", defaults.outroHeading).trim() || defaults.outroHeading,
+      outroBody: valOf("gfxOutroBody", defaults.outroBody).trim() || defaults.outroBody,
+      votingUrl: votingUrlRaw,
+      votingDisplayUrl: votingDisplay,
+      outroQrCaption: valOf("gfxOutroQrCaption", defaults.outroQrCaption).trim() || defaults.outroQrCaption,
+      outroCredits: valOf("gfxOutroCredits", "").trim(),
+      showOutroQr: checkOf("gfxShowOutroQr", true)
+    };
+    if (window.FestivalCeremony && typeof window.FestivalCeremony.normalizeCeremonyMeta === "function") {
+      return window.FestivalCeremony.normalizeCeremonyMeta(raw);
+    }
+    return raw;
+  }
+
+  function applyCeremonyMetaToForm(meta) {
+    const m = (window.FestivalCeremony && typeof window.FestivalCeremony.normalizeCeremonyMeta === "function")
+      ? window.FestivalCeremony.normalizeCeremonyMeta(meta)
+      : { ...getDefaultCeremonyMeta(), ...(meta || {}) };
+    cachedCeremonyMeta = m;
+
+    setVal("gfxEditionYear", m.editionYear);
+    setVal("gfxDateText", m.dateText);
+    setVal("gfxFestivalName", m.festivalName);
+    setVal("gfxFestivalSubtitle", m.festivalSubtitle);
+    setVal("gfxOrganizer", m.organizer);
+    setVal("gfxThemeLt", m.themeLt);
+    setVal("gfxThemeEn", m.themeEn);
+    setVal("gfxIntroLogoMode", m.introLogoMode || "transparent");
+    setVal("gfxIntroLogoUrl", m.introLogoUrl || "");
+    setVal("gfxCat1Title", m.cat1Title);
+    setVal("gfxCat1Desc", m.cat1Desc || "");
+    setVal("gfxCat2Title", m.cat2Title);
+    setVal("gfxCat2Desc", m.cat2Desc || "");
+    setVal("gfxAccentColor", m.accentColor);
+    setVal("gfxAccentHex", m.accentColor);
+    setVal("gfxSurfaceColor", m.surfaceColor);
+    setVal("gfxSurfaceHex", m.surfaceColor);
+    setVal("gfxBgColor", m.bgColor);
+    setVal("gfxBgHex", m.bgColor);
+    setVal("gfxBgImageUrl", m.bgImageUrl || "");
+    setCheck("gfxShowFilmDuration", m.showFilmDuration !== false);
+    setCheck("gfxShowFilmSynopsis", m.showFilmSynopsis !== false);
+    setVal("gfxDefaultSponsorName", m.defaultSponsorName || "");
+    setVal("gfxDefaultSponsorLogo", m.defaultSponsorLogoUrl || "");
+    setVal("gfxOutroEyebrow", m.outroEyebrow);
+    setVal("gfxOutroHeading", m.outroHeading);
+    setVal("gfxOutroBody", m.outroBody);
+    setVal("gfxVotingUrl", m.votingUrl);
+    setVal("gfxOutroQrCaption", m.outroQrCaption);
+    setVal("gfxOutroCredits", m.outroCredits || "");
+    setCheck("gfxShowOutroQr", m.showOutroQr !== false);
+  }
+
+  function buildQrSvgInline(url) {
+    try {
+      if (window.FestivalQR && typeof window.FestivalQR.encodeMatrix === "function") {
+        const qr = window.FestivalQR.encodeMatrix(url || "https://www.azuolynasfilmfestival.lt/voting.html");
+        if (qr && qr.matrix && qr.size) {
+          const N = qr.size;
+          const total = N + 4;
+          let path = "";
+          for (let r = 0; r < N; r++) {
+            for (let c = 0; c < N; c++) {
+              if (qr.matrix[r][c]) path += `M${c + 2},${r + 2}h1v1h-1z`;
+            }
+          }
+          return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="110" height="110" shape-rendering="crispEdges"><rect width="${total}" height="${total}" fill="#FFFFFF"/><path d="${path}" fill="#09140E"/></svg>`;
+        }
+      }
+    } catch {}
+    return `<div style="font-size:10px; color:#09140E; font-weight:700;">QR</div>`;
+  }
+
+  function renderCeremonyLivePreview() {
+    if (!previewFrame) return;
+    const meta = readCeremonyMetaFromForm();
+    const filmsPool = allFilms.length > 0 ? allFilms : [{
+      id: "sample_film_preview",
+      filmTitle: "Pirmoji pamoka",
+      directorFirstName: "Domantas",
+      directorLastName: "Žukauskas",
+      age: 15,
+      category: "II Kategorija (14-18 m.)",
+      location: "Kaunas, Lietuva",
+      institution: "Kauno Tarptautinė Gimnazija",
+      videoDurationSeconds: 142,
+      synopsis: "Trumpametražis mokinio pasakojimas apie kūrybinį kelią ir drąsą rinktis.",
+      status: "final",
+      inVoting: true
+    }];
+
+    const fc = window.FestivalCeremony;
+    let slideObj = null;
+    let slideHtml = "";
+    if (fc && typeof fc.buildCeremonySlides === "function" && typeof fc.renderSlideMarkup === "function") {
+      const slides = fc.buildCeremonySlides({ films: filmsPool, festivalMeta: meta });
+      if (activePreviewScene === "intro") {
+        slideObj = slides.find((s) => s.id === "intro");
+      } else if (activePreviewScene === "cat1") {
+        slideObj = slides.find((s) => s.id === "cat-1-intro");
+      } else if (activePreviewScene === "film") {
+        const chosenId = previewFilmSelect && previewFilmSelect.value ? previewFilmSelect.value : "";
+        slideObj = (chosenId && slides.find((s) => s.id === `film-${chosenId}`)) || slides.find((s) => s.type === "film");
+        if (!slideObj && filmsPool[0]) {
+          slideObj = {
+            id: `film-${filmsPool[0].id || "sample"}`,
+            type: "film",
+            categoryTitle: filmsPool[0].category || "Konkursinė programa",
+            indexInCategory: 1,
+            totalInCategory: 1,
+            film: filmsPool[0],
+            meta,
+            sectionLabel: "Filmo kortelė"
+          };
+        }
+      } else if (activePreviewScene === "noms") {
+        slideObj = slides.find((s) => s.id === "nominations-cat1") || slides.find((s) => s.type === "nomination-group");
+      } else if (activePreviewScene === "outro") {
+        slideObj = slides.find((s) => s.id === "outro");
+      }
+      if (!slideObj) slideObj = slides[0];
+      slideHtml = fc.renderSlideMarkup(slideObj);
+      if (slideObj && slideObj.type === "outro") {
+        const qrSvg = buildQrSvgInline(meta.votingUrl);
+        slideHtml = slideHtml.replace(
+          /<div id="outroQrContainer"[^>]*><\/div>/,
+          `<div id="outroQrContainer" style="width:110px; height:110px; display:flex; align-items:center; justify-content:center;">${qrSvg}</div>`
+        );
+      }
+    } else {
+      slideHtml = `<div style="text-align:center;"><h2>${escapeHtml(meta.festivalName)}</h2><p>${escapeHtml(meta.themeLt)}</p></div>`;
+    }
+
+    const bgUrlSafe = meta.bgImageUrl && /^(https:\/\/|assets\/|public\/)/i.test(meta.bgImageUrl)
+      ? `linear-gradient(180deg, rgba(6,13,9,0.84) 0%, rgba(9,20,14,0.9) 100%), url("${meta.bgImageUrl.replace(/["'()\\]/g, "")}")`
+      : "none";
+
+    previewFrame.srcdoc = `<!DOCTYPE html>
+<html lang="lt"><head><meta charset="UTF-8"><base href="/">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:${meta.bgColor};--surf:${meta.surfaceColor};--oak:${meta.accentColor};--moss:#234632;--leaf:#7FA67E;--bark:#8C6E49;--paper:#DDE3D0;--muted:#9FB09D;--sage:#AEBD9F;--font-display:'Bricolage Grotesque',system-ui,sans-serif;--font-ui:'Schibsted Grotesk',system-ui,sans-serif;}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{width:100%;height:100%;overflow:hidden;background-color:var(--bg);background-image:${bgUrlSafe};background-size:cover;background-position:center;color:var(--paper);font-family:var(--font-ui);}
+body{padding:14px 18px;display:flex;flex-direction:column;justify-content:space-between;position:relative;}
+.frame{position:fixed;inset:7px;border:1px solid var(--moss);pointer-events:none;}
+.topbar{display:flex;justify-content:space-between;font-size:9px;letter-spacing:0.12em;text-transform:uppercase;color:var(--oak);font-weight:700;position:relative;z-index:2;}
+.stage{flex:1;display:flex;align-items:center;justify-content:center;position:relative;z-index:2;min-height:0;overflow:hidden;}
+.intro-scene{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:92%;}
+.intro-logo-white-frame{background:#fff;border:1px solid var(--oak);border-radius:4px;padding:5px 8px;display:inline-flex;}
+.intro-logo-img{height:48px;width:auto;object-fit:contain;}
+.intro-eyebrow{font-size:8px;letter-spacing:0.16em;text-transform:uppercase;color:var(--oak);font-weight:700;}
+.intro-title{font-family:var(--font-display);font-size:28px;font-weight:800;line-height:1.04;text-transform:uppercase;color:var(--paper);}
+.intro-subtitle{font-size:12px;color:var(--sage);font-weight:500;}
+.intro-rule{width:54px;height:2px;background:var(--oak);}
+.intro-theme-block{padding:7px 14px;border:1px solid var(--moss);border-top:2px solid var(--oak);border-radius:4px;background:var(--surf);}
+.intro-theme-kicker{font-size:7px;text-transform:uppercase;letter-spacing:0.12em;color:var(--muted);}
+.intro-theme-value{font-family:var(--font-display);font-size:13px;font-weight:700;color:var(--oak);}
+.intro-meta-row{display:flex;gap:8px;font-size:9px;color:var(--muted);}
+.category-scene,.film-scene,.outro-scene,.nominations-scene{width:96%;background:var(--surf);border:1px solid var(--moss);border-top:2px solid var(--oak);border-radius:4px;padding:16px 20px;}
+.category-scene{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;}
+.cat-numeral-box{padding-right:14px;border-right:1px solid rgba(194,170,126,0.3);}
+.cat-numeral{font-family:var(--font-display);font-size:44px;font-weight:800;line-height:0.9;color:var(--oak);}
+.cat-numeral-label{font-size:8px;text-transform:uppercase;color:var(--muted);margin-top:4px;}
+.cat-eyebrow{font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.14em;color:var(--leaf);}
+.cat-heading{font-family:var(--font-display);font-size:22px;font-weight:800;color:var(--paper);margin:3px 0 6px;}
+.cat-desc{font-size:10px;line-height:1.45;color:var(--sage);margin-bottom:8px;}
+.cat-stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid var(--moss);padding-top:8px;}
+.cat-stat-lbl{display:block;font-size:7px;text-transform:uppercase;color:var(--muted);}
+.cat-stat-val{font-family:var(--font-display);font-size:11px;font-weight:700;color:var(--paper);}
+.film-scene{display:grid;grid-template-columns:1.4fr 0.85fr;gap:14px;align-items:stretch;}
+.film-scene.no-sponsor{grid-template-columns:1fr;}
+.film-main-col{display:flex;flex-direction:column;gap:8px;}
+.film-kicker-bar{display:flex;justify-content:space-between;border-bottom:1px solid var(--moss);padding-bottom:4px;font-size:8px;font-weight:700;text-transform:uppercase;color:var(--oak);}
+.film-title{font-family:var(--font-display);font-size:20px;font-weight:800;color:var(--paper);line-height:1.1;}
+.film-director-line{font-size:12px;font-weight:600;color:var(--leaf);margin-top:2px;}
+.film-meta-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:7px 0;border-top:1px solid var(--moss);border-bottom:1px solid var(--moss);}
+.film-meta-label{display:block;font-size:7px;text-transform:uppercase;color:var(--muted);}
+.film-meta-value{font-size:9px;font-weight:600;color:var(--paper);}
+.film-synopsis{font-size:10px;line-height:1.45;color:var(--sage);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+.film-sponsor-col{background:var(--bg);border:1px solid var(--moss);border-radius:4px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;}
+.sponsor-kicker{font-size:7px;text-transform:uppercase;letter-spacing:0.12em;color:var(--oak);font-weight:700;}
+.sponsor-white-card{background:#fff;border:1px solid var(--oak);border-radius:4px;padding:6px 10px;}
+.sponsor-white-card img{max-height:44px;max-width:110px;object-fit:contain;}
+.sponsor-title{font-size:11px;font-weight:700;color:var(--paper);}
+.sponsor-note{font-size:8px;color:var(--muted);}
+.nominations-scene{display:flex;flex-direction:column;gap:8px;max-height:100%;}
+.nom-header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--moss);padding-bottom:6px;}
+.nom-eyebrow{font-size:8px;text-transform:uppercase;color:var(--oak);font-weight:700;}
+.nom-heading{font-family:var(--font-display);font-size:17px;font-weight:800;color:var(--paper);}
+.nom-subtitle{font-size:8px;color:var(--muted);}
+.nom-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.nom-card{background:var(--bg);border:1px solid var(--moss);border-radius:4px;padding:8px 10px;}
+.nom-card.is-winner{border-color:var(--oak);border-top:2px solid var(--oak);}
+.nom-award-row{display:flex;justify-content:space-between;font-size:7px;text-transform:uppercase;color:var(--oak);font-weight:700;}
+.nom-film-title{font-family:var(--font-display);font-size:11px;font-weight:700;color:var(--paper);margin:3px 0 2px;}
+.nom-film-author{font-size:9px;color:var(--leaf);}
+.nom-film-school,.nom-nominees-footer,.nom-sponsor-inline{display:none;}
+.outro-scene{display:grid;grid-template-columns:1.3fr auto;gap:16px;align-items:center;}
+.outro-eyebrow{font-size:8px;text-transform:uppercase;letter-spacing:0.14em;color:var(--oak);font-weight:700;}
+.outro-heading{font-family:var(--font-display);font-size:20px;font-weight:800;color:var(--paper);margin:4px 0 6px;line-height:1.1;}
+.outro-body{font-size:10px;color:var(--sage);line-height:1.45;margin-bottom:8px;}
+.outro-url-box{background:var(--bg);border:1px solid var(--bark);border-radius:4px;padding:6px 10px;display:inline-flex;flex-direction:column;}
+.outro-url-label{font-size:7px;text-transform:uppercase;color:var(--muted);}
+.outro-url-val{font-family:var(--font-display);font-size:10px;font-weight:700;color:var(--oak);}
+.outro-credits{font-size:8px;color:var(--muted);margin-top:8px;border-top:1px solid var(--moss);padding-top:5px;}
+.outro-qr-col{display:flex;flex-direction:column;align-items:center;gap:6px;}
+.outro-qr-frame{background:#fff;border:2px solid var(--oak);border-radius:4px;padding:8px;display:flex;align-items:center;justify-content:center;}
+.outro-qr-caption{font-size:8px;text-transform:uppercase;font-weight:700;color:var(--oak);}
+</style></head>
+<body>
+  <div class="frame"></div>
+  <div class="topbar"><span>AISFF &middot; ${escapeHtml((slideObj && slideObj.sectionLabel) || "Ceremonija")}</span><span>${escapeHtml(meta.editionYear)} m.</span></div>
+  <div class="stage">${slideHtml}</div>
+</body></html>`;
+  }
 
   async function fetchSubmissionsSafe() {
-    // 1. Live in-memory list synced from Firestore onSnapshot
     if (typeof getSubmissionsList === "function") {
       const cached = getSubmissionsList();
       if (Array.isArray(cached) && cached.length > 0) {
@@ -385,7 +707,6 @@ function initGraphicsManager() {
       }
     }
 
-    // 2. Direct Firestore submissions collection
     if (db && typeof db.collection === "function") {
       try {
         const snap = await db.collection("submissions").orderBy("submittedAt", "desc").get();
@@ -397,7 +718,6 @@ function initGraphicsManager() {
       }
     }
 
-    // 3. Backend server fallback only when Express server is present
     if (!(await hasBackendServer())) {
       return [];
     }
@@ -467,7 +787,9 @@ function initGraphicsManager() {
         director: formatDirectorName(f) || "Autorius",
         country: f.country || f.location || "Lietuva",
         duration: f.videoDurationSeconds ? `${f.videoDurationSeconds}s` : (f.duration || ""),
-        votes: Number(f.votesCount || f.votes || 0)
+        votes: Number(f.votesCount || f.votes || 0),
+        sponsorName: f.sponsorName || "",
+        sponsorLogoUrl: f.sponsorLogoUrl || ""
       });
     });
 
@@ -482,13 +804,21 @@ function initGraphicsManager() {
   async function fetchOverlayStateSafe() {
     if (db && typeof db.collection === "function") {
       try {
-        const doc = await db.collection("stream_config").doc("broadcast").get();
-        if (doc.exists) {
-          cachedOverlayState = doc.data();
-          return cachedOverlayState;
+        const [broadcastDoc, ceremonyDoc] = await Promise.all([
+          db.collection("stream_config").doc("broadcast").get().catch(() => null),
+          db.collection("stream_config").doc("ceremony").get().catch(() => null)
+        ]);
+        if (broadcastDoc && broadcastDoc.exists) {
+          cachedOverlayState = broadcastDoc.data();
+        }
+        if (ceremonyDoc && ceremonyDoc.exists) {
+          cachedCeremonyMeta = ceremonyDoc.data();
+        }
+        if (cachedOverlayState || cachedCeremonyMeta) {
+          return { ...(cachedOverlayState || {}), ceremonyConfig: cachedCeremonyMeta || (cachedOverlayState && cachedOverlayState.ceremonyConfig) || null };
         }
       } catch (e) {
-        console.warn("[Graphics] Firestore broadcast read note:", e.message);
+        console.warn("[Graphics] Firestore stream_config read note:", e.message);
       }
     }
 
@@ -497,6 +827,9 @@ function initGraphicsManager() {
         const bRes = await fetch("/api/broadcast/overlay");
         if (bRes.ok) {
           cachedOverlayState = await bRes.json();
+          if (cachedOverlayState && cachedOverlayState.ceremonyConfig) {
+            cachedCeremonyMeta = cachedOverlayState.ceremonyConfig;
+          }
           return cachedOverlayState;
         }
       } catch (e) {}
@@ -512,6 +845,7 @@ function initGraphicsManager() {
     const npFilm = npSelect ? allFilms.find((f) => f.id === npSelect.value) : null;
     const nextFilm = nextSelect ? allFilms.find((f) => f.id === nextSelect.value) : null;
     const saved = cachedOverlayState || (await fetchOverlayStateSafe()) || {};
+    const ceremonyConfig = readCeremonyMetaFromForm();
 
     const toBroadcastFilm = (f) => ({
       id: f.id,
@@ -535,7 +869,9 @@ function initGraphicsManager() {
       nowPlaying,
       nextFilm: nextUp,
       isPublicVisible: publicCb ? publicCb.checked : (typeof saved.isPublicVisible === "boolean" ? saved.isPublicVisible : true),
-      nominations
+      nominations,
+      ceremonyConfig,
+      ceremonyMeta: ceremonyConfig
     };
   }
 
@@ -574,8 +910,26 @@ function initGraphicsManager() {
         }
       }
 
+      if (previewFilmSelect) {
+        const curPreview = previewFilmSelect.value;
+        const eligiblePreview = sortedFilms.filter((f) => {
+          const st = String(f.status || "").toLowerCase();
+          return st !== "rejected" && st !== "draft";
+        });
+        const list = eligiblePreview.length > 0 ? eligiblePreview : sortedFilms;
+        previewFilmSelect.innerHTML = list.length
+          ? list.map((f) => `<option value="${f.id}">${escapeHtml(f.filmTitle || f.title || "Filmas")}${f.sponsorName ? " [Rėmėjas]" : ""}</option>`).join("")
+          : '<option value="">Pavyzdinis filmas</option>';
+        if (curPreview && list.some((x) => x.id === curPreview)) {
+          previewFilmSelect.value = curPreview;
+        }
+      }
+
       const bData = await fetchOverlayStateSafe();
       if (bData) {
+        if (bData.ceremonyConfig) {
+          applyCeremonyMetaToForm(bData.ceremonyConfig);
+        }
         if (bData.nowPlaying && bData.nowPlaying.id && npSelect && (!npSelect.value || !optionalFilms)) {
           npSelect.value = bData.nowPlaying.id;
         }
@@ -592,6 +946,7 @@ function initGraphicsManager() {
           updatePreview(sel ? { title: sel.filmTitle || sel.title, director: formatDirectorName(sel), category: sel.category } : null);
         }
       }
+      renderCeremonyLivePreview();
     } catch (e) {
       console.warn("populateSelects error:", e);
     }
@@ -601,15 +956,105 @@ function initGraphicsManager() {
     if (previewTitle && previewDir) {
       if (film && film.title) {
         previewTitle.textContent = film.title;
-        previewDir.textContent = `Dalyvis / Režisierius: ${film.director || "Autorius"} • ${film.category || "Filmas"}`;
+        previewDir.textContent = `Režisierius: ${film.director || "Autorius"} · ${film.category || "Filmas"}`;
       } else {
         previewTitle.textContent = "Pasirinkite filmą iš sąrašo";
-        previewDir.textContent = "Dalyvis / Režisierius • Kategorija";
+        previewDir.textContent = "Režisierius · Kategorija";
       }
     }
   }
 
-  // Interactive live preview updates when dropdown selection changes
+  // Sub-tabs inside Graphics editor
+  document.querySelectorAll(".gfx-subtab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetId = btn.dataset.gfxPane;
+      document.querySelectorAll(".gfx-subtab-btn").forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      document.querySelectorAll(".gfx-section-pane").forEach((pane) => {
+        pane.classList.toggle("d-none", pane.id !== targetId);
+      });
+    });
+  });
+
+  // Preview stage scene tabs
+  if (previewSceneTabs) {
+    previewSceneTabs.addEventListener("click", (e) => {
+      const btn = e.target.closest(".gfx-preview-scene-btn");
+      if (!btn) return;
+      activePreviewScene = btn.dataset.previewScene || "intro";
+      previewSceneTabs.querySelectorAll(".gfx-preview-scene-btn").forEach((b) => {
+        b.classList.toggle("active", b === btn);
+      });
+      if (previewFilmSelect) {
+        previewFilmSelect.classList.toggle("d-none", activePreviewScene !== "film");
+      }
+      renderCeremonyLivePreview();
+    });
+  }
+
+  if (previewFilmSelect) {
+    previewFilmSelect.addEventListener("change", renderCeremonyLivePreview);
+  }
+
+  // Background presets
+  document.querySelectorAll("[data-gfx-bg]").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      setVal("gfxBgImageUrl", chip.dataset.gfxBg || "");
+      renderCeremonyLivePreview();
+    });
+  });
+
+  // Sync color pickers and hex text fields
+  [
+    ["gfxAccentColor", "gfxAccentHex", "#C2AA7E"],
+    ["gfxSurfaceColor", "gfxSurfaceHex", "#102218"],
+    ["gfxBgColor", "gfxBgHex", "#09140E"]
+  ].forEach(([pickerId, hexId, fallback]) => {
+    const picker = document.getElementById(pickerId);
+    const hexInput = document.getElementById(hexId);
+    if (picker && hexInput) {
+      picker.addEventListener("input", () => {
+        hexInput.value = picker.value.toUpperCase();
+        renderCeremonyLivePreview();
+      });
+      hexInput.addEventListener("input", () => {
+        const clean = normalizeHex(hexInput.value, fallback);
+        if (/^#[0-9a-fA-F]{6}$/.test(hexInput.value.trim())) {
+          picker.value = clean;
+        }
+        renderCeremonyLivePreview();
+      });
+    }
+  });
+
+  // Real-time preview binding on all graphics config fields
+  [
+    "gfxEditionYear", "gfxDateText", "gfxFestivalName", "gfxFestivalSubtitle",
+    "gfxOrganizer", "gfxThemeLt", "gfxThemeEn", "gfxIntroLogoMode", "gfxIntroLogoUrl",
+    "gfxCat1Title", "gfxCat1Desc", "gfxCat2Title", "gfxCat2Desc", "gfxBgImageUrl",
+    "gfxShowFilmDuration", "gfxShowFilmSynopsis", "gfxDefaultSponsorName",
+    "gfxDefaultSponsorLogo", "gfxOutroEyebrow", "gfxOutroHeading", "gfxOutroBody",
+    "gfxVotingUrl", "gfxOutroQrCaption", "gfxOutroCredits", "gfxShowOutroQr"
+  ].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      const evt = (el.type === "checkbox" || el.tagName === "SELECT") ? "change" : "input";
+      el.addEventListener(evt, renderCeremonyLivePreview);
+    }
+  });
+
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      applyCeremonyMetaToForm(getDefaultCeremonyMeta());
+      renderCeremonyLivePreview();
+      showToast("Ceremonijos grafikos nustatymai atstatyti į pradinius", "info");
+    });
+  }
+
+  // Interactive live preview updates when Now Playing dropdown changes
   if (npSelect) {
     npSelect.addEventListener("change", () => {
       const selectedId = npSelect.value;
@@ -636,13 +1081,17 @@ function initGraphicsManager() {
         let apiSaved = false;
 
         if (db && typeof db.collection === "function") {
-          const fsPayload = { ...payload };
-          if (typeof firebase !== "undefined" && firebase.firestore && firebase.firestore.FieldValue) {
-            fsPayload.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
-          } else {
-            fsPayload.updatedAt = new Date().toISOString();
-          }
-          await db.collection("stream_config").doc("broadcast").set(fsPayload, { merge: true });
+          const tsVal = (typeof firebase !== "undefined" && firebase.firestore && firebase.firestore.FieldValue)
+            ? firebase.firestore.FieldValue.serverTimestamp()
+            : new Date().toISOString();
+
+          const fsBroadcastPayload = { ...payload, updatedAt: tsVal };
+          const fsCeremonyPayload = { ...payload.ceremonyConfig, updatedAt: tsVal };
+
+          await Promise.all([
+            db.collection("stream_config").doc("broadcast").set(fsBroadcastPayload, { merge: true }),
+            db.collection("stream_config").doc("ceremony").set(fsCeremonyPayload, { merge: true })
+          ]);
           fsSaved = true;
         }
 
@@ -657,28 +1106,53 @@ function initGraphicsManager() {
 
         if (fsSaved || apiSaved) {
           cachedOverlayState = payload;
+          cachedCeremonyMeta = payload.ceremonyConfig;
           updatePreview(payload.nowPlaying);
-          showToast("Eterio titrai (Now Playing & Next) išsaugoti tiesioginiam eteriui!", "success");
+          renderCeremonyLivePreview();
+          showToast("Eterio titrai ir ceremonijos grafika sėkmingai išsaugoti!", "success");
         } else {
-          showToast("Nepavyko išsaugoti eterio titrų", "error");
+          showToast("Nepavyko išsaugoti grafikos nustatymų", "error");
         }
       } catch (err) {
-        showToast("Klaida išsaugant eterio duomenis: " + err.message, "error");
+        showToast("Klaida išsaugant grafiką: " + err.message, "error");
       } finally {
         saveBtn.disabled = false;
-        saveBtn.textContent = "Išsaugoti Eterio Titrus";
+        saveBtn.textContent = "Išsaugoti ir Paskelbti Grafiką";
       }
     });
   }
 
-  // Standalone HTML Download for OBS Browser Source (real finalist & overlay data)
+  // Download full standalone dynamic Ceremony Presentation HTML
+  if (btnCeremonyHtml) {
+    btnCeremonyHtml.addEventListener("click", async () => {
+      try {
+        if (allFilms.length === 0) {
+          allFilms = await fetchSubmissionsSafe();
+        }
+        const ceremonyMeta = readCeremonyMetaFromForm();
+        if (window.H2HExport && typeof window.H2HExport.downloadCeremonyHtml === "function") {
+          window.H2HExport.downloadCeremonyHtml(
+            { films: allFilms, ceremonyMeta, nominations: buildRealNominations(allFilms) },
+            `asiff-ceremony-${ceremonyMeta.editionYear || "2027"}-${new Date().toISOString().slice(0, 10)}.html`
+          );
+          showToast("Ceremonijos HTML prezentacija sugeneruota su tikrais filmais ir rėmėjais!", "success");
+        } else {
+          showToast("Ceremonijos eksportuotojas nepasiekiamas", "error");
+        }
+      } catch (e) {
+        showToast("Klaida generuojant Ceremonijos HTML: " + e.message, "error");
+      }
+    });
+  }
+
+  // Standalone HTML Download for OBS Browser Source (Lower Third)
   if (btnH2hHtml) {
     btnH2hHtml.addEventListener("click", async () => {
       try {
         const data = await buildCurrentBroadcastPayload();
         if (window.H2HExport && typeof window.H2HExport.downloadOBSHtml === "function") {
           window.H2HExport.downloadOBSHtml(data, `asiff-h2h-overlay-${new Date().toISOString().slice(0, 10)}.html`);
-          showToast("H2H HTML failas sugeneruotas ir atsisiųstas OBS šaltiniui!", "success");
+          showToast("OBS Lower-Third HTML failas sugeneruotas ir atsisiųstas!", "success");
         } else {
           showToast("H2H eksportuotojas nepasiekiamas", "error");
         }
@@ -764,6 +1238,8 @@ function initGraphicsManager() {
       .replace(/'/g, "&#039;");
   }
 
+  renderCeremonyLivePreview();
+
   window.addEventListener("submissions-updated", (e) => {
     const list = Array.isArray(e.detail) ? e.detail : e.detail?.submissions;
     populateSelects(list);
@@ -771,4 +1247,5 @@ function initGraphicsManager() {
 
   window.refreshBroadcastOverlaySelects = populateSelects;
 }
+
 

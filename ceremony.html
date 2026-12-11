@@ -52,17 +52,17 @@
       position: relative;
       display: flex;
       flex-direction: column;
-      background-image:
-        radial-gradient(ellipse 75% 58% at 50% 42%, rgba(35, 70, 50, 0.42) 0%, rgba(9, 20, 14, 0) 70%),
-        radial-gradient(circle at 18% 82%, rgba(194, 170, 126, 0.08) 0%, rgba(9, 20, 14, 0) 48%),
-        linear-gradient(160deg, var(--bg) 0%, var(--bg-deep) 100%);
+      background-color: var(--bg);
+      background-image: var(--ceremony-bg-layer, none);
+      background-size: cover;
+      background-position: center;
     }
 
     /* Subtle structural frame lines */
     .ceremony-frame-grid {
       position: fixed;
-      inset: 22px;
-      border: 1px solid rgba(35, 70, 50, 0.65);
+      inset: 20px;
+      border: 1px solid var(--moss);
       pointer-events: none;
       z-index: 1;
     }
@@ -71,7 +71,7 @@
       content: "";
       position: absolute;
       inset: 6px;
-      border: 1px solid rgba(194, 170, 126, 0.14);
+      border: 1px solid rgba(194, 170, 126, 0.16);
     }
 
     /* Top Minimal Broadcast Chrome */
@@ -187,13 +187,7 @@
     }
 
     .intro-logo-wrap::before {
-      content: "";
-      position: absolute;
-      width: 240px;
-      height: 240px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(194, 170, 126, 0.16) 0%, rgba(127, 166, 126, 0.08) 45%, transparent 72%);
-      z-index: 0;
+      content: none;
     }
 
     .intro-logo-img {
@@ -203,7 +197,16 @@
       height: auto;
       object-fit: contain;
       background: transparent;
-      filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.55));
+    }
+
+    .intro-logo-white-frame {
+      background: #FFFFFF;
+      border: 1px solid var(--oak);
+      border-radius: 4px;
+      padding: 12px 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .intro-eyebrow {
@@ -233,19 +236,20 @@
     }
 
     .intro-rule {
-      width: 140px;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, var(--oak), transparent);
+      width: 120px;
+      height: 2px;
+      background: var(--oak);
       transform-origin: center;
       animation: introRuleExpand 0.8s 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
     .intro-theme-block {
       margin-top: 6px;
-      padding: 18px 32px;
-      border-top: 1px solid rgba(194, 170, 126, 0.35);
-      border-bottom: 1px solid rgba(194, 170, 126, 0.35);
-      background: rgba(16, 34, 24, 0.55);
+      padding: 18px 34px;
+      border: 1px solid var(--moss);
+      border-top: 2px solid var(--oak);
+      border-radius: 4px;
+      background: var(--surf);
     }
 
     .intro-theme-kicker {
@@ -277,16 +281,16 @@
     .category-scene {
       width: 100%;
       max-width: 1120px;
-      background: linear-gradient(155deg, rgba(16, 34, 24, 0.94) 0%, rgba(9, 20, 14, 0.96) 100%);
+      background: var(--surf);
       border: 1px solid var(--moss);
       border-top: 2px solid var(--oak);
-      border-radius: 6px;
+      border-radius: 4px;
       padding: clamp(32px, 5vw, 60px);
       display: grid;
       grid-template-columns: auto 1fr;
       gap: clamp(24px, 4vw, 54px);
       align-items: center;
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6);
+      box-shadow: none;
     }
 
     .cat-numeral-box {
@@ -380,16 +384,16 @@
     .film-scene {
       width: 100%;
       max-width: 1280px;
-      background: linear-gradient(155deg, rgba(16, 34, 24, 0.95) 0%, rgba(9, 20, 14, 0.97) 100%);
+      background: var(--surf);
       border: 1px solid var(--moss);
       border-top: 2px solid var(--oak);
-      border-radius: 6px;
+      border-radius: 4px;
       padding: clamp(28px, 4vw, 52px);
       display: grid;
       grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.85fr);
       gap: clamp(24px, 3.5vw, 48px);
       align-items: stretch;
-      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.65);
+      box-shadow: none;
     }
 
     .film-scene.no-sponsor {
@@ -498,9 +502,9 @@
       justify-content: center;
       gap: 14px;
       padding: 24px;
-      background: rgba(9, 20, 14, 0.68);
-      border: 1px solid rgba(194, 170, 126, 0.38);
-      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--moss);
+      border-radius: 4px;
       text-align: center;
     }
 
@@ -514,14 +518,14 @@
 
     .sponsor-white-card {
       background: #FFFFFF;
-      border: 1px solid rgba(194, 170, 126, 0.85);
-      border-radius: 6px;
+      border: 1px solid var(--oak);
+      border-radius: 4px;
       padding: 18px 22px;
       display: flex;
       align-items: center;
       justify-content: center;
       min-height: 140px;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      box-shadow: none;
     }
 
     .sponsor-white-card img {
@@ -548,15 +552,15 @@
     .nominations-scene {
       width: 100%;
       max-width: 1280px;
-      background: linear-gradient(155deg, rgba(16, 34, 24, 0.95) 0%, rgba(9, 20, 14, 0.97) 100%);
+      background: var(--surf);
       border: 1px solid var(--moss);
       border-top: 2px solid var(--oak);
-      border-radius: 6px;
+      border-radius: 4px;
       padding: clamp(26px, 3.8vw, 46px);
       display: flex;
       flex-direction: column;
       gap: 22px;
-      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.65);
+      box-shadow: none;
       max-height: 100%;
       overflow: hidden;
     }
@@ -600,9 +604,9 @@
     }
 
     .nom-card {
-      background: rgba(9, 20, 14, 0.72);
+      background: var(--bg);
       border: 1px solid var(--moss);
-      border-radius: 6px;
+      border-radius: 4px;
       padding: 18px 20px;
       display: flex;
       flex-direction: column;
@@ -611,7 +615,8 @@
 
     .nom-card.is-winner {
       border-color: var(--oak);
-      background: linear-gradient(155deg, rgba(24, 52, 37, 0.9) 0%, rgba(11, 24, 17, 0.92) 100%);
+      border-top: 2px solid var(--oak);
+      background: var(--surf-elevated);
     }
 
     .nom-award-row {
@@ -699,16 +704,16 @@
     .outro-scene {
       width: 100%;
       max-width: 1120px;
-      background: linear-gradient(155deg, rgba(16, 34, 24, 0.95) 0%, rgba(9, 20, 14, 0.97) 100%);
+      background: var(--surf);
       border: 1px solid var(--moss);
       border-top: 2px solid var(--oak);
-      border-radius: 6px;
+      border-radius: 4px;
       padding: clamp(30px, 4.5vw, 56px);
       display: grid;
       grid-template-columns: minmax(0, 1.3fr) auto;
       gap: clamp(24px, 4vw, 54px);
       align-items: center;
-      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.65);
+      box-shadow: none;
     }
 
     .outro-text-col {
@@ -743,8 +748,8 @@
 
     .outro-url-box {
       padding: 12px 16px;
-      background: rgba(9, 20, 14, 0.72);
-      border: 1px solid rgba(194, 170, 126, 0.45);
+      background: var(--bg);
+      border: 1px solid var(--bark);
       border-radius: 4px;
       display: inline-flex;
       flex-direction: column;
@@ -783,9 +788,9 @@
     .outro-qr-frame {
       background: #FFFFFF;
       border: 2px solid var(--oak);
-      border-radius: 8px;
-      padding: 18px;
-      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+      border-radius: 4px;
+      padding: 16px;
+      box-shadow: none;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -810,12 +815,11 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      background: rgba(9, 20, 14, 0.92);
-      border: 1px solid rgba(194, 170, 126, 0.45);
-      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--oak);
+      border-radius: 4px;
       padding: 8px 12px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
-      backdrop-filter: blur(8px);
+      box-shadow: none;
       transition: opacity 0.25s ease, transform 0.25s ease;
     }
 
@@ -885,15 +889,15 @@
       width: min(380px, calc(100vw - 40px));
       max-height: 62vh;
       overflow-y: auto;
-      background: rgba(9, 20, 14, 0.96);
+      background: var(--bg);
       border: 1px solid var(--oak);
-      border-radius: 6px;
+      border-radius: 4px;
       padding: 14px;
       z-index: 25;
       display: none;
       flex-direction: column;
       gap: 6px;
-      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.8);
+      box-shadow: none;
     }
 
     .scene-drawer.open {

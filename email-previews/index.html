@@ -15,10 +15,11 @@
     body { margin: 0; background: #09140E; color: #DDE3D0; font-family: 'Schibsted Grotesk', system-ui, -apple-system, sans-serif; }
     .toolbar { position: sticky; top: 0; z-index: 10; background: #102218; border-bottom: 1px solid #234632; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
     .group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    button, a.raw-link { background: #0D1B13; color: #9FB09D; border: 1px solid #234632; border-radius: 6px; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; min-height: 38px; display: inline-flex; align-items: center; font-family: inherit; }
+    button, a.raw-link { background: #0D1B13; color: #9FB09D; border: 1px solid #234632; border-radius: 4px; padding: 8px 12px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; min-height: 38px; display: inline-flex; align-items: center; font-family: inherit; transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease; }
+    button:hover, a.raw-link:hover { border-color: #C2AA7E; color: #DDE3D0; }
     button.active { background: #C2AA7E; border-color: #C2AA7E; color: #09140E; }
     .stage { padding: 24px 12px 48px; display: flex; justify-content: center; }
-    iframe { width: 640px; max-width: 100%; height: 860px; border: 1px solid #234632; border-radius: 8px; background: #09140E; transition: width 0.2s ease; }
+    iframe { width: 640px; max-width: 100%; height: 860px; border: 1px solid #234632; border-top: 2px solid #C2AA7E; border-radius: 4px; background: #09140E; transition: width 0.2s ease; }
     iframe.mobile { width: 375px; }
   </style>
 </head>

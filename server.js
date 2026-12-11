@@ -1901,6 +1901,9 @@ app.post('/api/admin/send-email', async (req, res) => {
       const emailLang = lang === 'en' ? 'en' : 'lt';
       finalHtml = generateEmailHtml(template, emailLang, data || {});
       finalSubject = getEmailSubject(template, emailLang, data || {});
+      if (!finalText && typeof generateSubmissionPlainText === 'function') {
+        finalText = generateSubmissionPlainText(template, emailLang, data || {});
+      }
     }
 
     if (!finalSubject || !finalHtml) {
@@ -1911,7 +1914,9 @@ app.post('/api/admin/send-email', async (req, res) => {
       to: String(to).trim(),
       subject: finalSubject,
       html: finalHtml,
-      text: finalText || finalSubject
+      text: finalText || (template && typeof generateSubmissionPlainText === 'function'
+        ? generateSubmissionPlainText(template, lang === 'en' ? 'en' : 'lt', data || {})
+        : finalSubject)
     });
 
     const callerEmail = String(adminEmail || req.headers['x-admin-email'] || PRIMARY_SUPERADMIN_EMAIL).trim().toLowerCase();
@@ -1959,11 +1964,16 @@ app.post('/api/admin/submissions/send-email', async (req, res) => {
     const emailData = {
       id: submissionId || (sub ? sub.id : 'custom'),
       name: (sub ? sub.name : '') || cleanEmail.split('@')[0],
+      directorFirstName: sub ? sub.directorFirstName : '',
+      directorLastName: sub ? sub.directorLastName : '',
+      age: sub ? sub.age : '',
+      location: (sub ? sub.location : '') || '',
       filmTitle: (sub ? sub.filmTitle : '') || 'Filmas',
       category: (sub ? sub.category : '') || 'Bendroji',
       institution: (sub ? sub.institution : '') || '',
       deviceModel: (sub ? sub.deviceModel : '') || '',
       videoDurationSeconds: (sub ? sub.videoDurationSeconds : null),
+      synopsis: (sub ? sub.synopsis : '') || '',
       attendanceType: (sub ? sub.attendanceType : 'in_person'),
       liveToken: (sub ? sub.liveToken : null),
       liveStreamUrl: (sub ? sub.liveStreamUrl : null),
@@ -1974,12 +1984,15 @@ app.post('/api/admin/submissions/send-email', async (req, res) => {
 
     const emailHtml = generateEmailHtml(tpl, emailLang, emailData);
     const emailSubject = getEmailSubject(tpl, emailLang, emailData);
+    const emailText = typeof generateSubmissionPlainText === 'function'
+      ? generateSubmissionPlainText(tpl, emailLang, emailData)
+      : `Sveiki, ${emailData.name}! Jūsų filmas „${emailData.filmTitle}“: informacija atnaujinta.`;
 
     const emailResult = await sendEmail({
       to: cleanEmail,
       subject: emailSubject,
       html: emailHtml,
-      text: `Sveiki, ${emailData.name}! Jūsų filmas „${emailData.filmTitle}“: informacija atnaujinta.`
+      text: emailText
     });
 
     // Update submission record if exists
@@ -5746,6 +5759,7 @@ let broadcastOverlayCache = {
   nowPlaying: null,
   nextFilm: null,
   isPublicVisible: true,
+  ceremonyConfig: null,
   updatedAt: new Date().toISOString()
 };
 
@@ -5767,8 +5781,14 @@ app.get('/api/broadcast/overlay', (req, res) => {
         id: f.id,
         filmTitle: f.filmTitle,
         director: f.name || f.director,
-        country: f.country || "Lietuva",
-        votesCount: f.votesCount || 0
+        country: f.country || f.location || "Lietuva",
+        votesCount: f.votesCount || 0,
+        synopsis: f.synopsis || "",
+        videoDurationSeconds: f.videoDurationSeconds || 0,
+        awardTitle: f.awardTitle || "",
+        sponsorName: f.sponsorName || "",
+        sponsorLogoUrl: f.sponsorLogoUrl || "",
+        sponsorInfo: f.sponsorInfo || ""
       });
     });
 
@@ -5789,11 +5809,12 @@ app.get('/api/broadcast/overlay', (req, res) => {
 
 app.post('/api/broadcast/overlay', (req, res) => {
   try {
-    const { nowPlaying, nextFilm, isPublicVisible } = req.body || {};
+    const { nowPlaying, nextFilm, isPublicVisible, ceremonyConfig } = req.body || {};
     broadcastOverlayCache = {
-      nowPlaying: nowPlaying || null,
-      nextFilm: nextFilm || null,
-      isPublicVisible: isPublicVisible !== false,
+      nowPlaying: nowPlaying !== undefined ? (nowPlaying || null) : broadcastOverlayCache.nowPlaying,
+      nextFilm: nextFilm !== undefined ? (nextFilm || null) : broadcastOverlayCache.nextFilm,
+      isPublicVisible: isPublicVisible !== undefined ? (isPublicVisible !== false) : broadcastOverlayCache.isPublicVisible,
+      ceremonyConfig: ceremonyConfig !== undefined ? (ceremonyConfig || null) : broadcastOverlayCache.ceremonyConfig,
       updatedAt: new Date().toISOString()
     };
     try {

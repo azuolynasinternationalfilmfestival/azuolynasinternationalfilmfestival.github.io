@@ -1881,7 +1881,7 @@
 
         if (filtered.length === 0) {
           votingGrid.innerHTML = `
-            <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--muted); background: var(--surf); border-radius: 8px; border: 1px solid var(--moss);">
+            <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px; color: var(--muted); background: var(--surf); border-radius: 4px; border: 1px solid var(--moss);">
               <p>${t.emptyNotice}</p>
             </div>
           `;
@@ -2135,7 +2135,7 @@
           if (favVotes && globalSettings.showVotingResults === true) favVotes.textContent = `${maxVotes} ${t.votesLabel}`;
           if (favImg) {
             const p = getMoviePoster(topFilm);
-            favImg.src = p || "assets/azuolynas-logo-tamsiam-fonui.png";
+            favImg.src = p || "public/assets/aistudio/IMG_7102_3932b9fb.png";
           }
         }
 

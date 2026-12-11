@@ -1944,4 +1944,105 @@ test('Admin modal & Firebase security rules support per-film sponsor assignment 
   assert.match(stRules, /match \/sponsors\/\{allPaths=\*\*\}/);
 });
 
+test('Ceremony Graphics Studio, custom meta rendering, and standalone Ceremony/OBS HTML generators work end-to-end', () => {
+  const adminHtml = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
+  for (const id of [
+    'btnDownloadCeremonyHtml',
+    'gfxEditionYear',
+    'gfxIntroLogoMode',
+    'gfxAccentHex',
+    'gfxOutroHeading',
+    'gfxLivePreviewFrame',
+    'gfxPreviewSceneTabs',
+    'btnResetCeremonyGraphics'
+  ]) {
+    assert.ok(adminHtml.includes(`id="${id}"`), `admin.html missing #${id}`);
+  }
+  assert.match(adminHtml, /src="js\/ceremony\.js"/);
+
+  const ctx = vm.createContext({
+    URLSearchParams,
+    Headers,
+    fetch: async () => ({ ok: false })
+  });
+  ctx.window = ctx;
+  vm.runInContext(fs.readFileSync(new URL('../qr-code.js', import.meta.url), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(new URL('../js/ceremony.js', import.meta.url), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(new URL('../h2h-export.js', import.meta.url), 'utf8'), ctx);
+
+  const films = [
+    {
+      id: 'c1_1',
+      filmTitle: 'Šviesos kelias',
+      directorFirstName: 'Aistė',
+      directorLastName: 'Petrauskaitė',
+      age: 13,
+      category: 'I Kategorija (10-13 m.)',
+      location: 'Kaunas, Lietuva',
+      institution: 'Ąžuolyno progimnazija',
+      videoDurationSeconds: 120,
+      status: 'winner',
+      isWinner: true,
+      inVoting: true,
+      juryPlace: 1,
+      awardTitle: 'Grand Prix',
+      sponsorName: 'Filmo Partneris',
+      sponsorLogoUrl: 'https://example.test/film-sponsor.png'
+    },
+    {
+      id: 'c2_1',
+      filmTitle: 'Vėjas',
+      directorFirstName: 'Lukas',
+      directorLastName: 'Jonaitis',
+      age: 16,
+      category: 'II Kategorija (14-18 m.)',
+      status: 'final',
+      inVoting: true
+    }
+  ];
+
+  const customMeta = ctx.FestivalCeremony.normalizeCeremonyMeta({
+    editionYear: '2028',
+    introLogoMode: 'white-badge',
+    accentColor: '#D4B88C',
+    cat1Title: 'Pradinukai ir jaunučiai',
+    defaultSponsorName: 'Bendras Rėmėjas',
+    outroHeading: 'Balsuokite dabar'
+  });
+
+  const customSlides = ctx.FestivalCeremony.buildCeremonySlides({ films, festivalMeta: customMeta });
+  const introCustom = ctx.FestivalCeremony.renderSlideMarkup(customSlides[0]);
+  assert.match(introCustom, /intro-logo-white-frame/);
+  assert.match(introCustom, /IMG_7102_3932b9fb\.png/);
+
+  const filmWithoutOwnSponsor = ctx.FestivalCeremony.renderSlideMarkup(customSlides.find(s => s.id === 'film-c2_1'));
+  assert.match(filmWithoutOwnSponsor, /Bendras Rėmėjas/);
+
+  const obsHtml = ctx.H2HExport.generateOBSHtml({
+    nowPlaying: films[0],
+    nextFilm: films[1],
+    ceremonyMeta: customMeta
+  });
+  assert.match(obsHtml, /border-top:\s*2px solid var\(--oak\)/);
+  assert.match(obsHtml, /Šviesos kelias/);
+  assert.match(obsHtml, /Filmo Partneris/);
+
+  const standaloneCeremony = ctx.H2HExport.generateCeremonyHtml({
+    films,
+    ceremonyMeta: customMeta
+  });
+  assert.match(standaloneCeremony, /<!DOCTYPE html>/i);
+  assert.match(standaloneCeremony, /Šviesos kelias/);
+  assert.match(standaloneCeremony, /Filmo Partneris/);
+  assert.match(standaloneCeremony, /Bendras Rėmėjas/);
+  assert.match(standaloneCeremony, /Balsuokite dabar/);
+  assert.match(standaloneCeremony, /ceremonySlidesData/);
+  const slidesMatch = standaloneCeremony.match(/<script id="ceremonySlidesData"[^>]*>([\s\S]*?)<\/script>/);
+  assert.ok(slidesMatch, 'Expected embedded ceremonySlidesData JSON');
+  const parsedSlides = JSON.parse(slidesMatch[1]);
+  const parsedOutro = parsedSlides.find((s) => s.id === 'outro');
+  assert.ok(parsedOutro, 'Expected outro slide in ceremonySlidesData');
+  assert.match(parsedOutro.html, /<svg[^>]+viewBox=/i);
+});
+
 

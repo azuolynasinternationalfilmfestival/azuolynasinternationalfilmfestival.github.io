@@ -165,238 +165,238 @@ const STATUS_BADGES = {
 const emailTexts = {
   lt: {
     accessRequest: {
-      sub: "AISFF | Nauja prieigos užklausa!",
-      preheader: "Pateikta nauja užklausa prieigai prie festivalio administravimo portalo.",
+      sub: "AISFF | Nauja prieigos užklausa",
+      preheader: "Pateikta nauja užklausa dėl prieigos prie festivalio administravimo sistemos.",
       heading: "Gauta nauja prieigos užklausa",
-      body: "Festivalio platformoje pateikta nauja užklausa dėl prieigos prie administravimo portalo teisių. Prašome peržiūrėti kandidato duomenis ir nuspręsti dėl prieigos suteikimo.",
+      body: "Naujas naudotojas pateikė prašymą prisijungti prie festivalio administravimo portalo. Peržiūrėkite pareiškėjo duomenis ir nuspręskite, ar suteikti prieigą.",
       detailsTitle: "Užklausos duomenys",
-      note: "Patvirtinti arba atmesti prieigą galite prisijungę prie administravimo portalo skilties „Vartotojai & Prieiga“.",
-      ctaText: "Peržiūrėti Administravimo Portale"
+      note: "Patvirtinti arba atmesti užklausą galite administravimo portalo skiltyje „Vartotojai ir prieiga“.",
+      ctaText: "Atverti vartotojų valdymą"
     },
     accessGranted: {
-      sub: "AISFF | Jums suteikta administravimo prieiga",
-      preheader: "Jūsų prieigos užklausa patvirtinta. Dabar galite prisijungti prie festivalio administravimo portalo.",
-      heading: "Sveikiname, {{name}}!",
-      body: "Pranešame, kad jūsų prieigos užklausa prie AISFF (Kauno tarptautinė gimnazija) administravimo sistemos buvo sėkmingai patvirtinta!",
-      detailsTitle: "Paskyros prieigos informacija",
-      note: "Prisijunkite naudodami savo registruotą el. pašto adresą arba susietą Google paskyrą.",
-      ctaText: "Prisijungti prie Administravimo Portalo"
+      sub: "AISFF | Prieiga prie portalo patvirtinta",
+      preheader: "Jūsų prieiga prie AISFF administravimo portalo patvirtinta.",
+      heading: "Sveiki, {{name}}",
+      body: "Jūsų prašymas naudotis AISFF (Kauno tarptautinė gimnazija) administravimo portalu buvo patvirtintas. Žemiau pateikiama jūsų paskyros rolė.",
+      detailsTitle: "Paskyros informacija",
+      note: "Prisijunkite naudodami nurodytą el. pašto adresą arba su juo susietą Google paskyrą.",
+      ctaText: "Prisijungti prie portalo"
     },
     submissionReceived: {
-      sub: "AISFF | Filmo paraiška sėkmingai gauta!",
-      preheader: "Dėkojame už paraišką festivalio temai „Mano pašaukimas“! Jūsų filmas pasiekė atrankos komisiją.",
-      heading: "Sveiki, {{name}}!",
-      body: "Nuoširdžiai dėkojame už dalyvavimą! Jūsų filmo paraiška festivalio temai „Mano pašaukimas“ sėkmingai pasiekė AISFF organizacinį komitetą. Prie šio laiško pridėtas PDF dokumentas su visais jūsų pateiktais duomenimis. Komisija peržiūrės filmą ir atsakymą atsiųs {{responseTime}}.",
+      sub: "AISFF | Filmo paraiška gauta",
+      preheader: "Jūsų filmo paraiška temai „Mano pašaukimas“ užregistruota. Pridedama PDF kopija.",
+      heading: "Sveiki, {{name}}",
+      body: "Ačiū už pateiktą darbą. Jūsų filmo paraiška festivalio temai „Mano pašaukimas“ sėkmingai pasiekė organizacinį komitetą. Prie šio laiško pridėtas PDF dokumentas su visais jūsų pateiktais duomenimis, o atsakymą dėl atrankos atsiųsime {{responseTime}}.",
       detailsTitle: "Pateiktos paraiškos suvestinė",
-      note: "Oficiali festivalio filmų peržiūra bei laureatų apdovanojimo ceremonija vyks Kauno tarptautinėje gimnazijoje 2027 m. balandžio 27 d. Tiesioginę transliaciją galėsite stebėti per https://www.azuolynasfilmfestival.lt/live.html, o naujienas sekite Instagram: @azuolynas.iff.",
-      ctaText: "Apsilankyti Festivalio Svetainėje"
+      note: "Festivalio filmų peržiūra ir apdovanojimai vyks 2027 m. balandžio 27 d. Kauno tarptautinėje gimnazijoje (Vytauto pr. 50, Kaunas) bei tiesioginėje transliacijoje svetainėje.",
+      ctaText: "Atverti festivalio svetainę"
     },
     adminNotification: {
-      sub: "AISFF | Nauja dalyvio paraiška festivaliui!",
-      preheader: "Užregistruota nauja dalyvio paraiška temai „Mano pašaukimas“.",
+      sub: "AISFF | Nauja dalyvio paraiška",
+      preheader: "Užregistruota nauja mokinio paraiška temai „Mano pašaukimas“.",
       heading: "Gauta nauja filmo paraiška",
-      body: "Festivalio sistemoje ką tik sėkmingai užregistruota nauja mokinio paraiška temai „Mano pašaukimas“. Pridėtas pilnas PDF dokumentas bei žemiau pateikiami visi kūrybinės grupės, įrangos ir vaizdo įrašo duomenys.",
+      body: "Per festivalio platformą ką tik pateikta nauja paraiška temai „Mano pašaukimas“. Prie šio pranešimo pridėta PDF paraiškos kopija, o žemiau pateikiami kūrybinės grupės, įrangos ir vaizdo įrašo duomenys.",
       detailsTitle: "Dalyvio ir filmo byla",
-      ctaText: "Atverti Administravimo Portalą"
+      ctaText: "Peržiūrėti administravimo portale"
     },
     accepted: {
-      sub: "AISFF | Sveikiname! Jūsų filmas priimtas į konkursą",
-      preheader: "Puikios žinios! Jūsų filmas atitiko reikalavimus ir priimtas į tematinę programą „Mano pašaukimas“.",
-      heading: "Puikios žinios, {{name}}!",
-      body: "Džiaugiamės galėdami pranešti, kad jūsų filmas atitiko visus festivalio reikalavimus ir yra oficialiai priimtas į konkursinę programą tema „Mano pašaukimas“! Jūsų kūrinį vertins tarptautinė žiuri komisija.",
-      detailsTitle: "Priėmimo informacija",
-      note: "2027 m. balandžio 27 d. festivalio apdovanojimų ceremonija ir laureatų paskelbimas vyks Kauno tarptautinėje gimnazijoje bei tiesioginėje internetinėje transliacijoje (live.html). Sekite @azuolynas.iff.",
-      ctaText: "Peržiūrėti Konkurso Programą"
+      sub: "AISFF | Filmas priimtas į konkursinę programą",
+      preheader: "Jūsų filmas atitiko reikalavimus ir yra įtrauktas į AISFF 2027 konkursinę programą.",
+      heading: "Sveiki, {{name}}",
+      body: "Informuojame, kad jūsų pateiktas filmas atitiko visus techninius ir amžiaus reikalavimus bei yra oficialiai priimtas į festivalio konkursinę programą tema „Mano pašaukimas“. Toliau darbą vertins tarptautinė komisija.",
+      detailsTitle: "Priėmimo duomenys",
+      note: "Kitas etapas — pusfinalininkų ir finalininkų atranka. Renginys ir laureatų paskelbimas vyks 2027 m. balandžio 27 d. Kauno tarptautinėje gimnazijoje bei tiesioginėje transliacijoje.",
+      ctaText: "Peržiūrėti programą"
     },
     semiFinalist: {
-      sub: "AISFF | Jūsų darbas pateko į PUSFINALĮ!",
-      preheader: "Sveikiname! Vertinimo komisija jūsų filmą atrinko tarp pusfinalininkų.",
-      heading: "Sveiki, {{name}}!",
-      body: "Atrankos komisija itin aukštai įvertino jūsų filmo originalumą, kinematografiją bei temos „Mano pašaukimas“ atskleidimą. Jūsų darbas oficialiai patenka tarp AISFF PUSFINALININKŲ!",
-      detailsTitle: "Pusfinalio rezultatai",
-      note: "Pusfinalio filmai bus pristatomi festivalio peržiūros programoje 2027 m. balandžio 27 d. Kauno tarptautinėje gimnazijoje bei tiesioginiame eteryje per live.html.",
-      ctaText: "Sekti Festivalio Naujienas"
+      sub: "AISFF | Jūsų filmas pateko į pusfinalį",
+      preheader: "Atrankos komisija atrinko jūsų filmą tarp AISFF pusfinalio darbų.",
+      heading: "Sveikiname, {{name}}",
+      body: "Festivalio komisija atrinko jūsų darbą į AISFF pusfinalį (tema „Mano pašaukimas“). Galutinį finalininkų sąrašą ir tolesnę eigą pranešime artėjant renginiui.",
+      detailsTitle: "Pusfinalio duomenys",
+      note: "Festivalio programa ir apdovanojimai vyks 2027 m. balandžio 27 d. Kaune ir tiesiogiai internetu adresu live.html.",
+      ctaText: "Sekti festivalio naujienas"
     },
     finalist: {
-      sub: "AISFF | Jūs esate FINALE!",
-      preheader: "Ypatingas pasiekimas! Jūsų filmas pateko į finalą ir varžosi dėl ąžuolo statulėlių.",
-      heading: "Ypatingas pasiekimas, {{name}}!",
-      body: "Nuoširdžiai sveikiname! Jūsų filmas tema „Mano pašaukimas“ oficialiai pateko į AISFF FINALĄ ir pretenduoja į prizines vietas, natūralaus ąžuolo statulėles bei Žiūrovų simpatijų prizą.",
+      sub: "AISFF | Jūsų filmas pateko į finalą",
+      preheader: "Jūsų filmas atrinktas į AISFF finalą ir pretenduoja į apdovanojimus.",
+      heading: "Sveikiname, {{name}}",
+      body: "Jūsų filmas tema „Mano pašaukimas“ oficialiai pateko į festivalio finalą. Finaliniai darbai bus rodomi ceremonijos metu ir varžysis dėl komisijos prizų bei žiūrovų simpatijų apdovanojimo.",
       detailsTitle: "Finalo informacija",
-      note: "Laureatai bus apdovanoti iškilmingoje ceremonijoje Kauno tarptautinėje gimnazijoje 2027 m. balandžio 27 d. Stebėkite tiesiogiai per live.html, naujienos Instagram: @azuolynas.iff.",
-      ctaText: "Peržiūrėti Finalininkų Programą"
+      note: "Apdovanojimų ceremonija vyks 2027 m. balandžio 27 d. Kauno tarptautinėje gimnazijoje (Vytauto pr. 50) ir bus transliuojama internetu per live.html.",
+      ctaText: "Atverti finalininkų programą"
     },
     winner: {
-      sub: "AISFF | SVEIKINAME FESTIVALIO LAUREATĄ!",
-      preheader: "Puiki pergalė! Jūsų filmas pelnė apdovanojimą AISFF festivalyje.",
-      heading: "Nuoširdžiausi sveikinimai, {{name}}!",
-      body: "Komisijos sprendimu bei žiūrovų balsavimu, džiaugiamės galėdami paskelbti jūsų filmą oficialiu AISFF LAUREATU (tema „Mano pašaukimas“)! Ačiū už jūsų talentą, drąsią režisūrą ir jaunųjų kūrėjų balso stiprinimą.",
-      detailsTitle: "Apdovanojimo informacija",
-      note: "Dėl autorinės ąžuolo statulėlės ir diplomų įteikimo bei pristatymo su jumis asmeniškai susisieks organizatoriai. Ceremonijos įrašas bus pasiekiamas live.html, sekite @azuolynas.iff.",
-      ctaText: "Žiūrėti Laureatų Galeriją"
+      sub: "AISFF | Oficialus apdovanojimas festivalyje",
+      preheader: "Komisijos arba žiūrovų sprendimu jūsų filmui skirtas AISFF apdovanojimas.",
+      heading: "Sveikiname, {{name}}",
+      body: "Komisijos vertinimu ir festivalio žiūrovų balsavimu jūsų filmas paskelbtas oficialiu AISFF laureatu (tema „Mano pašaukimas“). Ačiū už savarankišką darbą ir aiškiai papasakotą istoriją.",
+      detailsTitle: "Apdovanojimo įrašas",
+      note: "Dėl ąžuolinės statulėlės ir diplomų perdavimo ar pristatymo su jumis asmeniškai susisieks organizatorių komanda. Ceremonijos įrašą rasite svetainėje.",
+      ctaText: "Žiūrėti laureatus svetainėje"
     },
     rejected: {
-      sub: "AISFF | Informacija apie jūsų filmo paraišką",
-      preheader: "Dėkojame už jūsų filmą ir kūrybinį darbą AISFF festivalyje.",
-      heading: "Sveiki, {{name}},",
-      body: "Nuoširdžiai dėkojame už jūsų filmą ir dalyvavimą festivalyje tema „Mano pašaukimas“. Šiais metais sulaukėme itin daug talentingų moksleivių darbų. Nors jūsų filmas šįkart nepateko į trumpąjį konkursinį sąrašą, komisija džiaugiasi jūsų kūrybine drąsa ir linki nenustoti filmuoti!",
-      detailsTitle: "Atrankos informacija",
-      note: "Kiekvienas sukurtas filmas yra svarbi patirtis. Kviečiame stebėti festivalio transliaciją 2027 m. balandžio 27 d. ir sekti mūsų Instagram @azuolynas.iff!",
-      ctaText: "Apsilankyti Svetainėje"
+      sub: "AISFF | Sprendimas dėl jūsų filmo paraiškos",
+      preheader: "Informacija apie jūsų filmo atranką šių metų AISFF programoje.",
+      heading: "Sveiki, {{name}}",
+      body: "Dėkojame, kad pateikėte savo filmą festivaliui tema „Mano pašaukimas“. Šį sezoną gavome daug darbų, todėl dėl ribotos programos vietų skaičiaus jūsų filmas šįkart nepateko į konkursinį sąrašą.",
+      detailsTitle: "Paraiškos įrašas",
+      note: "Jei norėsite pamatyti atrinktus filmus ir ceremoniją, 2027 m. balandžio 27 d. kviečiame stebėti tiesioginę transliaciją svetainėje.",
+      ctaText: "Atverti festivalio svetainę"
     },
     eventReminder: {
-      sub: "AISFF | Festivalio įrašas jau pasiekiamas svetainėje!",
-      preheader: "Oficialus festivalio ceremonijos ir laureatų įrašas paskelbtas festivalio platformoje.",
-      heading: "Sveiki, {{name}}!",
-      body: "Oficialus AISFF festivalio vaizdo įrašas su moksleivių filmų peržiūra ir iškilminga apdovanojimų ceremonija jau paskelbtas mūsų svetainėje!",
-      detailsTitle: "Renginio įrašas",
-      note: "Kviečiame patogiai peržiūrėti geriausius mokinių darbus ir ceremonijos akimirkas. Sekite Instagram: @azuolynas.iff.",
-      ctaText: "Žiūrėti Festivalio Įrašą"
+      sub: "AISFF | Paskelbtas festivalio ceremonijos įrašas",
+      preheader: "Oficialus AISFF peržiūros ir apdovanojimų ceremonijos vaizdo įrašas jau svetainėje.",
+      heading: "Sveiki, {{name}}",
+      body: "Festivalio filmų peržiūros ir apdovanojimų ceremonijos vaizdo įrašas jau paskelbtas mūsų svetainėje. Jame galite peržiūrėti mokinių darbus ir paskelbtus rezultatus.",
+      detailsTitle: "Įrašo informacija",
+      note: "Kilus klausimų dėl rezultatų ar archyvo, susisiekite su mumis el. paštu.",
+      ctaText: "Žiūrėti ceremonijos įrašą"
     },
     remoteLivePass: {
-      sub: "AISFF | Jūsų tiesioginės transliacijos prieiga ir žetonas",
-      preheader: "Jūsų asmeninė festivalio ceremonijos tiesioginės transliacijos nuoroda bei balsavimo žetonas.",
-      heading: "Sveiki, {{name}}!",
-      body: "Kadangi pažymėjote, kad negalėsite atvykti į festivalio ceremoniją gyvai Kaune, paruošėme jums tiesioginę transliacijos prieigą. Prie šio laiško pridėtas PDF su visa jūsų paraiškos informacija. Atsakymo dėl atrankos sulauksite {{responseTime}}, o 2027 m. balandžio 27 d. galėsite stebėti transliaciją bei balsuoti!",
-      detailsTitle: "Nuotolinio dalyvio prieigos duomenys",
-      note: "Transliacija bus pasiekiama 2027 m. balandžio 27 d. su šiuo asmeniniu žetonu arba jūsų registruotu el. paštu per https://www.azuolynasfilmfestival.lt/live.html. Sekite @azuolynas.iff.",
-      ctaText: "Atverti Tiesioginę Transliaciją"
+      sub: "AISFF | Jūsų tiesioginės transliacijos kodas",
+      preheader: "Jūsų paraiška gauta; žemiau pateikiamas asmeninis transliacijos kodas 2027 m. balandžio 27 d. renginiui.",
+      heading: "Sveiki, {{name}}",
+      body: "Paraiškoje pažymėjote, kad ceremonijoje dalyvausite nuotoliniu būdu, todėl iš anksto paruošėme jums prieigą prie tiesioginės transliacijos. Prie šio laiško pridėta PDF paraiškos kopija, atsakymą dėl atrankos atsiųsime {{responseTime}}, o renginio dieną su žemiau esančiu kodu galėsite stebėti peržiūrą ir balsuoti.",
+      detailsTitle: "Nuotolinio dalyvio duomenys",
+      note: "Transliacija vyks 2027 m. balandžio 27 d. adresu https://www.azuolynasfilmfestival.lt/live.html. Prisijungimui naudokite žetoną arba savo el. pašto adresą.",
+      ctaText: "Atverti transliacijos puslapį"
     },
     broadcastReminder: {
-      sub: "AISFF | Priminimas apie tiesioginę festivalio transliaciją",
-      preheader: "Jūsų asmeninis arba klasės transliacijos kodas, tiesioginė nuoroda ir trumpa balsavimo instrukcija.",
-      heading: "Sveiki, {{name}}!",
-      body: "Primename, kad Ąžuolyno tarptautinio mokinių filmų festivalio (AISFF) filmų peržiūra ir apdovanojimų ceremonija vyks {{eventTime}}. Žemiau rasite savo tiesioginės transliacijos kodą, nuorodą ir trumpą žiūrovų balsavimo instrukciją.",
-      detailsTitle: "Transliacijos ir balsavimo informacija",
-      note: "Kilus klausimų dėl prisijungimo ar transliacijos, rašykite el. paštu azuolynasfilmfestival@gmail.com.",
-      ctaText: "Atidaryti Tiesioginę Transliaciją"
+      sub: "AISFF | Priminimas apie tiesioginę transliaciją",
+      preheader: "Jūsų asmeninis arba klasės transliacijos kodas, tiesioginė nuoroda ir balsavimo instrukcija.",
+      heading: "Sveiki, {{name}}",
+      body: "Primename, kad Ąžuolyno tarptautinio mokinių filmų festivalio (AISFF) filmų peržiūra ir apdovanojimų ceremonija vyks {{eventTime}}. Žemiau pateikiamas jūsų transliacijos kodas, nuoroda ir trumpa balsavimo tvarka.",
+      detailsTitle: "Transliacijos ir balsavimo duomenys",
+      note: "Jei prisijungdami prie transliacijos ar balsuodami susidurtumėte su nesklandumais, rašykite adresu azuolynasfilmfestival@gmail.com.",
+      ctaText: "Atverti tiesioginę transliaciją"
     },
     userInvite: {
-      sub: "AISFF | Kvietimas prisijungti prie komandos",
-      preheader: "Jums suteikta prieiga prie AISFF festivalio valdymo platformos.",
-      heading: "Sveiki, {{name}}!",
-      body: "Jūs buvote oficialiai pakviestas prisijungti prie AISFF (Kauno tarptautinė gimnazija) valdymo sistemos komandos. Žemiau pateikiami jūsų paskyros aktyvavimo duomenys ir saugus patvirtinimo kodas.",
-      detailsTitle: "Paskyros aktyvavimo byla",
-      note: "Ši nuoroda skirta tik nurodytam asmeniui. Aktyvuokite savo paskyrą nustatydami saugų slaptažodį.",
-      ctaText: "Aktyvuoti Paskyrą Dabar"
+      sub: "AISFF | Kvietimas prisijungti prie festivalio komandos",
+      preheader: "Jums sukurtas kvietimas į AISFF administravimo portalą.",
+      heading: "Sveiki, {{name}}",
+      body: "Esate pakviestas prisijungti prie AISFF (Kauno tarptautinė gimnazija) organizacinio portalo. Žemiau pateikiama jūsų paskyros rolė ir patvirtinimo kodas paskyros aktyvavimui.",
+      detailsTitle: "Kvietimo informacija",
+      note: "Kvietimas galioja tik jūsų paskyrai. Aktyvuokite prieigą paspaudę mygtuką ir nustatę slaptažodį.",
+      ctaText: "Aktyvuoti paskyrą"
     }
   },
   en: {
     accessRequest: {
-      sub: "AISFF | New Access Request!",
-      preheader: "A new festival dashboard access request has been submitted.",
-      heading: "New Access Request Received",
-      body: "A user has submitted an access request for the festival management dashboard. Please review the applicant's credentials and determine whether to grant access.",
-      detailsTitle: "Request Details",
-      note: "You can review and manage permissions anytime in the admin panel under 'Users & Access'.",
-      ctaText: "Open Admin Dashboard"
+      sub: "AISFF | New Dashboard Access Request",
+      preheader: "A new request to access the festival administration portal has been submitted.",
+      heading: "New Access Request",
+      body: "A user has requested access to the AISFF administration portal. Please review their details and approve or decline access.",
+      detailsTitle: "Request Summary",
+      note: "You can review pending requests inside the administration portal under Users & Access.",
+      ctaText: "Open Users & Access"
     },
     accessGranted: {
-      sub: "AISFF | Dashboard Access Granted",
-      preheader: "Your access request has been approved. You can now sign in to the festival dashboard.",
-      heading: "Congratulations, {{name}}!",
-      body: "We are pleased to inform you that your request for access to the AISFF (Kaunas International Gymnasium) management platform has been approved!",
+      sub: "AISFF | Dashboard Access Approved",
+      preheader: "Your request for access to the AISFF administration portal has been approved.",
+      heading: "Hello, {{name}}",
+      body: "Your request to access the AISFF administration portal (Kaunas International Gymnasium) has been approved. Your assigned role details appear below.",
       detailsTitle: "Account Access Details",
-      note: "Sign in using your authorized email address or your linked Google account.",
-      ctaText: "Sign in to Dashboard"
+      note: "Sign in using your registered email address or the linked Google account.",
+      ctaText: "Sign In to Dashboard"
     },
     submissionReceived: {
-      sub: "AISFF | Film Submission Successfully Received!",
-      preheader: "Thank you for submitting for the theme “MY PURPOSE”! Your film entry has reached the committee.",
-      heading: "Hello, {{name}}!",
-      body: "Thank you sincerely for participating! Your entry for the festival theme “MY PURPOSE” has been safely received by the organizing committee of AISFF. A full PDF copy of your submission is attached to this email. Our jury will review your entry and get back to you {{responseTime}}.",
+      sub: "AISFF | Film Submission Received",
+      preheader: "Your entry for the theme “MY PURPOSE” has been registered. PDF copy attached.",
+      heading: "Hello, {{name}}",
+      body: "Thank you for submitting your film. Your entry for the theme “MY PURPOSE” has reached the AISFF organizing committee. A PDF copy of your submission is attached, and our team will respond {{responseTime}}.",
       detailsTitle: "Submission Summary",
-      note: "The gala screening and awards ceremony will take place at Kaunas International Gymnasium on April 27th, 2027. Watch the global live stream at https://www.azuolynasfilmfestival.lt/live.html and follow us on Instagram: @azuolynas.iff.",
-      ctaText: "Visit Festival Platform"
+      note: "The screening and awards ceremony take place on April 27, 2027 at Kaunas International Gymnasium (Vytauto pr. 50, Kaunas) and via live stream on our website.",
+      ctaText: "Visit Festival Website"
     },
     adminNotification: {
-      sub: "AISFF | New film submission received!",
-      preheader: "A new student film dossier has been registered for the theme “MY PURPOSE”.",
-      heading: "New Film Submission Registered",
-      body: "A new film has just been submitted via the official platform for the theme “MY PURPOSE”. A PDF summary is attached and all author roles, device specifications, and video verification details are listed below.",
+      sub: "AISFF | New Student Film Submission",
+      preheader: "A new film entry has been registered for the theme “MY PURPOSE”.",
+      heading: "New Film Submission Received",
+      body: "A new student entry has been submitted for the theme “MY PURPOSE”. A PDF summary is attached, and the crew credits, filming device, and video link are recorded below.",
       detailsTitle: "Applicant Dossier",
-      ctaText: "Open Admin Dashboard"
+      ctaText: "Open Admin Portal"
     },
     accepted: {
-      sub: "AISFF | Congratulations! Your Film is Accepted",
-      preheader: "Great news! Your work is officially in competition for the theme “MY PURPOSE”.",
-      heading: "Congratulations, {{name}}!",
-      body: "We are thrilled to inform you that your work has met all submission criteria (max 3 minutes runtime, captured on mobile phone/tablet, student-directed) and is officially accepted into the AISFF competition program under the theme “MY PURPOSE”!",
-      detailsTitle: "Acceptance Record",
-      note: "The full event and ceremony will take place at Kaunas International Gymnasium and stream live on our platform on April 27th, 2027. Stay tuned via Instagram @azuolynas.iff.",
-      ctaText: "Explore Competition Program"
+      sub: "AISFF | Film Accepted into Competition",
+      preheader: "Your entry meets festival criteria and is officially part of the AISFF 2027 program.",
+      heading: "Hello, {{name}}",
+      body: "Your submitted film meets all age and technical requirements and is officially accepted into the AISFF competition program under the theme “MY PURPOSE”. Your entry now advances to jury review.",
+      detailsTitle: "Acceptance Details",
+      note: "Next, our jury selects semi-finalists and finalists. The ceremony takes place on April 27, 2027 in Kaunas and on our live stream.",
+      ctaText: "View Competition Program"
     },
     semiFinalist: {
-      sub: "AISFF | Your Film is a SEMI-FINALIST!",
-      preheader: "Exciting news! The jury has selected your work among the official semi-finalists.",
-      heading: "Exciting news, {{name}}!",
-      body: "Our jury was profoundly moved by your creative voice, camera work, and narrative approach to the theme “MY PURPOSE”. Your work has officially advanced to the AISFF SEMI-FINALS!",
-      detailsTitle: "Semi-Final Status",
-      note: "Semi-final selections will be highlighted in the official festival broadcast on April 27th, 2027. Watch live at live.html and follow @azuolynas.iff.",
-      ctaText: "Follow Festival Updates"
+      sub: "AISFF | Your Film Reached the Semi-Finals",
+      preheader: "The jury has selected your film for the AISFF semi-final list.",
+      heading: "Congratulations, {{name}}",
+      body: "Our selection jury has placed your film among the AISFF semi-finalists under the theme “MY PURPOSE”. We will notify all semi-finalists before the ceremony.",
+      detailsTitle: "Semi-Final Record",
+      note: "The ceremony and live screening take place on April 27, 2027 in Kaunas and online at live.html.",
+      ctaText: "View Festival Updates"
     },
     finalist: {
-      sub: "AISFF | You have reached the FINALS!",
-      preheader: "Outstanding achievement! Your film has reached the finals and is in contention for awards.",
-      heading: "Tremendous achievement, {{name}}!",
-      body: "Warmest congratulations! Your film has officially reached the FINALS of AISFF (theme “MY PURPOSE”) and is in direct contention for handmade oak statuettes, 1st–3rd place awards, and the Audience Choice Award.",
-      detailsTitle: "Finalist Dossier",
-      note: "Award winners will be officially unveiled during the ceremony at Kaunas International Gymnasium and live stream on April 27th, 2027. Follow Instagram: @azuolynas.iff.",
-      ctaText: "View Finalist Showcase"
+      sub: "AISFF | Your Film Reached the Finals",
+      preheader: "Your film is an official AISFF finalist competing for category awards.",
+      heading: "Congratulations, {{name}}",
+      body: "Your film for “MY PURPOSE” has been selected for the AISFF finals. Finalist works are screened during the ceremony and are eligible for category honors and the Audience Choice Award.",
+      detailsTitle: "Finalist Record",
+      note: "Winners are announced on April 27, 2027 at Kaunas International Gymnasium (Vytauto pr. 50) and streamed at live.html.",
+      ctaText: "Open Finalist Program"
     },
     winner: {
-      sub: "AISFF | CONGRATULATIONS FESTIVAL LAUREATE!",
-      preheader: "Incredible victory! Your film has earned an award at AISFF.",
-      heading: "Bravo, {{name}}!",
-      body: "By the decision of our international jury and audience vote, we are deeply honoured to declare your film an official WINNER of AISFF (theme “MY PURPOSE”)! Thank you for your inspiring creativity and cinematic boldness.",
+      sub: "AISFF | Official Festival Award",
+      preheader: "Your film has been selected for an official award at AISFF 2027.",
+      heading: "Congratulations, {{name}}",
+      body: "Following the international jury evaluation and audience vote, your film has been named an official laureate of AISFF (“MY PURPOSE”). Thank you for your independent work and clear storytelling.",
       detailsTitle: "Award Record",
-      note: "Our organizing team will reach out personally regarding the delivery of your diploma, medal, and festival award. Replay will be available on live.html, follow @azuolynas.iff.",
-      ctaText: "View Winners Hall of Fame"
+      note: "Our organizing team will contact you directly to arrange delivery of your oak statuette and diploma. A replay will be available on our site.",
+      ctaText: "View Laureates Showcase"
     },
     rejected: {
-      sub: "AISFF | Update regarding your film entry",
-      preheader: "Thank you for submitting your creative work to AISFF.",
-      heading: "Hello, {{name}},",
-      body: "Thank you sincerely for sharing your story with AISFF for the theme “MY PURPOSE”. We received a record number of wonderful submissions this season. While your film was not selected for this season's shortlist, our jury was genuinely inspired by your creative passion.",
-      detailsTitle: "Selection Record",
-      note: "Keep experimenting and filming! Join our live broadcast on April 27th, 2027, and follow our community on Instagram: @azuolynas.iff.",
-      ctaText: "Visit Festival Platform"
+      sub: "AISFF | Update on Your Film Submission",
+      preheader: "Selection update regarding your entry to this season's AISFF program.",
+      heading: "Hello, {{name}}",
+      body: "Thank you for submitting your film for the theme “MY PURPOSE”. Because program slots are limited this season, your entry was not selected for the competition shortlist.",
+      detailsTitle: "Submission Record",
+      note: "If you would like to watch the selected films and awards ceremony, join the stream on April 27, 2027 on our website.",
+      ctaText: "Visit Festival Website"
     },
     eventReminder: {
-      sub: "AISFF | Festival Recording Now Available On Site!",
-      preheader: "The official festival recording and award ceremony is now published directly on our website.",
-      heading: "Hello, {{name}}!",
-      body: "The official video recording of AISFF—including student screenings and the gala award ceremony—is now live on our website!",
-      detailsTitle: "Broadcast Information",
-      note: "Sit back and enjoy the remarkable films crafted by youth creators from around the world. Instagram: @azuolynas.iff.",
-      ctaText: "Watch Festival Broadcast"
+      sub: "AISFF | Festival Screening Recording Published",
+      preheader: "The official AISFF screening and ceremony recording is now available on our site.",
+      heading: "Hello, {{name}}",
+      body: "The recording of the AISFF student film screening and awards ceremony is now available on our website, along with the full list of recognized films.",
+      detailsTitle: "Recording Details",
+      note: "If you have questions about the program or archive, please write to our organizing team.",
+      ctaText: "Watch Ceremony Recording"
     },
     remoteLivePass: {
-      sub: "AISFF | Your Live Stream Access & Personal Token",
-      preheader: "Your personal festival ceremony live stream access link and remote voting token.",
-      heading: "Hello, {{name}}!",
-      body: "Since you indicated that you are unable to attend the awards ceremony in person, we have generated your exclusive live broadcast pass. A full PDF copy of your submission is attached, and our team will respond {{responseTime}}. On April 27th, 2027, you can watch the stream and cast your vote remotely!",
-      detailsTitle: "Remote Participant Connection Details",
-      note: "The broadcast airs live on April 27th, 2027. Accessible with this personal token or your registered email at https://www.azuolynasfilmfestival.lt/live.html. Follow @azuolynas.iff.",
-      ctaText: "Open Live Stream Platform"
+      sub: "AISFF | Your Live Stream Access Code",
+      preheader: "Your submission is registered; your personal live stream code for April 27, 2027 is below.",
+      heading: "Hello, {{name}}",
+      body: "Because you chose remote attendance, we have generated your live stream access pass ahead of the event. A PDF copy of your entry is attached, we will send your selection update {{responseTime}}, and on April 27, 2027 you can use the code below to watch and vote.",
+      detailsTitle: "Remote Participant Details",
+      note: "The ceremony streams live on April 27, 2027 at https://www.azuolynasfilmfestival.lt/live.html using your token or registered email.",
+      ctaText: "Open Live Stream Page"
     },
     broadcastReminder: {
-      sub: "AISFF | Reminder: Festival Live Broadcast & Access Code",
-      preheader: "Your personal or classroom live broadcast code, direct link, and quick voting instructions.",
-      heading: "Hello, {{name}}!",
-      body: "This is a reminder that the Ąžuolynas International Students Film Festival (AISFF) film screening and awards ceremony takes place on {{eventTime}}. Below you will find your broadcast access code, direct stream link, and short instructions for audience voting.",
-      detailsTitle: "Broadcast & Voting Information",
-      note: "Need help connecting to the stream or voting? Write to us at azuolynasfilmfestival@gmail.com.",
+      sub: "AISFF | Reminder: Live Broadcast & Access Code",
+      preheader: "Your personal or classroom stream code, direct link, and quick voting instructions.",
+      heading: "Hello, {{name}}",
+      body: "This is a reminder that the Ąžuolynas International Students Film Festival (AISFF) screening and awards ceremony begins on {{eventTime}}. Below are your stream access code, direct link, and voting instructions.",
+      detailsTitle: "Broadcast & Voting Details",
+      note: "If you need help connecting to the stream or voting, contact azuolynasfilmfestival@gmail.com.",
       ctaText: "Open Live Broadcast"
     },
     userInvite: {
-      sub: "AISFF | Staff Team Invitation",
-      preheader: "You have been invited to the AISFF administration portal.",
-      heading: "Hello, {{name}}!",
-      body: "You have been officially invited to join the staff committee of AISFF at Kaunas International Gymnasium. Below are your account credentials and secure verification code.",
-      detailsTitle: "Account Activation Record",
-      note: "This invitation is personal and confidential. Please activate your account by setting a secure password.",
-      ctaText: "Activate My Account Now"
+      sub: "AISFF | Invitation to Festival Team Portal",
+      preheader: "You have been invited to join the AISFF administration portal.",
+      heading: "Hello, {{name}}",
+      body: "You have been invited to join the organizing team workspace for AISFF at Kaunas International Gymnasium. Your assigned role and verification code are listed below.",
+      detailsTitle: "Invitation Details",
+      note: "This invitation is personal to your email address. Use the button below to activate your account and set a password.",
+      ctaText: "Activate Account"
     }
   }
 };
@@ -655,7 +655,7 @@ function buildEmailDocument({ lang, preheader, statusKey, statusKicker, isAdminM
         <table role="presentation" align="center" border="0" cellspacing="0" cellpadding="0" width="600"><tr><td>
         <![endif]-->
 
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="email-shell" style="max-width: 600px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #D6D1BC; border-radius: 6px; overflow: hidden;">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" class="email-shell" style="max-width: 600px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #D6D1BC; border-radius: 4px; overflow: hidden;">
 
           <!-- DARK MATTE BRAND HEADER -->
           <tr>
@@ -673,8 +673,8 @@ function buildEmailDocument({ lang, preheader, statusKey, statusKicker, isAdminM
                     </p>
                     <p style="margin: 4px 0 0 0; font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #AEBD9F; line-height: 1.35;">
                       ${isAdminMail
-                        ? (isLt ? "Organizatorių pranešimas &middot; " : "Organizers Notice &middot; ")
-                        : "AISFF 2027 &middot; "}${isLt ? "Tema: " : "Theme: "}<strong style="color: #C2AA7E;">${isLt ? "„Mano pašaukimas“" : "“MY PURPOSE”"}</strong>
+                        ? (isLt ? "Vidinis organizatorių pranešimas &middot; AISFF 2027" : "Internal Organizers Notice &middot; AISFF 2027")
+                        : `AISFF 2027 &middot; ${isLt ? "Tema: " : "Theme: "}<strong style="color: #C2AA7E;">${isLt ? "„Mano pašaukimas“" : "“MY PURPOSE”"}</strong>`}
                     </p>
                   </td>
                 </tr>
@@ -705,18 +705,16 @@ function buildEmailDocument({ lang, preheader, statusKey, statusKicker, isAdminM
                   : "AISFF &middot; Kaunas International Gymnasium &middot; Vytauto pr. 50, Kaunas"}
               </p>
               <p style="margin: 0 0 8px 0; font-size: 12px; line-height: 1.6; color: #4A5D50;">
-                <a href="${homeUrl}" target="_blank" style="color: #234632; font-weight: 700;">${isLt ? "Svetainė" : "Website"}</a>
-                &nbsp;&middot;&nbsp;
-                <a href="${EMAIL_THEME.liveStreamUrl}" target="_blank" style="color: #8C6E49; font-weight: 700;">${isLt ? "Transliacija" : "Live Stream"}</a>
-                &nbsp;&middot;&nbsp;
-                <a href="${EMAIL_THEME.instagramUrl}" target="_blank" style="color: #234632;">${EMAIL_THEME.instagramHandle}</a>
-                &nbsp;&middot;&nbsp;
-                <a href="mailto:${EMAIL_THEME.contactEmail}" style="color: #234632;">${EMAIL_THEME.contactEmail}</a>
+                ${isAdminMail
+                  ? `<a href="${EMAIL_THEME.adminUrl}" target="_blank" style="color: #234632; font-weight: 700;">${isLt ? "Administravimo portalas" : "Admin Portal"}</a> &nbsp;&middot;&nbsp; <a href="${homeUrl}" target="_blank" style="color: #4A5D50;">${isLt ? "Vieša svetainė" : "Public Site"}</a> &nbsp;&middot;&nbsp; <a href="mailto:${EMAIL_THEME.contactEmail}" style="color: #234632;">${EMAIL_THEME.contactEmail}</a>`
+                  : `<a href="${homeUrl}" target="_blank" style="color: #234632; font-weight: 700;">${isLt ? "Svetainė" : "Website"}</a> &nbsp;&middot;&nbsp; <a href="${EMAIL_THEME.liveStreamUrl}" target="_blank" style="color: #8C6E49; font-weight: 700;">${isLt ? "Transliacija" : "Live Stream"}</a> &nbsp;&middot;&nbsp; <a href="mailto:${EMAIL_THEME.contactEmail}" style="color: #234632;">${EMAIL_THEME.contactEmail}</a>`}
               </p>
               <p style="margin: 0; font-size: 11px; color: #4A5D50;">
-                ${isLt
-                  ? "2027 m. balandžio 27 d. &middot; Šis pranešimas išsiųstas remiantis jūsų dalyvavimu festivalyje. BDAR / GDPR atitiktis užtikrinama."
-                  : "April 27, 2027 &middot; Sent regarding your festival participation or submission. GDPR compliant."}
+                ${isAdminMail
+                  ? (isLt ? "Automatinis sistemos pranešimas festivalio komandai." : "Automated system notification for festival staff.")
+                  : (isLt
+                      ? "2027 m. balandžio 27 d. &middot; Pranešimas išsiųstas pagal jūsų paraišką arba registraciją."
+                      : "April 27, 2027 &middot; Sent in connection with your festival entry or registration.")}
               </p>
             </td>
           </tr>
@@ -883,7 +881,7 @@ function generateEmailHtml(p1, p2, p3) {
       ? (isLt ? "Jūsų asmeninis / klasės transliacijos kodas" : "Your Personal / Classroom Broadcast Code")
       : (isLt ? "Jūsų transliacijos žetonas" : "Your Live Stream Pass Token");
     tokenSpotlightHtml = `
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #09140E; border: 1px solid #C2AA7E; border-radius: 6px; margin-bottom: 20px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #09140E; border: 1px solid #C2AA7E; border-radius: 4px; margin-bottom: 20px;">
         <tr>
           <td style="padding: 20px; text-align: center;">
             <p style="margin: 0 0 6px 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #AEBD9F;">
@@ -905,7 +903,7 @@ function generateEmailHtml(p1, p2, p3) {
   if (templateKey === "winner" || data.awardTitle) {
     const awardHeadline = data.awardTitle || (isLt ? "Oficialus Festivalio Laureatas" : "Official Festival Laureate");
     awardHighlightBlock = `
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #09140E; border: 1px solid #C2AA7E; border-radius: 6px; margin: 0 0 20px 0;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #09140E; border: 1px solid #C2AA7E; border-radius: 4px; margin: 0 0 20px 0;">
         <tr>
           <td style="padding: 18px 20px; text-align: center;">
             <p style="margin: 0 0 4px 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #C2AA7E; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;">
@@ -926,7 +924,7 @@ function generateEmailHtml(p1, p2, p3) {
   let customMessageBlock = "";
   if (data.customMessage) {
     customMessageBlock = `
-      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #F7F5EE; border: 1px solid #D6D1BC; border-left: 3px solid #234632; border-radius: 6px; margin: 0 0 20px 0;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #F7F5EE; border: 1px solid #D6D1BC; border-top: 2px solid #234632; border-radius: 4px; margin: 0 0 20px 0;">
         <tr>
           <td style="padding: 16px 20px;">
             <p style="margin: 0 0 6px 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; color: #234632; text-transform: uppercase; letter-spacing: 0.08em;">
@@ -959,7 +957,7 @@ function generateEmailHtml(p1, p2, p3) {
   `;
 
   const childrenHtml = `
-    <h1 style="margin: 0 0 12px 0; font-family: Arial, Helvetica, sans-serif; font-size: 24px; font-weight: 700; color: #1A261E; line-height: 1.25;">
+    <h1 style="margin: 0 0 12px 0; font-family: Arial, Helvetica, sans-serif; font-size: 23px; font-weight: 700; letter-spacing: -0.015em; color: #1A261E; line-height: 1.25;">
       ${headingText}
     </h1>
     <p style="margin: 0 0 22px 0; font-family: Arial, Helvetica, sans-serif; font-size: 15px; color: #4A5D50; line-height: 1.65;">
@@ -969,7 +967,7 @@ function generateEmailHtml(p1, p2, p3) {
     ${awardHighlightBlock}
     ${tokenSpotlightHtml}
 
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #F7F5EE; border: 1px solid #D6D1BC; border-radius: 6px; margin-bottom: 24px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #F7F5EE; border: 1px solid #D6D1BC; border-radius: 4px; margin-bottom: 24px;">
       <tr>
         <td class="section-pad" style="padding: 18px 20px;">
           <p style="margin: 0 0 8px 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #234632;">
@@ -1060,7 +1058,7 @@ function generateAdminNotificationHtml(p1, p2, p3) {
       ${escapeHtml(t.body)}
     </p>
 
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #F7F5EE; border: 1px solid #D6D1BC; border-radius: 6px; margin-bottom: 22px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #F7F5EE; border: 1px solid #D6D1BC; border-radius: 4px; margin-bottom: 22px;">
       <tr>
         <td class="section-pad" style="padding: 18px 20px;">
           <p style="margin: 0 0 8px 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #234632;">
@@ -1144,7 +1142,7 @@ function generateInviteEmailHtml(p1, p2, p3) {
       ${escapeHtml(t.body)}
     </p>
 
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #09140E; border: 1px solid #C2AA7E; border-radius: 6px; margin-bottom: 20px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #09140E; border: 1px solid #C2AA7E; border-radius: 4px; margin-bottom: 20px;">
       <tr>
         <td style="padding: 20px; text-align: center;">
           <p style="margin: 0 0 6px 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #AEBD9F;">
@@ -1160,7 +1158,7 @@ function generateInviteEmailHtml(p1, p2, p3) {
       </tr>
     </table>
 
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #F7F5EE; border: 1px solid #D6D1BC; border-radius: 6px; margin-bottom: 24px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #F7F5EE; border: 1px solid #D6D1BC; border-radius: 4px; margin-bottom: 24px;">
       <tr>
         <td class="section-pad" style="padding: 18px 20px;">
           <p style="margin: 0 0 8px 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #234632;">
@@ -1228,7 +1226,7 @@ function generateAccessRequestEmailHtml(p1, p2, p3) {
       ${escapeHtml(t.body)}
     </p>
 
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #F7F5EE; border: 1px solid #D6D1BC; border-radius: 6px; margin-bottom: 24px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #F7F5EE; border: 1px solid #D6D1BC; border-radius: 4px; margin-bottom: 24px;">
       <tr>
         <td class="section-pad" style="padding: 18px 20px;">
           <p style="margin: 0 0 8px 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #234632;">
@@ -1296,7 +1294,7 @@ function generateAccessGrantedEmailHtml(p1, p2, p3) {
       ${escapeHtml(t.body)}
     </p>
 
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #F7F5EE; border: 1px solid #D6D1BC; border-radius: 6px; margin-bottom: 24px;">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color: #F7F5EE; border: 1px solid #D6D1BC; border-radius: 4px; margin-bottom: 24px;">
       <tr>
         <td class="section-pad" style="padding: 18px 20px;">
           <p style="margin: 0 0 8px 0; font-family: Arial, Helvetica, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #234632;">
@@ -1361,35 +1359,115 @@ function generateSubmissionPlainText(p1, p2, p3) {
   const { templateKey, lang, data } = normalizeParams(p1, p2, p3, "submissionReceived");
   const isLt = lang === "lt";
   const directorName = data.directorName || [data.directorFirstName, data.directorLastName].filter(Boolean).join(" ") || data.name || "-";
+  const texts = emailTexts[lang] || emailTexts.lt;
+  const t = texts[templateKey] || texts.submissionReceived;
+  const responseTime = data.responseTimeText || (isLt ? "per 5 darbo dienas" : "within 5 business days");
+  const eventTimeDisplay = data.eventTime || data.eventDate || (isLt ? EMAIL_THEME.eventDateLt : EMAIL_THEME.eventDateEn);
+
   if (templateKey === "broadcastReminder") {
-    const eventTimeDisplay = data.eventTime || data.eventDate || (isLt ? EMAIL_THEME.eventDateLt : EMAIL_THEME.eventDateEn);
     const streamUrl = data.liveStreamUrl || data.streamLink || (data.liveToken ? `${EMAIL_THEME.liveStreamUrl}?t=${encodeURIComponent(data.liveToken)}` : EMAIL_THEME.liveStreamUrl);
     const votingUrl = `${EMAIL_THEME.siteUrl}voting.html`;
     return [
       isLt ? "AISFF | Priminimas apie tiesioginę transliaciją" : "AISFF | Festival Live Broadcast Reminder",
       "================================================================",
-      isLt ? `Sveiki, ${directorName}!` : `Hello, ${directorName}!`,
+      isLt ? `Sveiki, ${directorName}` : `Hello, ${directorName}`,
+      "",
+      t.body.replace("{{eventTime}}", eventTimeDisplay),
       "",
       `${isLt ? "Renginio laikas" : "Event time"}: ${eventTimeDisplay}`,
       data.liveToken ? `${isLt ? "Transliacijos kodas" : "Broadcast code"}: ${data.liveToken}` : null,
       `${isLt ? "Tiesioginė transliacija" : "Direct stream link"}: ${streamUrl}`,
       `${isLt ? "Žiūrovų balsavimas" : "Audience voting"}: ${isLt ? `atidarykite ${votingUrl} ir balsuokite savo kategorijoje (1 balsas iš įrenginio).` : `open ${votingUrl} and cast one vote per device in your category.`}`,
-      data.customMessage ? `${isLt ? "Papildoma pastaba" : "Note"}: ${data.customMessage}` : null,
+      data.customMessage ? `${isLt ? "Pastaba" : "Note"}: ${data.customMessage}` : null,
       "",
       `${isLt ? "Pagalba" : "Help contact"}: ${EMAIL_THEME.contactEmail}`
     ].filter(Boolean).join("\n");
   }
+
+  if (templateKey === "userInvite") {
+    const invitee = [data.name || "", data.surname || ""].filter(Boolean).join(" ") || directorName;
+    const inviteUrl = data.inviteUrl || `${EMAIL_THEME.adminUrl}?invite_token=${encodeURIComponent(data.token || "")}&code=${encodeURIComponent(data.code || "")}`;
+    return [
+      t.sub,
+      "================================================================",
+      t.heading.replace("{{name}}", invitee),
+      "",
+      t.body,
+      "",
+      `${isLt ? "El. paštas" : "Email"}: ${data.email || "-"}`,
+      `${isLt ? "Rolė" : "Role"}: ${data.role || "moderator"}`,
+      data.code ? `${isLt ? "Patvirtinimo kodas" : "Verification code"}: ${data.code}` : null,
+      `${isLt ? "Aktyvavimo nuoroda" : "Activation link"}: ${inviteUrl}`,
+      "",
+      `AISFF · ${EMAIL_THEME.contactEmail}`
+    ].filter(Boolean).join("\n");
+  }
+
+  if (templateKey === "accessRequest") {
+    return [
+      t.sub,
+      "================================================================",
+      t.heading,
+      "",
+      t.body,
+      "",
+      `${isLt ? "Pareiškėjas" : "Applicant"}: ${data.name || "-"}`,
+      `${isLt ? "El. paštas" : "Email"}: ${data.email || "-"}`,
+      `${isLt ? "Priežastis" : "Reason"}: ${data.reason || "-"}`,
+      `${isLt ? "Portalas" : "Admin portal"}: ${data.adminUrl || EMAIL_THEME.adminUrl}`,
+      "",
+      `AISFF · ${EMAIL_THEME.contactEmail}`
+    ].filter(Boolean).join("\n");
+  }
+
+  if (templateKey === "accessGranted") {
+    return [
+      t.sub,
+      "================================================================",
+      t.heading.replace("{{name}}", directorName),
+      "",
+      t.body,
+      "",
+      `${isLt ? "Paskyros el. paštas" : "Account email"}: ${data.email || "-"}`,
+      `${isLt ? "Rolė" : "Assigned role"}: ${data.role || "-"}`,
+      `${isLt ? "Prisijungimas" : "Sign in"}: ${data.adminUrl || EMAIL_THEME.adminUrl}`,
+      "",
+      `AISFF · ${EMAIL_THEME.contactEmail}`
+    ].filter(Boolean).join("\n");
+  }
+
+  if (["accepted", "semiFinalist", "finalist", "winner", "rejected", "eventReminder"].includes(templateKey)) {
+    const defaultHomeUrl = isLt ? `${EMAIL_THEME.siteUrl}lt/` : `${EMAIL_THEME.siteUrl}en/`;
+    const actionUrl = data.ctaUrl || data.liveStreamUrl || data.streamLink || defaultHomeUrl;
+    return [
+      getEmailSubject(templateKey, lang, data),
+      "================================================================",
+      t.heading.replace("{{name}}", directorName),
+      "",
+      t.body.replace("{{responseTime}}", responseTime).replace("{{eventTime}}", eventTimeDisplay),
+      "",
+      data.filmTitle ? `${isLt ? "Filmas" : "Film"}: „${data.filmTitle}“` : null,
+      data.category ? `${isLt ? "Kategorija" : "Category"}: ${data.category}` : null,
+      data.awardTitle ? `${isLt ? "Apdovanojimas" : "Award"}: ${data.awardTitle}` : null,
+      data.juryPlace ? `${isLt ? "Komisijos vieta" : "Jury Ranking"}: ${data.juryPlace}` : null,
+      data.customMessage ? `${isLt ? "Komisijos pastaba" : "Committee Note"}: ${data.customMessage}` : null,
+      "",
+      `${isLt ? "Ceremonija" : "Ceremony"}: ${isLt ? `${EMAIL_THEME.eventDateLt} · ${EMAIL_THEME.venueLt}` : `${EMAIL_THEME.eventDateEn} · ${EMAIL_THEME.venueEn}`}`,
+      `${isLt ? "Nuoroda" : "Link"}: ${actionUrl}`,
+      `AISFF · www.azuolynasfilmfestival.lt · ${EMAIL_THEME.contactEmail}`
+    ].filter(Boolean).join("\n");
+  }
+
   const cameraName = data.cameraOperatorName || [data.cameraOperatorFirstName, data.cameraOperatorLastName].filter(Boolean).join(" ") || "-";
   const ideaName = data.ideaAuthorName || [data.ideaAuthorFirstName, data.ideaAuthorLastName].filter(Boolean).join(" ") || "-";
   const writerName = data.screenwriterName || [data.screenwriterFirstName, data.screenwriterLastName].filter(Boolean).join(" ") || "-";
   const sizeMb = data.videoSizeBytes ? `${(Number(data.videoSizeBytes) / (1024 * 1024)).toFixed(2)} MB` : "-";
-  const responseTime = data.responseTimeText || (isLt ? "per 5 darbo dienas" : "within 5 business days");
   const isAdmin = templateKey === "adminNotification";
 
   const lines = [
     isLt
-      ? (isAdmin ? "AISFF 2027 | Nauja dalyvio paraiška festivaliui („Mano pašaukimas“)" : "AISFF 2027 | Jūsų filmo paraiška sėkmingai gauta („Mano pašaukimas“)")
-      : (isAdmin ? "AISFF 2027 | New Film Submission Dossier (MY PURPOSE)" : "AISFF 2027 | Film Submission Successfully Received (MY PURPOSE)"),
+      ? (isAdmin ? "AISFF 2027 | Nauja dalyvio paraiška („Mano pašaukimas“)" : "AISFF 2027 | Filmo paraiška gauta („Mano pašaukimas“)")
+      : (isAdmin ? "AISFF 2027 | New Film Submission Dossier (MY PURPOSE)" : "AISFF 2027 | Film Submission Received (MY PURPOSE)"),
     "================================================================",
     `${isLt ? "Paraiškos ID" : "Submission ID"}: ${data.id || "-"}`,
     `${isLt ? "Pateikimo data" : "Submitted At"}: ${data.submittedAt || new Date().toISOString()}`,
@@ -1421,7 +1499,7 @@ function generateSubmissionPlainText(p1, p2, p3) {
     `${isLt ? "Dydis" : "File Size"}: ${sizeMb}`,
     `${isLt ? "Raiška" : "Resolution"}: ${data.videoResolution || "-"}`,
     `${isLt ? "Nuoroda / URL" : "Video URL"}: ${data.videoUrl || "-"}`,
-    data.storagePath ? `${isLt ? "Saugyklos kelias" : "Storage Path"}: ${data.storagePath}` : null,
+    isAdmin && data.storagePath ? `${isLt ? "Saugyklos kelias" : "Storage Path"}: ${data.storagePath}` : null,
     "",
     isLt ? "--- DALYVAVIMAS IR VIETA ---" : "--- CEREMONY & VENUE ---",
     `${isLt ? "Dalyvavimas (RSVP)" : "Attendance"}: ${data.attendanceType === "remote" ? (isLt ? "Nuotolinis stebėtojas" : "Remote participant") : (isLt ? "Dalyvaus gyvai" : "Attending in person")}`,
@@ -1429,7 +1507,7 @@ function generateSubmissionPlainText(p1, p2, p3) {
     data.liveToken ? `${isLt ? "Transliacijos žetonas" : "Live Stream Token"}: ${data.liveToken}` : null,
     data.liveStreamUrl ? `${isLt ? "Transliacijos nuoroda" : "Live Stream URL"}: ${data.liveStreamUrl}` : null,
     "",
-    isLt ? "AISFF · www.azuolynasfilmfestival.lt · azuolynasfilmfestival@gmail.com" : "AISFF · www.azuolynasfilmfestival.lt · azuolynasfilmfestival@gmail.com"
+    "AISFF · www.azuolynasfilmfestival.lt · azuolynasfilmfestival@gmail.com"
   ].filter(Boolean);
 
   return lines.join("\n");

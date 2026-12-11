@@ -1008,9 +1008,10 @@
                 <path class="checkmark-check" d="M14 27l8 8 16-16"/>
               </svg>
               <h3 style="color:var(--text-color); margin-bottom:8px;">Entry Received Successfully!</h3>
-              <p style="color:var(--text-muted); font-size:0.92rem; max-width:480px; margin:0 auto 20px auto;">
+              <p style="color:var(--text-muted); font-size:0.92rem; max-width:480px; margin:0 auto 18px auto;">
                 Thank you sincerely. Your film has reached our festival organizing committee. Please check your email for confirmation.
               </p>
+              <div id="successMetaSummary" class="success-meta-summary d-none"></div>
               <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:12px;">
                 <button type="button" class="btn-solid btn-sm" id="downloadSuccessPdfBtn" style="min-height:44px;">Download PDF copy</button>
                 <button type="button" class="btn-outline btn-sm" style="min-height:44px;" onclick="resetFormView()">Submit Another Film</button>
@@ -1226,25 +1227,25 @@
                   <label style="font-weight: 700; color: var(--text-color); margin-bottom: 8px; display: block;">
                     Ceremony Attendance (RSVP) *
                   </label>
-                  <div class="rsvp-options-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px;">
-                    <label class="rsvp-card-option" style="cursor: pointer; border: 1px solid rgba(111,165,138,0.3); border-radius: var(--radius-sm); padding: 14px 16px; background: rgba(12,38,32,0.45); display: flex; align-items: flex-start; gap: 12px; transition: all 0.2s ease;">
-                      <input type="radio" name="attendanceType" id="rsvpInPersonEn" value="in_person" checked required style="margin-top: 3px; accent-color: var(--accent-color);">
-                      <div style="flex:1;">
-                        <div style="display:flex; align-items:center; gap:8px; margin-bottom:2px;">
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent-light); flex-shrink:0;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-                          <strong style="color: var(--text-color); font-size: 0.95rem;">Attending in person (on site)</strong>
+                  <div class="rsvp-options-grid">
+                    <label class="rsvp-card-option">
+                      <input type="radio" name="attendanceType" id="rsvpInPersonEn" value="in_person" checked required class="rsvp-card-radio">
+                      <div class="rsvp-card-body">
+                        <div class="rsvp-card-head">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="rsvp-card-icon"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                          <strong>Attending in person (on site)</strong>
                         </div>
-                        <span style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.35; display: block; margin-top: 4px;">I will attend the award ceremony at Kaunas International Gymnasium</span>
+                        <span class="rsvp-card-desc">I will attend the award ceremony at Kaunas International Gymnasium</span>
                       </div>
                     </label>
-                    <label class="rsvp-card-option" style="cursor: pointer; border: 1px solid rgba(111,165,138,0.3); border-radius: var(--radius-sm); padding: 14px 16px; background: rgba(12,38,32,0.45); display: flex; align-items: flex-start; gap: 12px; transition: all 0.2s ease;">
-                      <input type="radio" name="attendanceType" id="rsvpRemoteEn" value="remote" required style="margin-top: 3px; accent-color: var(--accent-color);">
-                      <div style="flex:1;">
-                        <div style="display:flex; align-items:center; gap:8px; margin-bottom:2px;">
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent-light); flex-shrink:0;"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
-                          <strong style="color: var(--text-color); font-size: 0.95rem;">Cannot attend in person</strong>
+                    <label class="rsvp-card-option">
+                      <input type="radio" name="attendanceType" id="rsvpRemoteEn" value="remote" required class="rsvp-card-radio">
+                      <div class="rsvp-card-body">
+                        <div class="rsvp-card-head">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="rsvp-card-icon"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+                          <strong>Cannot attend in person</strong>
                         </div>
-                        <span style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.35; display: block; margin-top: 4px;">Contestant / remote viewer (I will receive a live stream link with a personal token)</span>
+                        <span class="rsvp-card-desc">Contestant / remote viewer (I will receive a live stream link with a personal token)</span>
                       </div>
                     </label>
                   </div>
@@ -1319,10 +1320,10 @@
                       <span id="videoValidationStatusBadge" class="video-validation-badge is-pending">Awaiting video</span>
                     </div>
                     <ul id="videoValidationChecklist" class="validation-checklist">
-                      <li class="validation-check-item"><span>• Allowed formats: MP4, MOV or WEBM</span></li>
-                      <li class="validation-check-item"><span>• Maximum runtime: strictly up to 180s (3 mins)</span></li>
-                      <li class="validation-check-item"><span>• File size: unlimited (any size accepted if format matches)</span></li>
-                      <li class="validation-check-item"><span>• Minimum resolution: 320×240 px</span></li>
+                      <li class="validation-check-item"><span>&middot; Allowed formats: MP4, MOV or WEBM</span></li>
+                      <li class="validation-check-item"><span>&middot; Maximum runtime: strictly up to 180s (3 mins)</span></li>
+                      <li class="validation-check-item"><span>&middot; File size: unlimited (any size accepted if format matches)</span></li>
+                      <li class="validation-check-item"><span>&middot; Minimum resolution: 320&times;240 px</span></li>
                     </ul>
                   </div>
 
@@ -3359,6 +3360,29 @@
               submittedAt: new Date().toISOString()
             };
 
+            const summaryEl = document.getElementById("successMetaSummary");
+            if (summaryEl) {
+              const rows = [
+                ["Film:", filmTitle || "—"],
+                ["Filmmaker:", name || "—"],
+                ["Reference ID:", lastSubmittedRecord.id || "—"]
+              ];
+              const sampleDiv = typeof document.createElement === "function" ? document.createElement("div") : null;
+              if (sampleDiv && typeof sampleDiv.appendChild === "function" && typeof document.createTextNode === "function" && typeof summaryEl.appendChild === "function") {
+                summaryEl.textContent = "";
+                rows.forEach(([lbl, val]) => {
+                  const row = document.createElement("div");
+                  const strong = document.createElement("strong");
+                  strong.textContent = lbl + " ";
+                  row.appendChild(strong);
+                  row.appendChild(document.createTextNode(val));
+                  summaryEl.appendChild(row);
+                });
+              } else {
+                summaryEl.textContent = rows.map(([lbl, val]) => `${lbl} ${val}`).join(" · ");
+              }
+              summaryEl.classList.remove("d-none");
+            }
             form.classList.add("d-none");
             formSuccessDisplay.classList.remove("d-none");
             if (submitResp && submitResp.emailErrors && submitResp.emailErrors.length > 0) {
