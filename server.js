@@ -1331,40 +1331,38 @@ app.use((req, res, next) => {
   <title>Profilaktikos Režimas &bull; Ąžuolynas Film Fest</title>
   <link rel="icon" type="image/png" href="/public/assets/aistudio/IMG_7102_3932b9fb.png">
   <link rel="apple-touch-icon" href="/public/assets/aistudio/IMG_7102_3932b9fb.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/tokens.css">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: linear-gradient(165deg, #09140E 0%, #0E1F16 55%, #1B3A29 100%);
-      background-color: #09140E;
-      color: #DDE3D0;
-      font-family: 'Schibsted Grotesk', system-ui, sans-serif;
+      background: var(--gradient-stage);
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      padding: var(--space-3);
       line-height: 1.5;
     }
     .m-card {
-      background: #102218;
-      border: 1px solid #234632;
-      border-radius: 6px;
-      padding: 40px 32px;
+      background: var(--surface);
+      border: 1px solid var(--moss);
+      border-radius: var(--radius);
+      padding: var(--space-5) var(--space-4);
       max-width: 540px;
       width: 100%;
       text-align: center;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+      box-shadow: none;
     }
     .m-logo-badge {
       width: 68px;
       height: 68px;
-      border-radius: 6px;
+      border-radius: var(--radius);
       margin: 0 auto 18px;
-      border: 1px solid #C2AA7E;
-      background: #F4F1E6;
+      border: 1px solid var(--oak);
+      background: var(--surface-card);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -1379,34 +1377,34 @@ app.use((req, res, next) => {
     .m-badge {
       display: inline-block;
       background: rgba(194, 170, 126, 0.14);
-      border: 1px solid #8C6E49;
-      color: #C2AA7E;
+      border: 1px solid var(--bark);
+      color: var(--oak);
       font-size: 0.75rem;
       font-weight: 700;
       letter-spacing: 0.1em;
       text-transform: uppercase;
       padding: 4px 12px;
-      border-radius: 4px;
-      margin-bottom: 16px;
+      border-radius: var(--radius);
+      margin-bottom: var(--space-2);
     }
     .m-title {
-      font-family: 'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;
+      font-family: var(--font-heading);
       font-size: 1.65rem;
       font-weight: 700;
-      color: #DDE3D0;
+      color: var(--text);
       margin-bottom: 12px;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.02em;
     }
     .m-desc {
       font-size: 0.95rem;
-      color: #9FB09D;
-      margin-bottom: 24px;
+      color: var(--muted);
+      margin-bottom: var(--space-3);
       line-height: 1.6;
     }
     .m-footer {
       font-size: 0.8rem;
-      color: #7FA67E;
-      border-top: 1px solid #234632;
+      color: var(--leaf);
+      border-top: 1px solid var(--moss);
       padding-top: 18px;
       display: flex;
       justify-content: space-between;
@@ -1415,10 +1413,10 @@ app.use((req, res, next) => {
       gap: 10px;
     }
     .m-admin-link {
-      color: #C2AA7E;
+      color: var(--oak);
       text-decoration: underline;
       font-weight: 600;
-      transition: opacity 0.2s;
+      transition: opacity var(--motion-fast) var(--ease-out);
     }
     .m-admin-link:hover {
       opacity: 0.85;
@@ -1901,25 +1899,32 @@ app.post('/api/admin/email/test', async (req, res) => {
     const testHtml = `
 <!DOCTYPE html>
 <html lang="lt">
-<head><meta charset="UTF-8"><title>Bandomasis Laiškas &bull; Ąžuolynas Film Fest</title></head>
-<body style="margin:0; padding:0; background-color:#F4F1E6; font-family:Arial, Helvetica, sans-serif; color:#1A261E;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#F4F1E6; padding:32px 16px;">
+<head>
+  <meta charset="UTF-8">
+  <title>Bandomasis Laiškas &bull; Ąžuolynas Film Fest</title>
+  <style>
+    @font-face { font-family: 'Bricolage Grotesque'; font-weight: 700; src: url('https://www.azuolynasfilmfestival.lt/fonts/bricolage-grotesque-700-latin-ext.woff2') format('woff2'); }
+    @font-face { font-family: 'Schibsted Grotesk'; font-weight: 400 700; src: url('https://www.azuolynasfilmfestival.lt/fonts/schibsted-grotesk-var-latin-ext.woff2') format('woff2'); }
+  </style>
+</head>
+<body style="margin:0; padding:0; background-color:#09140E; font-family:'Schibsted Grotesk', sans-serif; color:#DDE3D0;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#09140E; padding:32px 16px;">
     <tr><td align="center">
-      <table width="560" cellpadding="0" cellspacing="0" style="background:#FFFFFF; border:1px solid #D6D1BC; border-radius:6px; overflow:hidden; text-align:left;">
+      <table width="560" cellpadding="0" cellspacing="0" style="background:#102218; border:1px solid #234632; border-radius:4px; overflow:hidden; text-align:left;">
         <tr><td align="center" style="background:#09140E; border-bottom:3px solid #C2AA7E; padding:24px 28px;">
           <img src="https://www.azuolynasfilmfestival.lt/assets/azuolynas-logo-tamsiam-fonui.png" alt="AISFF" width="60" height="53" style="display:block; margin:0 auto; border:0;">
-          <h2 style="color:#DDE3D0; margin:12px 0 4px 0; letter-spacing:0.02em; font-family:Arial, Helvetica, sans-serif;">AISFF</h2>
-          <p style="color:#AEBD9F; margin:0; font-size:0.85rem;">Sistemos El. Pašto Tarnybos Patikrinimas</p>
+          <h2 style="color:#DDE3D0; margin:12px 0 4px 0; letter-spacing:-0.02em; font-family:'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;">AISFF</h2>
+          <p style="color:#9FB09D; margin:0; font-size:0.85rem;">Sistemos El. Pašto Tarnybos Patikrinimas</p>
         </td></tr>
-        <tr><td style="padding:28px; line-height:1.6; font-size:0.95rem; color:#1A261E;">
+        <tr><td style="padding:28px; line-height:1.6; font-size:0.95rem; color:#DDE3D0;">
           <p style="margin-top:0;">Sveiki!</p>
-          <p>Tai yra sėkmingas bandomasis pranešimas iš <strong>AISFF</strong> serverio el. pašto siuntėjo tarnybos.</p>
-          <div style="background:#F7F5EE; border:1px solid #D6D1BC; border-radius:4px; padding:16px; margin:20px 0;">
-            <p style="margin:0 0 6px 0; font-size:0.85rem; color:#4A5D50;">SMTP Tarnyba: <strong style="color:#234632;">${cfg.host}:${cfg.port}</strong></p>
-            <p style="margin:0 0 6px 0; font-size:0.85rem; color:#4A5D50;">Siuntėjo adresas: <strong style="color:#1A261E;">${cfg.user}</strong></p>
-            <p style="margin:0; font-size:0.85rem; color:#4A5D50;">Išsiuntimo laikas: <strong style="color:#1A261E;">${new Date().toLocaleString('lt-LT')}</strong></p>
+          <p style="color:#9FB09D;">Tai yra sėkmingas bandomasis pranešimas iš <strong style="color:#DDE3D0;">AISFF</strong> serverio el. pašto siuntėjo tarnybos.</p>
+          <div style="background:#0D1B13; border:1px solid #234632; border-radius:4px; padding:16px; margin:20px 0;">
+            <p style="margin:0 0 6px 0; font-size:0.85rem; color:#9FB09D;">SMTP Tarnyba: <strong style="color:#C2AA7E;">${cfg.host}:${cfg.port}</strong></p>
+            <p style="margin:0 0 6px 0; font-size:0.85rem; color:#9FB09D;">Siuntėjo adresas: <strong style="color:#DDE3D0;">${cfg.user}</strong></p>
+            <p style="margin:0; font-size:0.85rem; color:#9FB09D;">Išsiuntimo laikas: <strong style="color:#DDE3D0;">${new Date().toLocaleString('lt-LT')}</strong></p>
           </div>
-          <p style="font-size:0.85rem; color:#4A5D50; margin-bottom:0;">Jei gavote šį laišką, el. pašto siuntėjas veikia nepriekaištingai.</p>
+          <p style="font-size:0.85rem; color:#9FB09D; margin-bottom:0;">Jei gavote šį laišką, el. pašto siuntėjas veikia nepriekaištingai.</p>
         </td></tr>
       </table>
     </td></tr>
@@ -3255,36 +3260,40 @@ app.post('/api/admin/users/send-password-reset', async (req, res) => {
 <head>
   <meta charset="UTF-8">
   <title>Slaptažodžio nustatymas &bull; Ąžuolynas Film Fest</title>
+  <style>
+    @font-face { font-family: 'Bricolage Grotesque'; font-weight: 700; src: url('https://www.azuolynasfilmfestival.lt/fonts/bricolage-grotesque-700-latin-ext.woff2') format('woff2'); }
+    @font-face { font-family: 'Schibsted Grotesk'; font-weight: 400 700; src: url('https://www.azuolynasfilmfestival.lt/fonts/schibsted-grotesk-var-latin-ext.woff2') format('woff2'); }
+  </style>
 </head>
-<body style="margin:0; padding:0; background-color:#F4F1E6; font-family:Arial, Helvetica, sans-serif; color:#1A261E;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#F4F1E6; padding:32px 16px;">
+<body style="margin:0; padding:0; background-color:#09140E; font-family:'Schibsted Grotesk', sans-serif; color:#DDE3D0;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#09140E; padding:32px 16px;">
     <tr>
       <td align="center">
-        <table width="560" cellpadding="0" cellspacing="0" style="background:#FFFFFF; border:1px solid #D6D1BC; border-radius:6px; overflow:hidden; text-align:left;">
+        <table width="560" cellpadding="0" cellspacing="0" style="background:#102218; border:1px solid #234632; border-radius:4px; overflow:hidden; text-align:left;">
           <tr>
             <td align="center" style="background:#09140E; border-bottom:3px solid #C2AA7E; padding:24px 28px;">
               <img src="https://www.azuolynasfilmfestival.lt/assets/azuolynas-logo-tamsiam-fonui.png" alt="AISFF" width="60" height="53" style="display:block; margin:0 auto; border:0;">
-              <h2 style="color:#DDE3D0; margin:12px 0 4px 0; font-size:1.35rem; letter-spacing:0.02em; font-family:Arial, Helvetica, sans-serif;">AISFF</h2>
-              <p style="color:#AEBD9F; margin:0; font-size:0.85rem;">Administravimo Portalo Slaptažodžio Atstatymas</p>
+              <h2 style="color:#DDE3D0; margin:12px 0 4px 0; font-size:1.35rem; letter-spacing:-0.02em; font-family:'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;">AISFF</h2>
+              <p style="color:#9FB09D; margin:0; font-size:0.85rem;">Administravimo Portalo Slaptažodžio Atstatymas</p>
             </td>
           </tr>
           <tr>
-            <td style="padding:28px; font-size:0.95rem; line-height:1.6; color:#1A261E;">
+            <td style="padding:28px; font-size:0.95rem; line-height:1.6; color:#DDE3D0;">
               <p style="margin-top:0;">Sveiki, <strong>${userName}</strong>!</p>
-              <p>Jūsų paskyrai <strong>${cleanEmail}</strong> buvo sugeneruota saugi slaptažodžio atstatymo nuoroda. Spustelėkite žemiau esantį mygtuką, kad nustatytumėte naują slaptažodį:</p>
+              <p style="color:#9FB09D;">Jūsų paskyrai <strong style="color:#DDE3D0;">${cleanEmail}</strong> buvo sugeneruota saugi slaptažodžio atstatymo nuoroda. Spustelėkite žemiau esantį mygtuką, kad nustatytumėte naują slaptažodį:</p>
               <div style="text-align:center; margin:26px 0;">
                 <a href="${resetUrl}" style="background:#C2AA7E; border:1px solid #8C6E49; color:#09140E; font-weight:700; text-decoration:none; padding:12px 28px; border-radius:4px; display:inline-block; font-size:0.95rem;">
                   Nustatyti Naują Slaptažodį
                 </a>
               </div>
-              <p style="font-size:0.82rem; color:#4A5D50;">Arba nukopijuokite šią nuorodą į naršyklę:<br><a href="${resetUrl}" style="color:#234632; word-break:break-all;">${resetUrl}</a></p>
-              <div style="background:#F7F5EE; border:1px solid #D6D1BC; border-radius:4px; padding:10px 14px; margin:20px 0 0 0; font-size:0.82rem; color:#4A5D50;">
-                Nuoroda galioja <strong style="color:#1A261E;">24 valandas</strong>. Jei jūs neprašėte slaptažodžio keitimo, ignoruokite šį laišką.
+              <p style="font-size:0.82rem; color:#9FB09D;">Arba nukopijuokite šią nuorodą į naršyklę:<br><a href="${resetUrl}" style="color:#C2AA7E; word-break:break-all;">${resetUrl}</a></p>
+              <div style="background:#0D1B13; border:1px solid #234632; border-radius:4px; padding:10px 14px; margin:20px 0 0 0; font-size:0.82rem; color:#9FB09D;">
+                Nuoroda galioja <strong style="color:#DDE3D0;">24 valandas</strong>. Jei jūs neprašėte slaptažodžio keitimo, ignoruokite šį laišką.
               </div>
             </td>
           </tr>
           <tr>
-            <td style="background:#F7F5EE; border-top:1px solid #D6D1BC; padding:16px 28px; font-size:0.75rem; color:#4A5D50; text-align:center;">
+            <td style="background:#09140E; border-top:1px solid #234632; padding:16px 28px; font-size:0.75rem; color:#9FB09D; text-align:center;">
               Kauno Tarptautinė Gimnazija &bull; Ąžuolynas International Students Film Festival
             </td>
           </tr>
@@ -3423,25 +3432,32 @@ app.post('/api/admin/users/resend-verification', async (req, res) => {
     const verifyEmailHtml = `
 <!DOCTYPE html>
 <html lang="lt">
-<head><meta charset="UTF-8"><title>Patvirtinkite el. paštą &bull; Ąžuolynas Film Fest</title></head>
-<body style="margin:0; padding:0; background-color:#F4F1E6; font-family:Arial, Helvetica, sans-serif; color:#1A261E;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#F4F1E6; padding:32px 16px;">
+<head>
+  <meta charset="UTF-8">
+  <title>Patvirtinkite el. paštą &bull; Ąžuolynas Film Fest</title>
+  <style>
+    @font-face { font-family: 'Bricolage Grotesque'; font-weight: 700; src: url('https://www.azuolynasfilmfestival.lt/fonts/bricolage-grotesque-700-latin-ext.woff2') format('woff2'); }
+    @font-face { font-family: 'Schibsted Grotesk'; font-weight: 400 700; src: url('https://www.azuolynasfilmfestival.lt/fonts/schibsted-grotesk-var-latin-ext.woff2') format('woff2'); }
+  </style>
+</head>
+<body style="margin:0; padding:0; background-color:#09140E; font-family:'Schibsted Grotesk', sans-serif; color:#DDE3D0;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#09140E; padding:32px 16px;">
     <tr><td align="center">
-      <table width="560" cellpadding="0" cellspacing="0" style="background:#FFFFFF; border:1px solid #D6D1BC; border-radius:6px; overflow:hidden; text-align:left;">
+      <table width="560" cellpadding="0" cellspacing="0" style="background:#102218; border:1px solid #234632; border-radius:4px; overflow:hidden; text-align:left;">
         <tr><td align="center" style="background:#09140E; border-bottom:3px solid #C2AA7E; padding:24px 28px;">
           <img src="https://www.azuolynasfilmfestival.lt/assets/azuolynas-logo-tamsiam-fonui.png" alt="AISFF" width="58" height="51" style="display:block; margin:0 auto 10px auto; border:0;">
-          <h2 style="color:#DDE3D0; margin:0; font-family:Arial, Helvetica, sans-serif;">Ąžuolynas Film Fest</h2>
-          <p style="color:#AEBD9F; margin:4px 0 0 0; font-size:0.85rem;">El. Pašto Adreso Patvirtinimas</p>
+          <h2 style="color:#DDE3D0; margin:0; letter-spacing:-0.02em; font-family:'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;">Ąžuolynas Film Fest</h2>
+          <p style="color:#9FB09D; margin:4px 0 0 0; font-size:0.85rem;">El. Pašto Adreso Patvirtinimas</p>
         </td></tr>
-        <tr><td style="padding:28px; line-height:1.6; font-size:0.95rem; color:#1A261E;">
+        <tr><td style="padding:28px; line-height:1.6; font-size:0.95rem; color:#DDE3D0;">
           <p style="margin-top:0;">Sveiki, <strong>${user.name || user.email}</strong>!</p>
-          <p>Prašome patvirtinti savo administratoriaus paskyros el. pašto adresą, kad galėtumėte naudotis visomis platformos funkcijomis:</p>
+          <p style="color:#9FB09D;">Prašome patvirtinti savo administratoriaus paskyros el. pašto adresą, kad galėtumėte naudotis visomis platformos funkcijomis:</p>
           <div style="text-align:center; margin:24px 0;">
             <a href="${verifyUrl}" style="background:#C2AA7E; border:1px solid #8C6E49; color:#09140E; text-decoration:none; padding:12px 28px; border-radius:4px; font-weight:700; display:inline-block;">
               Patvirtinti El. Pašto Adresą
             </a>
           </div>
-          <p style="font-size:0.8rem; color:#4A5D50; margin-bottom:0;">Tiesioginė nuoroda:<br><a href="${verifyUrl}" style="color:#234632;">${verifyUrl}</a></p>
+          <p style="font-size:0.8rem; color:#9FB09D; margin-bottom:0;">Tiesioginė nuoroda:<br><a href="${verifyUrl}" style="color:#C2AA7E;">${verifyUrl}</a></p>
         </td></tr>
       </table>
     </td></tr>
@@ -3608,22 +3624,26 @@ app.post('/api/admin/stream/viewers/create', async (req, res) => {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Tiesioginės Transliacijos Žetonas &bull; Ąžuolynas Film Fest</title>
+  <style>
+    @font-face { font-family: 'Bricolage Grotesque'; font-weight: 700; src: url('https://www.azuolynasfilmfestival.lt/fonts/bricolage-grotesque-700-latin-ext.woff2') format('woff2'); }
+    @font-face { font-family: 'Schibsted Grotesk'; font-weight: 400 700; src: url('https://www.azuolynasfilmfestival.lt/fonts/schibsted-grotesk-var-latin-ext.woff2') format('woff2'); }
+  </style>
 </head>
-<body style="margin:0; padding:0; background-color:#F4F1E6; font-family:Arial, Helvetica, sans-serif; color:#1A261E;">
-  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F4F1E6; padding:32px 12px;">
+<body style="margin:0; padding:0; background-color:#09140E; font-family:'Schibsted Grotesk', sans-serif; color:#DDE3D0;">
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#09140E; padding:32px 12px;">
     <tr><td align="center">
-      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px; background:#FFFFFF; border:1px solid #D6D1BC; border-radius:6px; overflow:hidden; text-align:left;">
+      <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:580px; background:#102218; border:1px solid #234632; border-radius:4px; overflow:hidden; text-align:left;">
         <tr><td align="center" style="background:#09140E; border-bottom:3px solid #C2AA7E; padding:24px;">
           <img src="https://www.azuolynasfilmfestival.lt/assets/azuolynas-logo-tamsiam-fonui.png" width="64" height="57" style="border:0; display:block; margin:0 auto;" alt="AISFF">
-          <h2 style="color:#DDE3D0; margin:12px 0 4px 0; font-size:21px; letter-spacing:0.02em; font-family:Arial, Helvetica, sans-serif;">AISFF</h2>
-          <p style="color:#AEBD9F; margin:0; font-size:0.85rem; text-transform:uppercase; letter-spacing:0.06em; font-weight:700;">${isTeacherToken ? 'Mokyklos / Klasės Transliacijos Prieiga (Mokytojui)' : 'Asmeninė Transliacijos Prieiga'}</p>
+          <h2 style="color:#DDE3D0; margin:12px 0 4px 0; font-size:21px; letter-spacing:-0.02em; font-family:'Bricolage Grotesque', 'Schibsted Grotesk', sans-serif;">AISFF</h2>
+          <p style="color:#9FB09D; margin:0; font-size:0.85rem; text-transform:uppercase; letter-spacing:0.1em; font-weight:700;">${isTeacherToken ? 'Mokyklos / Klasės Transliacijos Prieiga (Mokytojui)' : 'Asmeninė Transliacijos Prieiga'}</p>
         </td></tr>
-        <tr><td style="padding:28px 24px; line-height:1.65; font-size:0.95rem; color:#4A5D50;">
-          <p style="color:#1A261E; font-size:1.05rem; margin-top:0;">${isTeacherToken ? 'Gerb. Mokytojau(-a),' : 'Sveiki,'} <strong>${cleanName}</strong>!</p>
+        <tr><td style="padding:28px 24px; line-height:1.65; font-size:0.95rem; color:#9FB09D;">
+          <p style="color:#DDE3D0; font-size:1.05rem; margin-top:0;">${isTeacherToken ? 'Gerb. Mokytojau(-a),' : 'Sveiki,'} <strong>${cleanName}</strong>!</p>
           <p>${isTeacherToken ? 'Paruošta viena bendra tiesioginės transliacijos nuoroda Jūsų klasei — atverkite ją kompiuteryje ir rodykite visai klasei per projektorių arba ekraną.' : 'Jums sugeneruota asmeninė tiesioginės transliacijos prieiga.'}</p>
 
-          <div style="background:#09140E; border:1px solid #C2AA7E; border-radius:6px; padding:18px; margin:20px 0; text-align:center;">
-            <div style="font-size:0.75rem; color:#AEBD9F; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:6px; font-weight:700;">${isTeacherToken ? 'Mokytojo prieigos žetonas (Token):' : 'Asmeninis prieigos žetonas (Token):'}</div>
+          <div style="background:#09140E; border:1px solid #C2AA7E; border-radius:4px; padding:18px; margin:20px 0; text-align:center;">
+            <div style="font-size:0.75rem; color:#7FA67E; text-transform:uppercase; letter-spacing:0.1em; margin-bottom:6px; font-weight:700;">${isTeacherToken ? 'Mokytojo prieigos žetonas (Token):' : 'Asmeninis prieigos žetonas (Token):'}</div>
             <code style="font-size:1.25rem; color:#C2AA7E; font-weight:700; letter-spacing:1px; display:inline-block; padding:4px 12px; background:#102218; border-radius:4px;">${token}</code>
           </div>
 
@@ -3633,18 +3653,18 @@ app.post('/api/admin/stream/viewers/create', async (req, res) => {
             </a>
           </div>
 
-          <div style="background:#F7F5EE; border:1px solid #D6D1BC; border-radius:6px; padding:16px; margin:20px 0; font-size:0.86rem;">
-            <div style="font-weight:700; color:#234632; margin-bottom:8px; text-transform:uppercase; font-size:0.78rem; letter-spacing:0.05em;">Renginio ir transliacijos informacija:</div>
-            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="color:#1A261E; font-size:0.86rem; line-height:1.6;">
-              <tr><td style="width:120px; color:#4A5D50; padding:2px 0;">Transliacijos data:</td><td style="color:#1A261E; font-weight:700; padding:2px 0;">2027 m. balandžio 27 d.</td></tr>
-              <tr><td style="color:#4A5D50; padding:2px 0;">Renginio vieta:</td><td style="padding:2px 0;">Kauno tarptautinė gimnazija (Vytauto pr. 50, Kaunas)</td></tr>
-              <tr><td style="color:#4A5D50; padding:2px 0;">Grotuvas:</td><td style="padding:2px 0;"><a href="${liveLink}" style="color:#234632; word-break:break-all;">${liveLink}</a></td></tr>
-              <tr><td style="color:#4A5D50; padding:2px 0;">Instagram:</td><td style="padding:2px 0;"><a href="https://www.instagram.com/azuolynas.iff" target="_blank" style="color:#234632; font-weight:700;">@azuolynas.iff</a> (naujienos ir užkulisiai)</td></tr>
+          <div style="background:#0D1B13; border:1px solid #234632; border-radius:4px; padding:16px; margin:20px 0; font-size:0.86rem;">
+            <div style="font-weight:700; color:#7FA67E; margin-bottom:8px; text-transform:uppercase; font-size:0.78rem; letter-spacing:0.1em;">Renginio ir transliacijos informacija:</div>
+            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="color:#DDE3D0; font-size:0.86rem; line-height:1.6;">
+              <tr><td style="width:120px; color:#9FB09D; padding:2px 0;">Transliacijos data:</td><td style="color:#DDE3D0; font-weight:700; padding:2px 0;">2027 m. balandžio 27 d.</td></tr>
+              <tr><td style="color:#9FB09D; padding:2px 0;">Renginio vieta:</td><td style="padding:2px 0;">Kauno tarptautinė gimnazija (Vytauto pr. 50, Kaunas)</td></tr>
+              <tr><td style="color:#9FB09D; padding:2px 0;">Grotuvas:</td><td style="padding:2px 0;"><a href="${liveLink}" style="color:#C2AA7E; word-break:break-all;">${liveLink}</a></td></tr>
+              <tr><td style="color:#9FB09D; padding:2px 0;">Instagram:</td><td style="padding:2px 0;"><a href="https://www.instagram.com/azuolynas.iff" target="_blank" style="color:#C2AA7E; font-weight:700;">@azuolynas.iff</a> (naujienos ir užkulisiai)</td></tr>
             </table>
           </div>
 
-          <p style="font-size:0.82rem; color:#4A5D50; margin-bottom:0; text-align:center;">
-            Ąžuolynas International Students Film Festival &bull; <a href="mailto:azuolynasfilmfestival@gmail.com" style="color:#234632;">azuolynasfilmfestival@gmail.com</a>
+          <p style="font-size:0.82rem; color:#9FB09D; margin-bottom:0; text-align:center;">
+            Ąžuolynas International Students Film Festival &bull; <a href="mailto:azuolynasfilmfestival@gmail.com" style="color:#C2AA7E;">azuolynasfilmfestival@gmail.com</a>
           </p>
         </td></tr>
       </table>

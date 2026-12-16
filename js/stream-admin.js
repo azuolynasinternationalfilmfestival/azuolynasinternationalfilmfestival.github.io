@@ -969,7 +969,7 @@ export function renderRsvpTable() {
           </a>
         </td>
         <td>
-          <span style="font-family:var(--font-cinema); color:var(--text-color); font-weight:600;">
+          <span style="font-family:var(--font-display); color:var(--text-color); font-weight:600;">
             ${escapeHtml(sub.filmTitle || '—')}
           </span>
           <div style="font-size:0.74rem; color:var(--text-muted);">${escapeHtml(sub.category || '')}</div>

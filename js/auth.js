@@ -562,7 +562,7 @@ export function initAuth(options = {}) {
       googleLoginBtn.disabled = true;
       googleLoginBtn.innerHTML = `
         <span style="display:inline-flex; align-items:center; gap:8px;">
-          <span style="display:inline-block; width:16px; height:16px; border:2px solid rgba(127, 166, 126,0.3); border-top-color:var(--accent-light); border-radius:50%; animation:adminSpin 0.8s linear infinite;"></span>
+          <span style="display:inline-block; width:16px; height:16px; border:2px solid rgba(127, 166, 126,0.3); border-top-color:var(--accent-light); border-radius:4px; animation:adminSpin 0.8s linear infinite;"></span>
           <span>Jungiamasi su Google...</span>
         </span>
       `;
@@ -624,7 +624,7 @@ export function initAuth(options = {}) {
       submitBtn.disabled = true;
       submitBtn.innerHTML = `
         <span style="display:inline-flex; align-items:center; gap:8px;">
-          <span style="display:inline-block; width:16px; height:16px; border:2px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:50%; animation:adminSpin 0.8s linear infinite;"></span>
+          <span style="display:inline-block; width:16px; height:16px; border:2px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:4px; animation:adminSpin 0.8s linear infinite;"></span>
           <span>Jungiamasi...</span>
         </span>
       `;
@@ -731,7 +731,7 @@ export function initAuth(options = {}) {
       const originalResetText = sendResetLinkBtn.innerHTML;
       sendResetLinkBtn.innerHTML = `
         <span style="display:inline-flex; align-items:center; gap:8px;">
-          <span style="display:inline-block; width:16px; height:16px; border:2px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:50%; animation:adminSpin 0.8s linear infinite;"></span>
+          <span style="display:inline-block; width:16px; height:16px; border:2px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:4px; animation:adminSpin 0.8s linear infinite;"></span>
           <span>Siunčiama nuoroda...</span>
         </span>
       `;

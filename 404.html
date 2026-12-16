@@ -24,34 +24,12 @@
     })();
   </script>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="/public/assets/aistudio/IMG_7102_3932b9fb.png">
   <link rel="apple-touch-icon" href="/public/assets/aistudio/IMG_7102_3932b9fb.png">
   <link rel="stylesheet" href="/style.min.css">
 
+  <link rel="stylesheet" href="/css/tokens.css">
   <style id="criticalCss">
-    :root {
-      --bg: #09140E;
-      --surf: #102218;
-      --moss: #234632;
-      --leaf: #7FA67E;
-      --oak: #C2AA7E;
-      --bark: #8C6E49;
-      --paper: #DDE3D0;
-      --muted: #9FB09D;
-      --bg-color: #09140E;
-      --surface-color: #102218;
-      --surface-card: #0D1B13;
-      --accent-color: #234632;
-      --accent-light: #C2AA7E;
-      --text-color: #DDE3D0;
-      --text-muted: #9FB09D;
-      --border-color: #234632;
-      --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
-      --font-ui: 'Schibsted Grotesk', system-ui, sans-serif;
-      --site-radius: 8px;
-    }
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       background-color: var(--bg);
@@ -77,8 +55,8 @@
       position: sticky;
       top: 0;
       z-index: 500;
-      background: #09140E;
-      border-bottom: 1px solid #172B1F;
+      background: var(--bg);
+      border-bottom: 1px solid var(--moss);
       height: 68px;
       display: flex;
       align-items: center;
@@ -102,9 +80,9 @@
       align-items: center;
       justify-content: center;
       padding: 3px;
-      border-radius: 6px;
-      background: #F4F1E6;
-      border: 1px solid #C2AA7E;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      border: none;
       flex-shrink: 0;
       line-height: 0;
     }
@@ -121,7 +99,7 @@
       font-weight: 700;
       letter-spacing: 0.01em;
       text-transform: uppercase;
-      color: #DDE3D0;
+      color: var(--paper);
       line-height: 1;
       white-space: nowrap;
     }
@@ -129,7 +107,7 @@
       display: none;
       align-items: center;
       gap: 28px;
-      color: #9FB09D;
+      color: var(--muted);
       font-size: 16px;
       font-weight: 500;
     }
@@ -137,7 +115,7 @@
       text-decoration: none;
     }
     .oak-top-nav a:hover {
-      color: #DDE3D0;
+      color: var(--paper);
     }
     .oak-header-right {
       display: flex;
@@ -154,19 +132,19 @@
       display: inline-flex;
       align-items: center;
       padding: 5px 8px;
-      border-radius: 4px;
-      border: 1px solid #234632;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--moss);
       font-size: 13px;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
-      color: #9FB09D;
+      color: var(--muted);
       text-decoration: none;
       min-height: 32px;
       white-space: nowrap;
     }
     .header-edition-link:hover {
-      color: #DDE3D0;
-      border-color: #C2AA7E;
+      color: var(--paper);
+      border-color: var(--oak);
     }
     .oak-lang-links {
       display: inline-flex;
@@ -176,19 +154,19 @@
     .err-lang-btn {
       background: transparent;
       border: 1px solid transparent;
-      color: #9FB09D;
+      color: var(--muted);
       font-family: inherit;
       font-size: 14px;
       font-weight: 600;
       padding: 4px 8px;
-      border-radius: 4px;
+      border-radius: var(--radius-sm);
       cursor: pointer;
       min-height: 32px;
     }
     .err-lang-btn.active {
-      color: #09140E;
-      background: #C2AA7E;
-      border-color: #C2AA7E;
+      color: var(--bg);
+      background: var(--oak);
+      border-color: var(--oak);
     }
     .err-main {
       flex: 1 0 auto;
@@ -247,10 +225,10 @@
       gap: 8px;
       max-width: 100%;
       padding: 7px 12px;
-      border-radius: 4px;
-      background: #0D1B13;
-      border: 1px solid #234632;
-      color: #9FB09D;
+      border-radius: var(--radius-sm);
+      background: var(--surface-card);
+      border: 1px solid var(--moss);
+      color: var(--muted);
       font-size: 0.84rem;
       margin-bottom: 24px;
       overflow: hidden;
@@ -259,7 +237,7 @@
     }
     .err-path-box code {
       color: var(--oak);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-family: var(--font-mono);
       font-size: 0.82rem;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -279,32 +257,32 @@
       gap: 8px;
       min-height: 46px;
       padding: 10px 20px;
-      border-radius: 4px;
+      border-radius: var(--radius-sm);
       font-family: var(--font-ui);
       font-size: 0.94rem;
       font-weight: 700;
       text-decoration: none;
       cursor: pointer;
-      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+      transition: transform var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out), background-color var(--motion-fast) var(--ease-out);
     }
     .err-btn-primary {
-      background: #C2AA7E;
-      border: 1px solid #C2AA7E;
-      color: #09140E;
+      background: var(--oak);
+      border: 1px solid var(--oak);
+      color: var(--bg);
     }
     .err-btn-primary:hover {
-      background: #DDE3D0;
-      border-color: #DDE3D0;
+      background: var(--paper);
+      border-color: var(--paper);
       transform: translateY(-1px);
     }
     .err-btn-secondary {
-      background: #102218;
-      border: 1px solid #234632;
-      color: #DDE3D0;
+      background: var(--surf);
+      border: 1px solid var(--moss);
+      color: var(--paper);
     }
     .err-btn-secondary:hover {
-      border-color: #C2AA7E;
-      color: #C2AA7E;
+      border-color: var(--oak);
+      color: var(--oak);
       transform: translateY(-1px);
     }
     .err-sublinks {
@@ -325,10 +303,10 @@
 
     /* Interactive Clapperboard ("Kino lentelė") */
     .slate-card {
-      background: #0D1B13;
-      border: 1px solid #234632;
-      border-top: 2px solid #C2AA7E;
-      border-radius: 4px;
+      background: var(--surface-card);
+      border: 1px solid var(--moss);
+      border-top: 2px solid var(--oak);
+      border-radius: var(--radius-sm);
       overflow: hidden;
       user-select: none;
     }
@@ -337,13 +315,13 @@
       height: 44px;
       background: repeating-linear-gradient(
         -52deg,
-        #C2AA7E 0 18px,
-        #102218 18px 36px
+        var(--oak) 0 18px,
+        var(--surf) 18px 36px
       );
-      border-bottom: 2px solid #C2AA7E;
+      border-bottom: 2px solid var(--oak);
       transform-origin: 18px 100%;
       transform: rotate(-7deg);
-      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform var(--motion-fast) var(--ease-out);
     }
     .slate-card.is-clapping .slate-arm {
       transform: rotate(0deg);
@@ -354,18 +332,18 @@
       bottom: 8px;
       width: 14px;
       height: 14px;
-      border-radius: 50%;
-      background: #09140E;
-      border: 2px solid #DDE3D0;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      border: 2px solid var(--paper);
     }
     .slate-base-bar {
       height: 14px;
       background: repeating-linear-gradient(
         52deg,
-        #C2AA7E 0 18px,
-        #102218 18px 36px
+        var(--oak) 0 18px,
+        var(--surf) 18px 36px
       );
-      border-bottom: 1px solid #234632;
+      border-bottom: 1px solid var(--moss);
     }
     .slate-body {
       padding: 20px;
@@ -387,14 +365,14 @@
     .slate-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      border: 1px solid #234632;
-      border-radius: 4px;
+      border: 1px solid var(--moss);
+      border-radius: var(--radius-sm);
       overflow: hidden;
-      background: #102218;
+      background: var(--surf);
     }
     .slate-cell {
       padding: 10px 12px;
-      border-right: 1px solid #234632;
+      border-right: 1px solid var(--moss);
     }
     .slate-cell:last-child {
       border-right: none;
@@ -416,9 +394,9 @@
     }
     .slate-excuse-box {
       padding: 14px 16px;
-      border-radius: 4px;
-      background: #102218;
-      border: 1px dashed #2d5a40;
+      border-radius: var(--radius-sm);
+      background: var(--surf);
+      border: 1px dashed var(--moss);
     }
     .slate-excuse-title {
       font-family: var(--font-display);
@@ -433,21 +411,21 @@
     }
     .err-btn-clap {
       width: 100%;
-      background: #162D20;
-      border: 1px solid #2d5a40;
-      color: #DDE3D0;
+      background: var(--surface-light);
+      border: 1px solid var(--moss);
+      color: var(--paper);
       font-size: 0.9rem;
     }
     .err-btn-clap:hover {
-      border-color: #C2AA7E;
-      color: #C2AA7E;
+      border-color: var(--oak);
+      color: var(--oak);
     }
 
     /* Footer */
     footer.site-footer {
-      border-top: 1px solid #172B1F;
+      border-top: 1px solid var(--moss);
       padding: 32px 0 24px;
-      background: #09140E;
+      background: var(--bg);
     }
     .err-footer-row {
       display: flex;
@@ -596,7 +574,7 @@
     <div class="wrap">
       <div class="err-footer-row">
         <div class="err-footer-brand">
-          <img src="/public/assets/aistudio/IMG_7102_3932b9fb.png" alt="AISFF" width="34" height="34" decoding="async">
+          <img src="/assets/azuolynas-logo-tamsiam-fonui.png" alt="AISFF" width="34" height="34" decoding="async">
           <div>
             <strong style="color:var(--paper);">Ąžuolynas International Students Film Festival</strong><br>
             <span id="footerAddress">Kauno tarptautinė gimnazija &middot; Vytauto pr. 50, Kaunas &middot; Vadovė: Karina Brdar</span>

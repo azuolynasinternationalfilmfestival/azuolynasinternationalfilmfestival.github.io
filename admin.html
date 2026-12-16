@@ -14,9 +14,7 @@
   <title>Administravimo Portalas | AISFF</title>
   <link rel="icon" type="image/png" href="public/assets/aistudio/IMG_7102_3932b9fb.png">
   <link rel="apple-touch-icon" href="public/assets/aistudio/IMG_7102_3932b9fb.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="style.min.css">
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
@@ -1575,7 +1573,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
                 <button type="button" id="contentPreviewModalCloseBtn" style="background:transparent; border:none; color:var(--text-muted); font-size:1.5rem; cursor:pointer;">&times;</button>
               </div>
               <div style="text-align:center;">
-                <img id="contentPreviewModalImg" src="" alt="Preview" style="max-width:100%; max-height:70vh; object-fit:contain; border-radius:8px;">
+                <img id="contentPreviewModalImg" src="" alt="Preview" style="max-width:100%; max-height:70vh; object-fit:contain; border-radius:4px;">
                 <div id="contentPreviewModalCaption" style="margin-top:10px; font-size:0.9rem; color:var(--text-muted);"></div>
               </div>
             </div>
@@ -3186,7 +3184,6 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
   <!-- MOBILE BOTTOM SHEET DRAWER (ALL 7 SECTIONS) -->
   <div id="adminMobileSheetBackdrop" class="admin-mobile-sheet-backdrop d-none"></div>
   <div id="adminMobileSheet" class="admin-mobile-sheet d-none" role="dialog" aria-modal="true" aria-labelledby="adminMobileSheetTitle">
-    <div class="admin-sheet-handle" aria-hidden="true"></div>
     <div class="admin-sheet-header">
       <span id="adminMobileSheetTitle" class="admin-sheet-title">Visi skyriai</span>
       <button type="button" id="btnCloseMobileMenuSheet" class="admin-sheet-close" aria-label="Uždaryti meniu">Uždaryti</button>

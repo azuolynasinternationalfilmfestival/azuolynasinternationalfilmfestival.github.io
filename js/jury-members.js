@@ -436,8 +436,8 @@ export function renderJuryMembersManager() {
     const emailNote = priv.email ? ` &bull; ${escapeHtml(priv.email)}` : "";
     const orgNote = [m.organization, m.country].filter(Boolean).map(escapeHtml).join(", ");
     const avatarHtml = m.photoUrl
-      ? `<img src="${escapeHtml(m.photoUrl)}" alt="${escapeHtml(m.name)}" width="44" height="44" style="width:44px; height:44px; object-fit:cover; border-radius:6px; border:1px solid var(--border-color); flex-shrink:0;">`
-      : `<div style="width:44px; height:44px; border-radius:6px; border:1px solid var(--border-color); background:var(--surface-light); color:var(--accent-light); display:flex; align-items:center; justify-content:center; font-weight:700; font-family:var(--font-cinema); flex-shrink:0;">${escapeHtml((m.name || "K").slice(0, 2).toUpperCase())}</div>`;
+      ? `<img src="${escapeHtml(m.photoUrl)}" alt="${escapeHtml(m.name)}" width="44" height="44" style="width:44px; height:44px; object-fit:cover; border-radius:4px; border:1px solid var(--border-color); flex-shrink:0;">`
+      : `<div style="width:44px; height:44px; border-radius:4px; border:1px solid var(--border-color); background:var(--surface-light); color:var(--accent-light); display:flex; align-items:center; justify-content:center; font-weight:700; font-family:var(--font-display); flex-shrink:0;">${escapeHtml((m.name || "K").slice(0, 2).toUpperCase())}</div>`;
 
     return `
       <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:12px 14px; border:1px solid var(--border-color); border-radius:var(--site-radius); background:var(--surface-card);">

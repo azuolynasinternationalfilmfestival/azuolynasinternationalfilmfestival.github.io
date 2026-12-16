@@ -209,7 +209,7 @@ export async function loadServerErrorLogs(levelFilter = "all") {
       const sourceTag = log.source || "Server";
 
       return `
-        <div style="padding:7px 12px; border-bottom:1px solid rgba(255,255,255,0.06); font-family:var(--font-mono, monospace); font-size:0.78rem; display:flex; align-items:flex-start; gap:10px; line-height:1.4;">
+        <div style="padding:7px 12px; border-bottom:1px solid rgba(255,255,255,0.06); font-family:var(--font-ui); font-variant-numeric:tabular-nums; font-size:0.78rem; display:flex; align-items:flex-start; gap:10px; line-height:1.4;">
           <span style="color:#64748b; flex-shrink:0;">[${timeFormatted}]</span>
           <span style="background:${badgeBg}; color:${badgeColor}; border:1px solid ${borderColor}; padding:1px 6px; border-radius:2px; font-weight:700; font-size:0.7rem; flex-shrink:0;">
             ${escapeHtml(lvl)}
@@ -277,7 +277,7 @@ export async function runFullSystemCheck() {
     container.classList.remove("d-none");
     container.innerHTML = `
       <div style="background:rgba(16, 34, 24,0.85); border:1px solid rgba(127, 166, 126,0.3); border-radius:2px; padding:20px; text-align:center;">
-        <div style="display:inline-block; width:28px; height:28px; border:3px solid rgba(255,255,255,0.2); border-top-color:#C2AA7E; border-radius:50%; animation:spin 0.8s linear infinite; margin-bottom:10px;"></div>
+        <div style="display:inline-block; width:28px; height:28px; border:3px solid rgba(255,255,255,0.2); border-top-color:#C2AA7E; border-radius:4px; animation:spin 0.8s linear infinite; margin-bottom:10px;"></div>
         <div style="font-size:0.9rem; color:#DDE3D0; font-weight:600;">Tikrinamos debesijos tarnybos...</div>
         <div style="font-size:0.75rem; color:#9FB09D; margin-top:4px;" id="diagCurrentTestStep">Ruošiama...</div>
       </div>
@@ -513,12 +513,12 @@ function renderTestResults() {
   const failedCount = testResults.filter(t => t.status === "FAIL").length;
 
   let html = `
-    <div style="background:rgba(16, 34, 24,0.92); border:1px solid rgba(127, 166, 126,0.3); border-radius:2px; padding:20px; box-shadow:0 12px 35px rgba(0,0,0,0.5);">
+    <div style="background:rgba(16, 34, 24,0.92); border:1px solid rgba(127, 166, 126,0.3); border-radius:4px; padding:20px; box-shadow:none;">
       
       <!-- Summary Bar -->
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid rgba(127, 166, 126,0.2);">
         <div>
-          <h3 style="margin:0 0 4px 0; color:#DDE3D0; font-size:1.15rem; font-family:var(--font-cinema);">Sistemos Diagnostikos Ataskaita</h3>
+          <h3 style="margin:0 0 4px 0; color:#DDE3D0; font-size:1.15rem; font-family:var(--font-display);">Sistemos Diagnostikos Ataskaita</h3>
           <span style="font-size:0.78rem; color:#9FB09D;">
             Išbandytos visos 7 debesijos tarnybos &bull; ${new Date().toLocaleTimeString()}
           </span>
@@ -562,13 +562,13 @@ function renderTestResults() {
               ${test.status}
             </span>
             <strong style="font-size:0.88rem; color:#DDE3D0;">${escapeHtml(test.name)}</strong>
-            <span style="font-size:0.72rem; color:#64748b; font-family:var(--font-mono, monospace);">${test.durationMs}ms</span>
+            <span style="font-size:0.72rem; color:#64748b; font-family:var(--font-ui); font-variant-numeric:tabular-nums;">${test.durationMs}ms</span>
           </div>
           <div style="font-size:0.8rem; color:#AEBD9F; line-height:1.4;">
             ${escapeHtml(test.details)}
           </div>
           ${test.error ? `
-            <div style="margin-top:6px; font-size:0.76rem; color:#fca5a5; font-family:var(--font-mono, monospace); background:rgba(239,68,68,0.12); padding:4px 8px; border-radius:2px; word-break:break-word;">
+            <div style="margin-top:6px; font-size:0.76rem; color:#fca5a5; font-family:var(--font-ui); font-variant-numeric:tabular-nums; background:rgba(239,68,68,0.12); padding:4px 8px; border-radius:2px; word-break:break-word;">
               Klaida: ${escapeHtml(test.error)}
             </div>
           ` : ''}

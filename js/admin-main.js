@@ -180,6 +180,8 @@ function initTabNavigation() {
       backdrop.classList.remove("is-open");
       backdrop.classList.add("d-none");
     }
+    document.documentElement.classList.remove("menu-drawer-open");
+    document.body.classList.remove("menu-drawer-open");
     if (openBtn) openBtn.setAttribute("aria-expanded", "false");
   }
 
@@ -280,17 +282,24 @@ function initMobileSidebarToggle() {
     if (!sheet || !backdrop) return;
     backdrop.classList.remove("d-none");
     sheet.classList.remove("d-none");
+    document.documentElement.classList.add("menu-drawer-open");
+    document.body.classList.add("menu-drawer-open");
     requestAnimationFrame(() => {
       backdrop.classList.add("is-open");
       sheet.classList.add("is-open");
     });
     if (openBtn) openBtn.setAttribute("aria-expanded", "true");
+    if (closeBtn) {
+      setTimeout(() => { try { closeBtn.focus(); } catch (e) {} }, 60);
+    }
   }
 
-  function closeSheet() {
+  function closeSheet(returnFocus = true) {
     if (!sheet || !backdrop) return;
     sheet.classList.remove("is-open");
     backdrop.classList.remove("is-open");
+    document.documentElement.classList.remove("menu-drawer-open");
+    document.body.classList.remove("menu-drawer-open");
     if (openBtn) openBtn.setAttribute("aria-expanded", "false");
     setTimeout(() => {
       if (!sheet.classList.contains("is-open")) {
@@ -298,19 +307,22 @@ function initMobileSidebarToggle() {
         backdrop.classList.add("d-none");
       }
     }, 180);
+    if (returnFocus && openBtn) {
+      try { openBtn.focus(); } catch (e) {}
+    }
   }
 
   if (openBtn) {
     openBtn.addEventListener("click", () => {
       if (sheet && sheet.classList.contains("is-open")) {
-        closeSheet();
+        closeSheet(true);
       } else {
         openSheet();
       }
     });
   }
-  if (closeBtn) closeBtn.addEventListener("click", closeSheet);
-  if (backdrop) backdrop.addEventListener("click", closeSheet);
+  if (closeBtn) closeBtn.addEventListener("click", () => closeSheet(true));
+  if (backdrop) backdrop.addEventListener("click", () => closeSheet(true));
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     if (sheet && sheet.classList.contains("is-open")) {
@@ -644,7 +656,7 @@ function initGraphicsManager() {
 
     previewFrame.srcdoc = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><base href="/">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/tokens.css">
 <style>
 :root{--bg:${meta.bgColor};--surf:${meta.surfaceColor};--oak:${meta.accentColor};--moss:#234632;--leaf:#7FA67E;--bark:#8C6E49;--paper:#DDE3D0;--muted:#9FB09D;--sage:#AEBD9F;--font-display:'Bricolage Grotesque',system-ui,sans-serif;--font-ui:'Schibsted Grotesk',system-ui,sans-serif;--p-intro:28px;--p-film:20px;--p-cat:22px;--p-outro:20px;}
 body[data-scale="cinema"]{--p-intro:34px;--p-film:24px;--p-cat:26px;--p-outro:24px;}
@@ -657,10 +669,10 @@ body{padding:16px 20px;display:flex;flex-direction:column;justify-content:space-
 .stage{flex:1;display:flex;align-items:center;justify-content:center;position:relative;z-index:2;min-height:0;overflow:hidden;}
 @keyframes riseIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
 @keyframes fadeOnly{from{opacity:0;}to{opacity:1;}}
-body[data-anim="sweep"] .stage>section{animation:riseIn 0.4s cubic-bezier(0.16,1,0.3,1) both;}
-body[data-anim="fade"] .stage>section{animation:fadeOnly 0.3s ease both;}
+body[data-anim="sweep"] .stage>section{animation:riseIn 0.4s var(--ease-out) both;}
+body[data-anim="fade"] .stage>section{animation:fadeOnly 0.4s var(--ease-out) both;}
 .intro-scene{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:92%;}
-.intro-logo-white-frame{background:#fff;border-radius:3px;padding:6px 10px;display:inline-flex;box-shadow:0 6px 16px rgba(0,0,0,0.35);}
+.intro-logo-white-frame{background:#fff;border-radius:3px;padding:6px 10px;display:inline-flex;box-shadow:none;}
 .intro-logo-img{height:48px;width:auto;object-fit:contain;}
 .intro-eyebrow{font-size:8px;letter-spacing:0.16em;text-transform:uppercase;color:var(--oak);font-weight:600;}
 .intro-title{font-family:var(--font-display);font-size:var(--p-intro);font-weight:800;line-height:1.04;text-transform:uppercase;color:var(--paper);}

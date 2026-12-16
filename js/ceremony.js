@@ -518,25 +518,9 @@
     return slides;
   }
 
-  function renderIntroLogoHtml(meta, allowWhiteBadge) {
+  function renderIntroLogoHtml(meta) {
     const mode = meta.introLogoMode || "transparent";
     if (mode === "none") return "";
-    if (allowWhiteBadge && mode === "white-badge") {
-      const badgeSrc = meta.embeddedWhiteBadgeLogoSrc || WHITE_BADGE_LOGO_SRC;
-      return `
-        <div class="intro-logo-wrap">
-          <div class="intro-logo-white-frame">
-            <img
-              src="${escapeHtml(badgeSrc)}"
-              alt="Ąžuolynas International Students Film Festival"
-              class="intro-logo-img"
-              width="200"
-              height="180"
-            >
-          </div>
-        </div>
-      `;
-    }
     const customUrl = mode === "custom" ? safeImageUrl(meta.introLogoUrl || "") : "";
     const logoSrc = customUrl || meta.embeddedTransparentLogoSrc || TRANSPARENT_LOGO_SRC;
     return `
@@ -1088,6 +1072,14 @@
     const refreshBtn = document.getElementById("btnRefreshData");
     const fsBtn = document.getElementById("btnFullscreen");
     const hideBtn = document.getElementById("btnHideHud");
+    const guidesBtn = document.getElementById("btnToggleGuides");
+    const guidesEl = document.getElementById("gd");
+
+    const toggleGuides = () => {
+      if (!guidesEl) return;
+      const isOn = guidesEl.classList.toggle("on");
+      if (guidesBtn) guidesBtn.classList.toggle("active", isOn);
+    };
 
     if (prevBtn) prevBtn.addEventListener("click", prevSlide);
     if (nextBtn) nextBtn.addEventListener("click", nextSlide);
@@ -1115,6 +1107,9 @@
     if (refreshBtn) {
       refreshBtn.addEventListener("click", () => refreshCeremonyData(true));
     }
+    if (guidesBtn) {
+      guidesBtn.addEventListener("click", toggleGuides);
+    }
     if (fsBtn) {
       fsBtn.addEventListener("click", () => {
         if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
@@ -1138,6 +1133,8 @@
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
         prevSlide();
+      } else if (e.key === "g" || e.key === "G") {
+        toggleGuides();
       } else if (e.key === "h" || e.key === "H") {
         document.body.classList.toggle("hud-hidden");
       } else if (e.key === "p" || e.key === "P") {
@@ -1158,11 +1155,31 @@
     });
   }
 
+  function fitCeremonyStage() {
+    if (typeof document === "undefined" || typeof window === "undefined") return;
+    const stage = document.getElementById("stage");
+    if (!stage) return;
+    const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    stage.style.transform = `scale(${k}) translate(-50%, -50%)`;
+    stage.style.transformOrigin = "0 0";
+  }
+
   async function initCeremony() {
     if (typeof document === "undefined") return;
     const params = new URLSearchParams(root.location ? root.location.search : "");
     if (params.get("obs") === "1") {
       document.body.classList.add("obs-clean");
+    }
+    const guidesEl = document.getElementById("gd");
+    if (guidesEl && params.get("guides") === "1") {
+      guidesEl.classList.add("on");
+      const guidesBtn = document.getElementById("btnToggleGuides");
+      if (guidesBtn) guidesBtn.classList.add("active");
+    }
+
+    fitCeremonyStage();
+    if (typeof window !== "undefined") {
+      window.addEventListener("resize", fitCeremonyStage);
     }
 
     // Immediate initial render with Intro slide so there is zero blank flash

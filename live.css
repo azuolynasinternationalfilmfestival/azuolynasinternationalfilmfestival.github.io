@@ -1,4 +1,4 @@
-/* Live page uses the fonts, colors, spacing and controls from style.css. */
+/* Live page uses shared tokens from css/tokens.css and base styles from style.css. */
 .live-stream-hero {
   padding: var(--space-section) 0;
 }
@@ -12,7 +12,7 @@
   gap: 16px;
   margin-bottom: 20px;
   padding-bottom: 14px;
-  border-bottom: 1px solid var(--moss, #234632);
+  border-bottom: 1px solid var(--moss);
 }
 
 .live-heading > div,
@@ -53,12 +53,12 @@
 .broadcast-dot {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
-  background: var(--muted, #9FB09D);
+  border-radius: var(--radius-sm);
+  background: var(--muted);
 }
 
 .stream-status-pill.live {
-  color: var(--paper, #DDE3D0);
+  color: var(--paper);
 }
 
 .stream-status-pill.live .broadcast-dot {
@@ -67,9 +67,9 @@
 
 .stream-frame-wrapper {
   overflow: hidden;
-  background: #050a07;
-  border: 1px solid var(--moss, #234632);
-  border-radius: 4px;
+  background: var(--bg);
+  border: 1px solid var(--moss);
+  border-radius: var(--radius-card);
 }
 
 .stream-ratio-container {
@@ -119,20 +119,20 @@
   flex-direction: column;
   min-width: 0;
   padding: 20px;
-  background: var(--surf, #102218);
-  border: 1px solid var(--moss, #234632);
-  border-radius: 4px;
-  transition: border-color 0.18s ease, background-color 0.18s ease;
+  background: var(--surf);
+  border: 1px solid var(--moss);
+  border-radius: var(--radius-card);
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
 
 .live-vote-card:hover {
-  border-color: var(--bark, #8C6E49);
-  background: #13281c;
+  border-color: var(--bark);
+  background: var(--surface-light);
 }
 
 .live-vote-card.voted {
-  background: #142B1E;
-  border-color: var(--oak, #C2AA7E);
+  background: var(--surface-elevated);
+  border-color: var(--oak);
 }
 
 .live-vote-meta {
@@ -222,7 +222,7 @@
 .auth-overlay-backdrop {
   position: fixed;
   inset: 0;
-  background: #09140E;
+  background: var(--bg);
   z-index: 1000;
   display: flex;
   align-items: center;

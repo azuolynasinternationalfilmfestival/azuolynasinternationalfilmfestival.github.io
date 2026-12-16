@@ -32,6 +32,7 @@
       syncVisibility();
       drawer.classList.add("active");
       if (backdrop) backdrop.classList.add("active");
+      document.documentElement.classList.add("menu-drawer-open");
       document.body.classList.add("menu-drawer-open");
       burgerBtn.setAttribute("aria-expanded", "true");
       drawer.setAttribute("aria-hidden", "false");
@@ -46,6 +47,7 @@
     function closeMenu(returnFocus = false) {
       drawer.classList.remove("active");
       if (backdrop) backdrop.classList.remove("active");
+      document.documentElement.classList.remove("menu-drawer-open");
       document.body.classList.remove("menu-drawer-open");
       burgerBtn.setAttribute("aria-expanded", "false");
       drawer.setAttribute("aria-hidden", "true");
@@ -122,58 +124,8 @@
     syncVisibility();
   }
 
-  function initFloatingControls() {
-    let cluster = document.querySelector(".floating-actions-cluster");
-    const isLt = document.documentElement.lang === "lt" || window.location.pathname.includes("/lt/");
-
-    if (!cluster) {
-      cluster = document.createElement("aside");
-      cluster.className = "floating-actions-cluster";
-      cluster.setAttribute("aria-label", isLt ? "Greitoji navigacija ir socialiniai tinklai" : "Quick navigation and social links");
-      cluster.innerHTML = `
-        <button type="button" id="scrollToTopBtn" class="floating-btn floating-btn-top" title="${isLt ? 'Grįžti į viršų' : 'Scroll to top'}" aria-label="${isLt ? 'Grįžti į puslapio viršų' : 'Scroll to top'}">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="18 15 12 9 6 15"></polyline>
-          </svg>
-          <span class="floating-btn-tooltip">${isLt ? 'Į viršų' : 'Top'}</span>
-        </button>
-      `;
-      document.body.appendChild(cluster);
-    }
-
-    const topBtn = cluster.querySelector("#scrollToTopBtn");
-    if (!topBtn) return;
-
-    let ticking = false;
-    function handleScroll() {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          if (window.scrollY > 300) {
-            topBtn.classList.add("visible");
-          } else {
-            topBtn.classList.remove("visible");
-          }
-          ticking = false;
-        });
-        ticking = true;
-      }
-    }
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    handleScroll();
-
-    topBtn.addEventListener("click", (e) => {
-      e.preventDefault();
-      window.scrollTo({
-        top: 0,
-        behavior: "smooth"
-      });
-    });
-  }
-
   function init() {
     initBurgerMenu();
-    initFloatingControls();
   }
 
   if (document.readyState === "loading") {

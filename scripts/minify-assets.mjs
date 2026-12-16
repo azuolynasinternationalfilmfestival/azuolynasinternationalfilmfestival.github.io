@@ -292,7 +292,7 @@ export function minifyJs(source) {
   return out.trim() + '\n';
 }
 
-const CSS_FILES = ['style.css', 'live.css'];
+const CSS_FILES = ['css/tokens.css', 'style.css', 'live.css'];
 const JS_FILES = [
   'config.js',
   'error-reporting.js',
@@ -306,7 +306,8 @@ const JS_FILES = [
   'js/burger-menu.js',
   'js/content-public.js',
   'js/countdown.js',
-  'js/mail-client.js'
+  'js/mail-client.js',
+  'js/broadcast-templates.js'
 ];
 
 export function runMinification() {

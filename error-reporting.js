@@ -114,7 +114,7 @@
         max-width: 480px;
         width: calc(100% - 48px);
         z-index: 999999;
-        font-family: 'Schibsted Grotesk', system-ui, sans-serif;
+        font-family: var(--font-ui, 'Schibsted Grotesk', sans-serif);
         display: flex;
         flex-direction: column;
         gap: 12px;
@@ -125,20 +125,20 @@
         border: 1px solid rgba(194, 170, 126, 0.55);
         border-radius: 4px;
         padding: 14px 16px;
-        box-shadow: 0 12px 35px rgba(0, 0, 0, 0.65);
+        box-shadow: none;
         color: #DDE3D0;
         pointer-events: auto;
-        animation: asiffErrorSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        animation: asiffErrorSlideIn var(--motion-fast, 0.4s) var(--ease-out, cubic-bezier(.2, .8, .2, 1));
       }
       .asiff-toast-card {
         background: rgba(16, 34, 24, 0.96);
         border: 1px solid #8C6E49;
         border-radius: 4px;
         padding: 12px 16px;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+        box-shadow: none;
         color: #DDE3D0;
         pointer-events: auto;
-        animation: asiffErrorSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        animation: asiffErrorSlideIn var(--motion-fast, 0.4s) var(--ease-out, cubic-bezier(.2, .8, .2, 1));
       }
       @keyframes asiffErrorSlideIn {
         from { opacity: 0; transform: translateY(16px); }
@@ -186,7 +186,8 @@
       .asiff-error-msg {
         font-size: 0.8rem;
         color: #C2AA7E;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-family: var(--font-ui, 'Schibsted Grotesk', sans-serif);
+        font-variant-numeric: tabular-nums;
         word-break: break-word;
         background: rgba(9, 20, 14, 0.72);
         padding: 6px 8px;

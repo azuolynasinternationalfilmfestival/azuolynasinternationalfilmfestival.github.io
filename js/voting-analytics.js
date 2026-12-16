@@ -851,7 +851,7 @@ export function renderVotingLeaderboard() {
           #${index + 1}
         </td>
         <td>
-          <div style="font-weight:600; color:var(--text-color); font-family:var(--font-cinema); font-size:0.96rem;">
+          <div style="font-weight:600; color:var(--text-color); font-family:var(--font-display); font-size:0.96rem;">
             ${escapeHtml(film.filmTitle || film.title || "Be pavadinimo")}
           </div>
           <div style="font-size:0.76rem; color:var(--text-muted);">
