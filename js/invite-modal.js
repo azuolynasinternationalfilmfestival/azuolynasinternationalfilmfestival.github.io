@@ -199,10 +199,11 @@ async function handleInviteSubmit(e) {
       }
     }
 
-    // 2. Also write directly to Firestore collections 'users' and 'invitations' via client SDK
+    // 2. Also write directly to Firestore collections 'users' and 'invitations' atomically via batch (storing codeHash instead of plaintext code)
     if (db) {
       try {
-        await db.collection("users").doc(docId).set({
+        const codeHash = await hashInviteCode(activeToken, activeVerificationCode);
+        const userPayload = {
           uid: docId,
           name,
           surname,
@@ -213,16 +214,10 @@ async function handleInviteSubmit(e) {
           createdAt: nowIso,
           updatedAt: nowIso,
           invitedBy: currentAdminEmail
-        }, { merge: true });
-        createdSuccessfully = true;
-      } catch (fErr) {
-        console.warn("Firestore client write users notice:", fErr.message);
-      }
-
-      try {
-        await db.collection("invitations").doc(activeToken).set({
+        };
+        const invitePayload = {
           token: activeToken,
-          code: activeVerificationCode,
+          codeHash,
           name,
           surname,
           email,
@@ -232,10 +227,19 @@ async function handleInviteSubmit(e) {
           createdAt: nowIso,
           expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
           invitedBy: currentAdminEmail
-        });
+        };
+        if (typeof db.batch === "function") {
+          const batch = db.batch();
+          batch.set(db.collection("users").doc(docId), userPayload, { merge: true });
+          batch.set(db.collection("invitations").doc(activeToken), invitePayload);
+          await batch.commit();
+        } else {
+          await db.collection("users").doc(docId).set(userPayload, { merge: true });
+          await db.collection("invitations").doc(activeToken).set(invitePayload);
+        }
         createdSuccessfully = true;
       } catch (fErr) {
-        console.warn("Firestore client write invitations notice:", fErr.message);
+        console.warn("Firestore client write users/invitations notice:", fErr.message);
       }
     }
 
@@ -389,24 +393,12 @@ async function dispatchInvitationViaFirebaseCloudFunctions({
 
       await db.collection("mail").add({
         to: [email],
-        from: "azuolynasfilmfestival@gmail.com",
         replyTo: "azuolynasfilmfestival@gmail.com",
-        template: "userInvite",
         message: {
           subject: emailSubject,
           html: htmlContent,
           text: plainTextContent
         },
-        data: {
-          name: fullName,
-          role,
-          code,
-          token,
-          inviteUrl,
-          lang,
-          institution: "Kauno Tarptautinė Gimnazija"
-        },
-        status: "queued",
         createdAt: new Date().toISOString()
       });
     } catch (mailErr) {
@@ -415,6 +407,15 @@ async function dispatchInvitationViaFirebaseCloudFunctions({
   }
 
   return { success: true, callableSucceeded };
+}
+
+async function hashInviteCode(token, code) {
+  const input = `${String(token || "").trim()}:${String(code || "").trim()}`;
+  if (typeof crypto !== "undefined" && crypto.subtle && typeof crypto.subtle.digest === "function" && typeof TextEncoder !== "undefined") {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  return input;
 }
 
 function generateSecureToken() {

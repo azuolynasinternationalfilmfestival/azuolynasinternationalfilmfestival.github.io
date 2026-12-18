@@ -286,13 +286,28 @@
       case 'live.status': {
         const snap = await db.collection('stream_config').doc('broadcast').get();
         const data = snap.exists ? normalizeDoc(snap) : {};
+        let serverUrl = '';
+        let streamKey = '';
+        const role = (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('admin_user_role')) || '';
+        const hasStaffAuth = ['admin', 'moderator'].includes(role) ||
+          Boolean(typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser);
+        if (hasStaffAuth) {
+          try {
+            const secSnap = await db.collection('stream_secrets').doc('broadcast').get();
+            if (secSnap && secSnap.exists) {
+              const sec = normalizeDoc(secSnap);
+              serverUrl = sec.serverUrl || '';
+              streamKey = sec.streamKey || '';
+            }
+          } catch (_) {}
+        }
         return jsonResponse({
           streamState: data.streamState || (data.isLive ? 'live' : 'paused'),
           isLive: Boolean(data.isLive || data.streamState === 'live'),
           viewPermission: data.viewPermission || 'token_only',
           iframeUrl: data.iframeUrl || DEFAULT_IFRAME_URL,
-          serverUrl: data.serverUrl || 'rtmps://live.cloudflare.com:443/live/',
-          streamKey: data.streamKey || '',
+          serverUrl: hasStaffAuth ? (serverUrl || 'rtmps://live.cloudflare.com:443/live/') : '',
+          streamKey: hasStaffAuth ? streamKey : '',
           activeViewers: Number(data.activeViewers || 0),
           updatedAt: data.updatedAt || null
         });
@@ -310,15 +325,17 @@
           updatedBy: adminEmail
         };
         const ref = db.collection('stream_config').doc('broadcast');
-        await ref.set(patch, { merge: true });
-        try {
-          await db.collection('settings').doc('festival').set({
-            streamLive: state === 'live',
-            broadcastActive: state === 'live',
-            streamState: state,
-            updatedAt: nowIso
-          }, { merge: true });
-        } catch (_) {}
+        const settingsPatch = {
+          streamLive: state === 'live',
+          broadcastActive: state === 'live',
+          streamState: state,
+          updatedAt: nowIso
+        };
+        const batch = db.batch();
+        batch.set(ref, patch, { merge: true });
+        batch.set(db.collection('settings').doc('festival'), settingsPatch, { merge: true });
+        batch.set(db.collection('settings').doc('global'), settingsPatch, { merge: true });
+        await batch.commit();
         await writeAdminLog(db, 'stream_status_changed', { state });
         const snap = await ref.get();
         const streamConfig = snap.exists ? normalizeDoc(snap) : patch;
@@ -339,39 +356,44 @@
         if (typeof body.viewPermission === 'string' && ['token_only', 'public', 'restricted'].includes(body.viewPermission)) {
           patch.viewPermission = body.viewPermission;
         }
+        const secretPatch = {};
         if (typeof body.serverUrl === 'string' && body.serverUrl.trim()) {
-          patch.serverUrl = body.serverUrl.trim();
+          secretPatch.serverUrl = body.serverUrl.trim();
         }
         if (typeof body.streamKey === 'string') {
-          patch.streamKey = body.streamKey.trim();
+          secretPatch.streamKey = body.streamKey.trim();
         }
-        await db.collection('stream_config').doc('broadcast').set(patch, { merge: true });
+        const batch = db.batch();
+        batch.set(db.collection('stream_config').doc('broadcast'), patch, { merge: true });
+        if (Object.keys(secretPatch).length > 0) {
+          secretPatch.updatedAt = nowIso;
+          secretPatch.updatedBy = adminEmail;
+          batch.set(db.collection('stream_secrets').doc('broadcast'), secretPatch, { merge: true });
+        }
+        await batch.commit();
         await writeAdminLog(db, 'stream_settings_updated', {
           viewPermission: patch.viewPermission,
-          hasIframe: Boolean(patch.iframeUrl)
+          hasIframe: Boolean(patch.iframeUrl),
+          hasSecretsUpdate: Object.keys(secretPatch).length > 0
         });
-        return jsonResponse({ success: true, ...patch });
+        return jsonResponse({ success: true, ...patch, ...secretPatch });
       }
 
       case 'submissions': {
-        const snap = await db.collection('submissions').get();
-        const submissions = snap.docs
-          .map(normalizeDoc)
-          .sort((a, b) => toMillis(b.submittedAt) - toMillis(a.submittedAt));
+        const snap = await db.collection('submissions').orderBy('submittedAt', 'desc').limit(100).get();
+        const submissions = snap.docs.map(normalizeDoc);
         return jsonResponse({ submissions });
       }
 
       case 'votingFilms': {
-        const snap = await db.collection('submissions').where('inVoting', '==', true).get();
+        const snap = await db.collection('submissions').where('inVoting', '==', true).orderBy('submittedAt', 'desc').get();
         const submissions = snap.docs.map(normalizeDoc);
         return jsonResponse({ submissions });
       }
 
       case 'stream.viewers': {
-        const snap = await db.collection('live_viewers').get();
-        const viewers = snap.docs
-          .map(d => ({ token: d.id, ...normalizeDoc(d) }))
-          .sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
+        const snap = await db.collection('live_viewers').orderBy('createdAt', 'desc').limit(100).get();
+        const viewers = snap.docs.map(d => ({ token: d.id, ...normalizeDoc(d) }));
         return jsonResponse({ viewers });
       }
 
@@ -384,15 +406,18 @@
           }
         } catch (_) {}
         try {
-          const cutoff = Date.now() - 2 * 60 * 1000;
-          const snap = await db.collection('live_viewers').get();
-          let onlineCount = 0;
-          snap.docs.forEach(d => {
-            const data = d.data() || {};
-            const seen = toMillis(data.lastSeenAt || data.heartbeatAt);
-            if (seen >= cutoff) onlineCount++;
-          });
-          if (onlineCount > 0) activeViewers = onlineCount;
+          const cutoffIso = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+          const q = db.collection('live_viewers').where('lastSeenAt', '>=', cutoffIso);
+          if (typeof q.count === 'function') {
+            const cSnap = await q.count().get();
+            const countVal = Number(cSnap?.data?.()?.count || 0);
+            if (countVal > 0) activeViewers = countVal;
+          } else {
+            const snap = await q.limit(100).get();
+            if (snap && snap.docs && snap.docs.length > 0) {
+              activeViewers = snap.docs.length;
+            }
+          }
         } catch (_) {}
         return jsonResponse({ activeViewers });
       }
@@ -541,7 +566,7 @@
 
           let matchedViewer = null;
           try {
-            const viewerQuery = await db.collection('live_viewers').where('email', '==', cleanEmail).get();
+            const viewerQuery = await db.collection('live_viewers').where('email', '==', cleanEmail).limit(1).get();
             if (viewerQuery && viewerQuery.docs && viewerQuery.docs.length > 0) {
               const firstDoc = viewerQuery.docs[0];
               matchedViewer = { token: firstDoc.id, ...normalizeDoc(firstDoc) };
@@ -566,7 +591,7 @@
 
           let matchedSubSnap = null;
           try {
-            const subQuery = await db.collection('submissions').where('email', '==', cleanEmail).get();
+            const subQuery = await db.collection('submissions').where('email', '==', cleanEmail).limit(1).get();
             if (subQuery && subQuery.docs && subQuery.docs.length > 0) {
               matchedSubSnap = subQuery.docs[0];
             }
@@ -576,7 +601,10 @@
             return jsonResponse({ error: 'Žiūrovas arba paraiška su šiuo el. paštu nerasta.' }, 404);
           }
 
-          const sub = normalizeDoc(matchedSubSnap);
+          const subRefByEmail = db.collection('submissions').doc(matchedSubSnap.id);
+          const dossierRefByEmail = typeof subRefByEmail.collection === 'function' ? subRefByEmail.collection('private').doc('dossier') : null;
+          const dossierSnapByEmail = dossierRefByEmail ? await dossierRefByEmail.get().catch(() => null) : null;
+          const sub = { ...normalizeDoc(matchedSubSnap), ...(dossierSnapByEmail && dossierSnapByEmail.exists ? normalizeDoc(dossierSnapByEmail) : {}) };
           const lang = body.lang ? (body.lang === 'en' ? 'en' : 'lt') : (sub.submissionLang === 'en' ? 'en' : 'lt');
           let token = String(sub.liveToken || '').trim();
           if (!token) {
@@ -590,7 +618,9 @@
             token = prepared.token;
             const liveLink = `${buildOrigin()}/live.html?t=${encodeURIComponent(token)}`;
             const batch = db.batch();
-            batch.update(db.collection('submissions').doc(matchedSubSnap.id), { liveToken: token, liveStreamUrl: liveLink });
+            if (dossierRefByEmail) {
+              batch.set(dossierRefByEmail, { submissionId: matchedSubSnap.id, email: sub.email || cleanEmail, liveToken: token, liveStreamUrl: liveLink, updatedAt: new Date().toISOString() }, { merge: true });
+            }
             batch.set(db.collection('live_viewers').doc(token), {
               ...prepared.viewerDoc,
               filmTitle: sub.filmTitle || ''
@@ -612,15 +642,21 @@
         }
 
         const subRef = db.collection('submissions').doc(submissionId);
-        const subSnap = await subRef.get();
+        const dossierRef = typeof subRef.collection === 'function' ? subRef.collection('private').doc('dossier') : null;
+        const [subSnap, dossierSnap] = await Promise.all([
+          subRef.get(),
+          dossierRef ? dossierRef.get().catch(() => null) : Promise.resolve(null)
+        ]);
         if (!subSnap.exists) return jsonResponse({ error: 'Paraiška nerasta.' }, 404);
-        const sub = normalizeDoc(subSnap);
+        const sub = { ...normalizeDoc(subSnap), ...(dossierSnap && dossierSnap.exists ? normalizeDoc(dossierSnap) : {}) };
+        const subEmail = String(sub.email || body.email || '').trim().toLowerCase();
+        if (!subEmail) return jsonResponse({ error: 'Paraiškoje nėra el. pašto adreso.' }, 400);
         const lang = sub.submissionLang === 'en' ? 'en' : 'lt';
 
         let token = String(sub.liveToken || '').trim();
         if (!token) {
           const prepared = await createViewerRecords(db, {
-            email: sub.email,
+            email: subEmail,
             name: sub.name || [sub.directorFirstName, sub.directorLastName].filter(Boolean).join(' '),
             role: 'remote_participant',
             tokenType: 'individual',
@@ -629,7 +665,9 @@
           token = prepared.token;
           const liveLink = `${buildOrigin()}/live.html?t=${encodeURIComponent(token)}`;
           const batch = db.batch();
-          batch.update(subRef, { liveToken: token, liveStreamUrl: liveLink });
+          if (dossierRef) {
+            batch.set(dossierRef, { submissionId, email: subEmail, liveToken: token, liveStreamUrl: liveLink, updatedAt: new Date().toISOString() }, { merge: true });
+          }
           batch.set(db.collection('live_viewers').doc(token), {
             ...prepared.viewerDoc,
             filmTitle: sub.filmTitle || ''
@@ -645,8 +683,8 @@
             const exp = new Date(now.getTime() + 168 * 3600 * 1000);
             await tokRef.set({
               tokenHash,
-              label: sub.name || sub.filmTitle || sub.email,
-              email: (sub.email || '').toLowerCase(),
+              label: sub.name || sub.filmTitle || subEmail,
+              email: subEmail,
               role: 'remote_participant',
               tokenType: 'individual',
               isActive: true,
@@ -659,7 +697,7 @@
         }
 
         await queueLivePassMail(db, {
-          to: sub.email,
+          to: subEmail,
           name: sub.name || [sub.directorFirstName, sub.directorLastName].filter(Boolean).join(' '),
           token,
           lang,
@@ -667,7 +705,7 @@
           eventTime: body.eventTime,
           customMessage: body.customMessage
         });
-        await writeAdminLog(db, 'submission_live_link_resent', { submissionId, email: sub.email, template: body.template || 'remoteLivePass' });
+        await writeAdminLog(db, 'submission_live_link_resent', { submissionId, email: subEmail, template: body.template || 'remoteLivePass' });
         return jsonResponse({ success: true, queued: true, token });
       }
 
@@ -747,6 +785,9 @@
   function subscribe(operation, select, callback, onError) {
     let stopped = false;
     let pending = false;
+    let unsubFirestore = null;
+    let timer = null;
+
     async function refresh() {
       if (stopped || pending) return;
       pending = true;
@@ -759,9 +800,45 @@
         if (!stopped) onError(error);
       } finally { pending = false; }
     }
-    const timer = setInterval(refresh, 5000);
-    refresh();
-    return () => { stopped = true; clearInterval(timer); };
+
+    (async () => {
+      const serverAvailable = await hasServerSafe();
+      const db = getDb();
+      if (stopped) return;
+      if (serverAvailable !== true && db && typeof db.collection === 'function') {
+        if (operation === 'live.status') {
+          unsubFirestore = db.collection('stream_config').doc('broadcast').onSnapshot((snap) => {
+            if (stopped) return;
+            const data = snap.exists ? normalizeDoc(snap) : {};
+            callback(select({
+              streamState: data.streamState || (data.isLive ? 'live' : 'paused'),
+              isLive: Boolean(data.isLive || data.streamState === 'live'),
+              viewPermission: data.viewPermission || 'token_only',
+              iframeUrl: data.iframeUrl || DEFAULT_IFRAME_URL,
+              activeViewers: Number(data.activeViewers || 0),
+              updatedAt: data.updatedAt || null
+            }));
+          }, (err) => { if (!stopped) onError(err); });
+          return;
+        }
+        if (operation === 'votingFilms') {
+          unsubFirestore = db.collection('submissions').where('inVoting', '==', true).onSnapshot((snap) => {
+            if (stopped) return;
+            const submissions = snap.docs.map(normalizeDoc);
+            callback(select({ submissions }));
+          }, (err) => { if (!stopped) onError(err); });
+          return;
+        }
+      }
+      timer = setInterval(refresh, 5000);
+      refresh();
+    })();
+
+    return () => {
+      stopped = true;
+      if (timer) clearInterval(timer);
+      if (typeof unsubFirestore === 'function') unsubFirestore();
+    };
   }
 
   window.FirebaseClient = {

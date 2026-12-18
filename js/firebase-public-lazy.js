@@ -46,6 +46,7 @@
   function wrapDocSnap(snap) {
     return {
       id: snap.id,
+      _snap: snap,
       exists: typeof snap.exists === "function" ? snap.exists() : !!snap.exists,
       data: () => snap.data(),
       get: (f) => snap.get(f)
@@ -62,10 +63,15 @@
     };
   }
 
+  function unwrapCursorArg(arg) {
+    return (arg && arg._snap) ? arg._snap : arg;
+  }
+
   function wrapDocRef(ref, m) {
     return {
       id: ref.id,
       _ref: ref,
+      collection: (subPath) => wrapCollection(m.collection(ref, subPath), m),
       onSnapshot: (onNext, onErr) => m.onSnapshot(ref, (s) => onNext(wrapDocSnap(s)), onErr),
       get: async () => wrapDocSnap(await m.getDoc(ref)),
       set: (data, opts) => (opts ? m.setDoc(ref, resolveValue(data, m), opts) : m.setDoc(ref, resolveValue(data, m))),
@@ -77,27 +83,48 @@
   function wrapQuery(q, m) {
     return {
       where: (field, op, value) => wrapQuery(m.query(q, m.where(field, op, value)), m),
+      orderBy: (field, dir = "asc") => wrapQuery(m.query(q, m.orderBy(field, dir)), m),
+      limit: (n) => wrapQuery(m.query(q, m.limit(n)), m),
+      startAfter: (...args) => wrapQuery(m.query(q, m.startAfter(...args.map(unwrapCursorArg))), m),
+      count: () => ({
+        get: async () => {
+          const agg = await m.getCountFromServer(q);
+          const count = agg && typeof agg.data === "function" ? Number(agg.data().count || 0) : 0;
+          return { data: () => ({ count }) };
+        }
+      }),
       onSnapshot: (onNext, onErr) => m.onSnapshot(q, (s) => onNext(wrapQuerySnap(s)), onErr),
       get: async () => wrapQuerySnap(await m.getDocs(q))
+    };
+  }
+
+  function wrapCollection(colRef, m) {
+    return {
+      doc: (id) => wrapDocRef(id ? m.doc(colRef, id) : m.doc(colRef), m),
+      where: (field, op, value) => wrapQuery(m.query(colRef, m.where(field, op, value)), m),
+      orderBy: (field, dir = "asc") => wrapQuery(m.query(colRef, m.orderBy(field, dir)), m),
+      limit: (n) => wrapQuery(m.query(colRef, m.limit(n)), m),
+      startAfter: (...args) => wrapQuery(m.query(colRef, m.startAfter(...args.map(unwrapCursorArg))), m),
+      count: () => ({
+        get: async () => {
+          const agg = await m.getCountFromServer(colRef);
+          const count = agg && typeof agg.data === "function" ? Number(agg.data().count || 0) : 0;
+          return { data: () => ({ count }) };
+        }
+      }),
+      onSnapshot: (onNext, onErr) => m.onSnapshot(colRef, (s) => onNext(wrapQuerySnap(s)), onErr),
+      get: async () => wrapQuerySnap(await m.getDocs(colRef)),
+      add: async (data) => {
+        const added = await m.addDoc(colRef, resolveValue(data, m));
+        return { id: added.id, _ref: added };
+      }
     };
   }
 
   function wrapDb(fs, m) {
     return {
       _raw: fs,
-      collection: (path) => {
-        const colRef = m.collection(fs, path);
-        return {
-          doc: (id) => wrapDocRef(id ? m.doc(colRef, id) : m.doc(colRef), m),
-          where: (field, op, value) => wrapQuery(m.query(colRef, m.where(field, op, value)), m),
-          onSnapshot: (onNext, onErr) => m.onSnapshot(colRef, (s) => onNext(wrapQuerySnap(s)), onErr),
-          get: async () => wrapQuerySnap(await m.getDocs(colRef)),
-          add: async (data) => {
-            const added = await m.addDoc(colRef, resolveValue(data, m));
-            return { id: added.id, _ref: added };
-          }
-        };
-      },
+      collection: (path) => wrapCollection(m.collection(fs, path), m),
       batch: () => {
         const b = m.writeBatch(fs);
         return {

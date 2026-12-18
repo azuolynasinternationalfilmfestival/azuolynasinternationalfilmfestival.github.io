@@ -462,7 +462,13 @@ export function initAuth(options = {}) {
         if (inv.status === "accepted") {
           throw new Error("Šis pakvietimas jau buvo aktyvuotas.");
         }
-        if (String(inv.code || "").trim() !== code) {
+        const expectedHash = inv.codeHash ? String(inv.codeHash).trim().toLowerCase() : "";
+        if (expectedHash) {
+          const computedHash = await computeInviteCodeHash(token, code);
+          if (computedHash !== expectedHash) {
+            throw new Error("Neteisingas 6 skaitmenų patvirtinimo kodas.");
+          }
+        } else if (String(inv.code || "").trim() !== code) {
           throw new Error("Neteisingas 6 skaitmenų patvirtinimo kodas.");
         }
         const targetEmail = (inv.email || email || "").trim().toLowerCase();
@@ -485,11 +491,39 @@ export function initAuth(options = {}) {
           }
         }
         const signedUid = userCred?.user?.uid || activeAuth.currentUser?.uid || "";
-        await invRef.update({
-          status: "accepted",
-          acceptedAt: new Date().toISOString(),
-          uid: signedUid
-        });
+        const acceptedIso = new Date().toISOString();
+        const uidUserPayload = {
+          uid: signedUid,
+          email: targetEmail,
+          name: name || inv.name || "",
+          surname: surname || inv.surname || "",
+          role: inv.role || "viewer",
+          status: "active",
+          canManageUsers: inv.canManageUsers === true,
+          invitationToken: token,
+          createdAt: inv.createdAt || acceptedIso,
+          updatedAt: acceptedIso,
+          invitedBy: inv.invitedBy || ""
+        };
+        if (typeof db.batch === "function" && signedUid) {
+          const batch = db.batch();
+          batch.update(invRef, {
+            status: "accepted",
+            acceptedAt: acceptedIso,
+            uid: signedUid
+          });
+          batch.set(db.collection("users").doc(signedUid), uidUserPayload, { merge: true });
+          await batch.commit();
+        } else {
+          await invRef.update({
+            status: "accepted",
+            acceptedAt: acceptedIso,
+            uid: signedUid
+          });
+        }
+        if (userCred?.user && userCred.user.emailVerified === false && typeof userCred.user.sendEmailVerification === "function") {
+          userCred.user.sendEmailVerification().catch(() => {});
+        }
         showToast("Paskyra sėkmingai aktyvuota!", "success");
         return;
       }
@@ -804,16 +838,16 @@ export function initAuth(options = {}) {
         const isSuperAdmin = emailLower === PRIMARY_SUPERADMIN_EMAIL.toLowerCase();
         const isWhitelistedAdmin = AUTHORIZED_ADMIN_EMAILS.includes(emailLower);
 
-        // Check Firestore user doc for account status and assigned role
+        // Check Firestore user doc by UID first (works immediately for newly activated email/password users), then email-slug fallback
         let userDoc = null;
         if (db) {
           try {
-            const docId = emailLower.replace(/[^a-zA-Z0-9_-]/g, "_");
-            let docSnap = await db.collection("users").doc(docId).get();
-            if (!docSnap.exists && user.uid) {
-              docSnap = await db.collection("users").doc(user.uid).get();
+            let docSnap = user.uid ? await db.collection("users").doc(user.uid).get().catch(() => null) : null;
+            if (!docSnap || !docSnap.exists) {
+              const docId = emailLower.replace(/[^a-zA-Z0-9_-]/g, "_");
+              docSnap = await db.collection("users").doc(docId).get().catch(() => null);
             }
-            if (docSnap.exists) {
+            if (docSnap && docSnap.exists) {
               userDoc = docSnap.data();
             }
           } catch (err) {
@@ -1108,6 +1142,7 @@ export async function sendAdminInviteLink(targetEmail) {
     : "https://www.azuolynasfilmfestival.lt";
   const inviteUrl = `${origin}/admin.html?invite=${encodeURIComponent(token)}`;
 
+  const codeHash = await computeInviteCodeHash(token, code);
   const batch = db.batch();
   batch.set(db.collection("users").doc(docId), {
     uid: docId,
@@ -1121,7 +1156,7 @@ export async function sendAdminInviteLink(targetEmail) {
   }, { merge: true });
   batch.set(db.collection("invitations").doc(token), {
     token,
-    code,
+    codeHash,
     email: cleanEmail,
     role: "admin",
     status: "pending",

@@ -17,6 +17,7 @@
         "publicWinners": { "type": "boolean", "description": "Whether public winners are revealed" },
         "showVoting": { "type": "boolean", "description": "Visibility of Voting tab" },
         "showVotingResults": { "type": "boolean", "description": "Whether live voting counts, percentages, and TOP-5 leaderboard are shown publicly (default false for intrigue)" },
+        "votingStatus": { "type": "string", "enum": ["upcoming", "open", "closed", "published"], "description": "Voting lifecycle stage: upcoming, open, closed, or published" },
         "votingActive": { "type": "boolean", "description": "Whether voting is active or closed" },
         "votingOpen": { "type": "boolean", "description": "Legacy voting status flag" },
         "showScreening": { "type": "boolean", "description": "Visibility of Screening tab" },
@@ -109,7 +110,7 @@
     },
     "Submission": {
       "title": "Submission",
-      "description": "Film festival entry submission",
+      "description": "Public-safe festival film entry metadata (PII isolated in private/dossier subcollection)",
       "type": "object",
       "properties": {
         "name": { "type": "string", "description": "Student filmmaker full name" },
@@ -118,8 +119,6 @@
         "cameraOperator": { "type": "string", "description": "Camera operator full name" },
         "ideaAuthor": { "type": "string", "description": "Idea author full name" },
         "screenwriter": { "type": "string", "description": "Screenwriter full name" },
-        "email": { "type": "string", "description": "Contact email" },
-        "age": { "type": "number", "description": "Age 10-18" },
         "category": { "type": "string", "description": "Competition category" },
         "location": { "type": "string", "description": "Country and city" },
         "institution": { "type": "string", "description": "School or film studio" },
@@ -128,6 +127,7 @@
         "synopsis": { "type": "string", "description": "Film synopsis" },
         "videoUrl": { "type": "string", "description": "Storage or HTTPS URL of the video" },
         "videoDurationSeconds": { "type": "number", "description": "Duration in seconds (max 180)" },
+        "year": { "type": "string", "description": "Festival edition year" },
         "status": { "type": "string", "description": "Status (submitted, accepted, semifinal, final, winner, rejected)" },
         "inVoting": { "type": "boolean", "description": "Whether film is active in public voting" },
         "isWinner": { "type": "boolean", "description": "Whether film is an official laureate" },
@@ -138,7 +138,34 @@
         "sponsorInfo": { "type": "string", "description": "Optional sponsor note or prize note displayed during the ceremony" },
         "sponsorStoragePath": { "type": "string", "description": "Firebase Storage path of uploaded sponsor image for cleanup" }
       },
-      "required": ["email", "filmTitle", "videoUrl"]
+      "required": ["filmTitle", "videoUrl"]
+    },
+    "SubmissionDossier": {
+      "title": "SubmissionDossier",
+      "description": "Isolated applicant PII, stream token, and private storage metadata for a submission",
+      "type": "object",
+      "properties": {
+        "submissionId": { "type": "string", "description": "Parent submission ID" },
+        "email": { "type": "string", "description": "Contact email" },
+        "age": { "type": "number", "description": "Participant age (10-18)" },
+        "liveToken": { "type": "string", "description": "Private live broadcast token for remote participants" },
+        "liveStreamUrl": { "type": "string", "description": "Private live stream access URL" },
+        "storagePath": { "type": "string", "description": "Firebase Storage object path" },
+        "ownerUid": { "type": "string", "description": "Optional authenticated owner UID" },
+        "createdAt": { "type": "string", "description": "ISO timestamp of dossier creation" }
+      },
+      "required": ["email"]
+    },
+    "StreamSecret": {
+      "title": "StreamSecret",
+      "description": "Private OBS ingest server URL and stream key isolated from public stream configuration",
+      "type": "object",
+      "properties": {
+        "serverUrl": { "type": "string", "description": "Private RTMP ingest server URL" },
+        "streamKey": { "type": "string", "description": "Private RTMP stream key" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp of last ingest update" },
+        "updatedBy": { "type": "string", "description": "Staff email that updated ingest credentials" }
+      }
     },
     "StreamConfig": {
       "title": "StreamConfig",
@@ -251,13 +278,13 @@
         "surname": { "type": "string", "description": "Invitee last name" },
         "email": { "type": "string", "description": "Invitee email" },
         "role": { "type": "string", "description": "Assigned role" },
-        "code": { "type": "string", "description": "6-character verification code" },
+        "codeHash": { "type": "string", "description": "SHA-256 hash of token:code for verification without exposing plaintext code" },
         "status": { "type": "string", "description": "Status: pending, accepted, revoked" },
         "createdAt": { "type": "string", "description": "Creation timestamp" },
         "expiresAt": { "type": "string", "description": "Expiration timestamp" },
         "invitedBy": { "type": "string", "description": "Admin email who issued the invite" }
       },
-      "required": ["token", "email", "role", "code", "status"]
+      "required": ["token", "email", "role", "codeHash", "status"]
     },
     "JudgeEvaluation": {
       "title": "JudgeEvaluation",
@@ -347,7 +374,15 @@
       "type": "object",
       "properties": {
         "title": { "type": "string", "description": "Task title" },
-        "status": { "type": "string", "description": "Task status" }
+        "status": { "type": "string", "description": "Task status" },
+        "description": { "type": "string", "description": "Task details" },
+        "assignedTo": { "type": "string", "description": "Assigned staff member" },
+        "assignedEmail": { "type": "string", "description": "Assigned staff email" },
+        "priority": { "type": "string", "description": "Task priority level" },
+        "dueDate": { "type": "string", "description": "Task target date" },
+        "createdAt": { "type": "string", "description": "ISO creation timestamp" },
+        "createdBy": { "type": "string", "description": "Staff email that created task" },
+        "updatedAt": { "type": "string", "description": "ISO update timestamp" }
       }
     },
     "ActivityLog": {
@@ -419,11 +454,19 @@
     },
     "/submissions/{submissionId}": {
       "schema": "Submission",
-      "description": "Film entries submitted by participants"
+      "description": "Film entries submitted by participants (public-safe fields)"
+    },
+    "/submissions/{submissionId}/private/{docId}": {
+      "schema": "SubmissionDossier",
+      "description": "Isolated applicant PII, age, live token, and storage path (docId = dossier)"
     },
     "/stream_config/{configId}": {
       "schema": "StreamConfig",
-      "description": "Live broadcast configuration"
+      "description": "Public live broadcast playback and ceremony graphics configuration"
+    },
+    "/stream_secrets/{secretId}": {
+      "schema": "StreamSecret",
+      "description": "Staff-only RTMP server URL and stream key ingest secrets"
     },
     "/live_viewers/{viewerId}": {
       "schema": "LiveViewer",
