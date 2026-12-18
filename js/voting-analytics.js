@@ -7,16 +7,17 @@
 import { db } from "./firebase-init.js";
 import { showToast } from "./ui-feedback.js";
 import { getSubmissionsList, getSubmissionYear } from "./submissions.js";
+import { resolveVotingStatus, buildVotingStatusPatch } from "./settings.js";
 
 let evaluationsData = [];
 let serverAnalyticsSummary = null;
 let liveVotesDocsCount = 0;
 let currentJudgeFilm = null;
 let currentLoadedEvalId = null;
+let currentVotingStatus = "closed";
 let currentResultsPublished = false;
 let currentVotingResultsPublished = false;
 let unsubscribeEvalsListener = null;
-let unsubscribeVotesListener = null;
 let unsubscribeSettingsListener = null;
 let listenersBound = false;
 
@@ -232,6 +233,13 @@ export function initVotingAnalytics() {
     toggleVotingResultsBtn.addEventListener("click", handleToggleVotingResultsPublic);
   }
 
+  const quickStatusSelect = document.getElementById("votingQuickStatusSelect");
+  if (quickStatusSelect) {
+    quickStatusSelect.addEventListener("change", (e) => {
+      handleChangeVotingLifecycle(e.target.value);
+    });
+  }
+
   initWinnerEditModal();
 
   if (!listenersBound) {
@@ -246,12 +254,51 @@ export function initVotingAnalytics() {
   window.openWinnerEditModal = openWinnerEditModal;
 }
 
+async function refreshVotesAggregateCount() {
+  if (!db || typeof db.collection !== "function") return;
+  try {
+    const col = db.collection("votes");
+    if (typeof col.count === "function") {
+      const snap = await col.count().get();
+      const countVal = Number(snap?.data?.()?.count);
+      if (Number.isFinite(countVal) && countVal >= 0) {
+        liveVotesDocsCount = countVal;
+        renderVotingMetrics();
+      }
+    }
+  } catch {
+    // Aggregate unavailable in mock/offline mode; rely on submission votesCount sum
+  }
+}
+
+function applyVotingSettingsToUi(d) {
+  if (!d) return;
+  const resolvedStatus = resolveVotingStatus(d);
+  currentVotingStatus = resolvedStatus;
+  currentResultsPublished = resolvedStatus === "published" || d.showResults === true || d.publicWinners === true;
+  currentVotingResultsPublished = d.showVotingResults === true;
+  updatePublishResultsButton();
+  updateVotingResultsPublicButton();
+  const quickSelect = document.getElementById("votingQuickStatusSelect");
+  if (quickSelect) quickSelect.value = resolvedStatus;
+  const cfgVotingStatus = document.getElementById("cfgVotingStatus");
+  if (cfgVotingStatus) cfgVotingStatus.value = resolvedStatus;
+  const cfgVotingActive = document.getElementById("cfgVotingActive");
+  if (cfgVotingActive) cfgVotingActive.checked = resolvedStatus === "open";
+  const cfgShowVoting = document.getElementById("cfgShowVoting");
+  if (cfgShowVoting) cfgShowVoting.checked = resolvedStatus !== "upcoming";
+  const cfgShowRes = document.getElementById("cfgShowResults");
+  if (cfgShowRes) cfgShowRes.checked = currentResultsPublished;
+  const cfgShowVotingRes = document.getElementById("cfgShowVotingResults");
+  if (cfgShowVotingRes) cfgShowVotingRes.checked = currentVotingResultsPublished;
+}
+
 export function subscribeVotingAnalytics() {
   unsubscribeVotingAnalyticsListener();
   if (!db || typeof db.collection !== "function") return;
 
   try {
-    unsubscribeEvalsListener = db.collection("judge_evaluations").onSnapshot(
+    unsubscribeEvalsListener = db.collection("judge_evaluations").limit(200).onSnapshot(
       (snap) => {
         const list = [];
         snap.forEach((doc) => {
@@ -269,52 +316,25 @@ export function subscribeVotingAnalytics() {
     console.warn("judge_evaluations listener setup error:", err.message);
   }
 
-  try {
-    unsubscribeVotesListener = db.collection("votes").onSnapshot(
-      (snap) => {
-        liveVotesDocsCount = snap.size || 0;
-        renderVotingMetrics();
-      },
-      () => {}
-    );
-  } catch {
-    // Silent fallback
-  }
+  refreshVotesAggregateCount();
 
   try {
-    let festivalPublished = null;
-    let globalPublished = null;
-    let festivalVotingPublic = null;
-    let globalVotingPublic = null;
+    let festivalData = null;
+    let globalData = null;
     const syncPublishedState = () => {
-      currentResultsPublished = festivalPublished !== null ? festivalPublished : Boolean(globalPublished);
-      currentVotingResultsPublished = festivalVotingPublic !== null ? festivalVotingPublic : Boolean(globalVotingPublic);
-      updatePublishResultsButton();
-      updateVotingResultsPublicButton();
-      const cfgShowRes = document.getElementById("cfgShowResults");
-      if (cfgShowRes) cfgShowRes.checked = currentResultsPublished;
-      const cfgShowVotingRes = document.getElementById("cfgShowVotingResults");
-      if (cfgShowVotingRes) cfgShowVotingRes.checked = currentVotingResultsPublished;
+      const merged = festivalData || globalData;
+      if (merged) applyVotingSettingsToUi(merged);
     };
     const unsubGlobal = db.collection("settings").doc("global").onSnapshot(
       (doc) => {
-        const d = doc.exists ? (doc.data() || {}) : {};
-        globalPublished = d.showResults === true || d.publicWinners === true;
-        globalVotingPublic = d.showVotingResults === true;
+        globalData = doc.exists ? (doc.data() || {}) : null;
         syncPublishedState();
       },
       () => {}
     );
     const unsubFestival = db.collection("settings").doc("festival").onSnapshot(
       (doc) => {
-        if (doc.exists) {
-          const d = doc.data() || {};
-          festivalPublished = d.showResults === true || d.publicWinners === true;
-          festivalVotingPublic = d.showVotingResults === true;
-        } else {
-          festivalPublished = null;
-          festivalVotingPublic = null;
-        }
+        festivalData = doc.exists ? (doc.data() || {}) : null;
         syncPublishedState();
       },
       () => {}
@@ -333,10 +353,6 @@ export function unsubscribeVotingAnalyticsListener() {
     unsubscribeEvalsListener();
     unsubscribeEvalsListener = null;
   }
-  if (unsubscribeVotesListener) {
-    unsubscribeVotesListener();
-    unsubscribeVotesListener = null;
-  }
   if (unsubscribeSettingsListener) {
     unsubscribeSettingsListener();
     unsubscribeSettingsListener = null;
@@ -347,7 +363,7 @@ export async function loadVotingAnalytics() {
   try {
     if (db && typeof db.collection === "function") {
       try {
-        const evalSnap = await db.collection("judge_evaluations").get();
+        const evalSnap = await db.collection("judge_evaluations").limit(200).get();
         const fsEvals = [];
         evalSnap.forEach((doc) => fsEvals.push({ id: doc.id, ...doc.data() }));
         if (fsEvals.length > 0 || evaluationsData.length === 0) {
@@ -357,6 +373,8 @@ export async function loadVotingAnalytics() {
         console.warn("Firestore judge_evaluations read notice:", fsErr.message);
       }
 
+      await refreshVotesAggregateCount();
+
       try {
         const [festDoc, globalDoc] = await Promise.all([
           db.collection("settings").doc("festival").get().catch(() => null),
@@ -364,15 +382,7 @@ export async function loadVotingAnalytics() {
         ]);
         const primaryDoc = (festDoc && festDoc.exists) ? festDoc : globalDoc;
         if (primaryDoc && primaryDoc.exists) {
-          const d = primaryDoc.data() || {};
-          currentResultsPublished = d.showResults === true || d.publicWinners === true;
-          currentVotingResultsPublished = d.showVotingResults === true;
-          updatePublishResultsButton();
-          updateVotingResultsPublicButton();
-          const cfgShowRes = document.getElementById("cfgShowResults");
-          if (cfgShowRes) cfgShowRes.checked = currentResultsPublished;
-          const cfgShowVotingRes = document.getElementById("cfgShowVotingResults");
-          if (cfgShowVotingRes) cfgShowVotingRes.checked = currentVotingResultsPublished;
+          applyVotingSettingsToUi(primaryDoc.data() || {});
         }
       } catch {
         // ignore
@@ -400,10 +410,7 @@ export async function loadVotingAnalytics() {
       if (settingsRes && settingsRes.ok) {
         const sd = await settingsRes.json().catch(() => null);
         if (sd && sd.settings) {
-          currentResultsPublished = sd.settings.showResults === true || sd.settings.publicWinners === true;
-          currentVotingResultsPublished = sd.settings.showVotingResults === true;
-          updatePublishResultsButton();
-          updateVotingResultsPublicButton();
+          applyVotingSettingsToUi(sd.settings);
         }
       }
     }
@@ -446,36 +453,79 @@ function updateVotingResultsPublicButton() {
   }
 }
 
+async function commitSettingsPatchBatch(patch) {
+  let saved = false;
+  const updatedAt = new Date().toISOString();
+  const payload = { ...patch, updatedAt };
+  if (db && typeof db.collection === "function") {
+    if (typeof db.batch === "function") {
+      const batch = db.batch();
+      batch.set(db.collection("settings").doc("festival"), payload, { merge: true });
+      batch.set(db.collection("settings").doc("global"), payload, { merge: true });
+      const streamPatch = { updatedAt };
+      for (const k of ["votingStatus", "votingActive", "showVoting", "showResults", "showVotingResults"]) {
+        if (k in payload) streamPatch[k] = payload[k];
+      }
+      if (Object.keys(streamPatch).length > 1) {
+        batch.set(db.collection("stream_config").doc("broadcast"), streamPatch, { merge: true });
+      }
+      await batch.commit();
+    } else {
+      await db.collection("settings").doc("festival").set(payload, { merge: true });
+      await db.collection("settings").doc("global").set(payload, { merge: true });
+    }
+    saved = true;
+  }
+
+  if (await hasBackendServer()) {
+    const callerEmail = sessionStorage.getItem("admin_user_email") || "azuolynasfilmfestival@gmail.com";
+    const res = await fetch("/api/admin/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        settings: patch,
+        adminEmail: callerEmail
+      })
+    }).catch(() => null);
+    if (res && res.ok) saved = true;
+  }
+  return saved;
+}
+
+async function handleChangeVotingLifecycle(nextStatus) {
+  const select = document.getElementById("votingQuickStatusSelect");
+  const prevStatus = currentVotingStatus || "closed";
+  if (select) select.disabled = true;
+
+  try {
+    const patch = buildVotingStatusPatch(nextStatus);
+    const saved = await commitSettingsPatchBatch(patch);
+    if (!saved) throw new Error("Nepavyko atnaujinti balsavimo etapo");
+
+    applyVotingSettingsToUi(patch);
+    const msgs = {
+      upcoming: "Balsavimo etapas: Neprasidėjęs.",
+      open: "Balsavimas atidarytas lankytojams.",
+      closed: "Balsavimas uždarytas (laukiama rezultatų).",
+      published: "Balsavimo ir laureatų rezultatai paskelbti."
+    };
+    showToast(msgs[patch.votingStatus] || "Balsavimo etapas atnaujintas.", "success");
+    window.dispatchEvent(new CustomEvent("refresh-notifications"));
+  } catch (err) {
+    if (select) select.value = prevStatus;
+    showToast("Klaida keičiant balsavimo etapą: " + (err?.message || err), "error");
+  } finally {
+    if (select) select.disabled = false;
+  }
+}
+
 async function handleToggleVotingResultsPublic() {
   const btn = document.getElementById("toggleVotingResultsBtn");
   const nextVal = !currentVotingResultsPublished;
   if (btn) btn.disabled = true;
 
   try {
-    let saved = false;
-    const patch = {
-      showVotingResults: nextVal,
-      updatedAt: new Date().toISOString()
-    };
-    if (db && typeof db.collection === "function") {
-      await db.collection("settings").doc("festival").set(patch, { merge: true });
-      await db.collection("settings").doc("global").set(patch, { merge: true });
-      saved = true;
-    }
-
-    if (await hasBackendServer()) {
-      const callerEmail = sessionStorage.getItem("admin_user_email") || "azuolynasfilmfestival@gmail.com";
-      const res = await fetch("/api/admin/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          settings: { showVotingResults: nextVal },
-          adminEmail: callerEmail
-        })
-      }).catch(() => null);
-      if (res && res.ok) saved = true;
-    }
-
+    const saved = await commitSettingsPatchBatch({ showVotingResults: nextVal });
     if (!saved) throw new Error("Nepavyko atnaujinti balsavimo rezultatų matomumo");
     currentVotingResultsPublished = nextVal;
     updateVotingResultsPublicButton();
@@ -495,36 +545,12 @@ async function handleTogglePublishResults() {
   if (btn) btn.disabled = true;
 
   try {
-    let saved = false;
-    const patch = {
-      showResults: nextVal,
-      publicWinners: nextVal,
-      updatedAt: new Date().toISOString()
-    };
-    if (db && typeof db.collection === "function") {
-      await db.collection("settings").doc("festival").set(patch, { merge: true });
-      await db.collection("settings").doc("global").set(patch, { merge: true });
-      saved = true;
-    }
-
-    if (await hasBackendServer()) {
-      const callerEmail = sessionStorage.getItem("admin_user_email") || "azuolynasfilmfestival@gmail.com";
-      const res = await fetch("/api/admin/settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          settings: { showResults: nextVal, publicWinners: nextVal },
-          adminEmail: callerEmail
-        })
-      }).catch(() => null);
-      if (res && res.ok) saved = true;
-    }
+    const nextStatus = nextVal ? "published" : (currentVotingStatus === "open" ? "open" : "closed");
+    const patch = buildVotingStatusPatch(nextStatus);
+    const saved = await commitSettingsPatchBatch(patch);
 
     if (!saved) throw new Error("Nepavyko atnaujinti rezultatų matomumo");
-    currentResultsPublished = nextVal;
-    updatePublishResultsButton();
-    const cfgShowRes = document.getElementById("cfgShowResults");
-    if (cfgShowRes) cfgShowRes.checked = nextVal;
+    applyVotingSettingsToUi(patch);
     showToast(nextVal ? "Laureatų rezultatai dabar paskelbti svetainėje!" : "Laureatų rezultatai paslėpti svetainėje.", "success");
   } catch (err) {
     showToast("Klaida keičiant rezultatų matomumą: " + (err?.message || err), "error");
@@ -602,6 +628,10 @@ async function handleSaveCategoryPodiums() {
 
     const placeLabels = { 1: "1-oji vieta", 2: "2-oji vieta", 3: "3-ioji vieta" };
     let changesCount = 0;
+    const useBatch = Boolean(db && typeof db.collection === "function" && typeof db.batch === "function");
+    const fsBatch = useBatch ? db.batch() : null;
+    let fsOps = 0;
+    const apiTasks = [];
 
     for (const slot of assignments) {
       const pool = submissions.filter((s) => {
@@ -621,15 +651,15 @@ async function handleSaveCategoryPodiums() {
             clearData.awardTitle = fv.delete();
             clearData.juryPlace = fv.delete();
           }
-          await db.collection("submissions").doc(prev.id).update(clearData);
+          const ref = db.collection("submissions").doc(prev.id);
+          if (fsBatch) {
+            fsBatch.update(ref, clearData);
+            fsOps += 1;
+          } else {
+            await ref.update(clearData);
+          }
         }
-        if (await hasBackendServer()) {
-          await fetch("/api/admin/revoke-winner", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ filmId: prev.id, adminEmail: callerEmail })
-          }).catch(() => null);
-        }
+        apiTasks.push({ type: "revoke", filmId: prev.id });
         prev.isWinner = false;
         prev.status = "final";
         delete prev.awardTitle;
@@ -660,21 +690,15 @@ async function handleSaveCategoryPodiums() {
               if (fv && typeof fv.serverTimestamp === "function") {
                 payload.lastUpdated = fv.serverTimestamp();
               }
-              await db.collection("submissions").doc(target.id).update(payload);
+              const ref = db.collection("submissions").doc(target.id);
+              if (fsBatch) {
+                fsBatch.update(ref, payload);
+                fsOps += 1;
+              } else {
+                await ref.update(payload);
+              }
             }
-            if (await hasBackendServer()) {
-              await fetch("/api/admin/declare-winner", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  filmId: target.id,
-                  awardTitle,
-                  juryPlace: slot.place,
-                  year: awardYear,
-                  adminEmail: callerEmail
-                })
-              }).catch(() => null);
-            }
+            apiTasks.push({ type: "declare", filmId: target.id, awardTitle, juryPlace: slot.place, awardYear });
             target.isWinner = true;
             target.status = "winner";
             target.juryPlace = slot.place;
@@ -682,6 +706,34 @@ async function handleSaveCategoryPodiums() {
             target.awardYear = awardYear;
             changesCount += 1;
           }
+        }
+      }
+    }
+
+    if (fsBatch && fsOps > 0) {
+      await fsBatch.commit();
+    }
+
+    if (apiTasks.length > 0 && await hasBackendServer()) {
+      for (const task of apiTasks) {
+        if (task.type === "revoke") {
+          await fetch("/api/admin/revoke-winner", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ filmId: task.filmId, adminEmail: callerEmail })
+          }).catch(() => null);
+        } else {
+          await fetch("/api/admin/declare-winner", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              filmId: task.filmId,
+              awardTitle: task.awardTitle,
+              juryPlace: task.juryPlace,
+              year: task.awardYear,
+              adminEmail: callerEmail
+            })
+          }).catch(() => null);
         }
       }
     }

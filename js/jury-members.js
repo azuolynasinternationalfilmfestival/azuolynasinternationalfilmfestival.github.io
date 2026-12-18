@@ -100,7 +100,7 @@ export function subscribeJuryMembers() {
 
   if (db && typeof db.collection === "function") {
     try {
-      unsubscribePublic = db.collection("jury_members").onSnapshot(
+      unsubscribePublic = db.collection("jury_members").limit(100).onSnapshot(
         (snap) => {
           const list = [];
           snap.forEach((doc) => list.push({ id: doc.id, ...doc.data() }));
@@ -117,7 +117,7 @@ export function subscribeJuryMembers() {
 
     if (isSuperAdminSession()) {
       try {
-        unsubscribePrivate = db.collection("jury_private").onSnapshot(
+        unsubscribePrivate = db.collection("jury_private").limit(100).onSnapshot(
           (snap) => {
             const map = {};
             snap.forEach((doc) => {
@@ -279,9 +279,18 @@ async function handleSaveJuryMember() {
     let apiSaved = false;
 
     if (db && typeof db.collection === "function") {
-      await db.collection("jury_members").doc(memberId).set(publicRecord, { merge: true });
-      if (privateEmail || privateNotes) {
-        await db.collection("jury_private").doc(memberId).set(privateRecord, { merge: true });
+      if (typeof db.batch === "function") {
+        const batch = db.batch();
+        batch.set(db.collection("jury_members").doc(memberId), publicRecord, { merge: true });
+        if (privateEmail || privateNotes) {
+          batch.set(db.collection("jury_private").doc(memberId), privateRecord, { merge: true });
+        }
+        await batch.commit();
+      } else {
+        await db.collection("jury_members").doc(memberId).set(publicRecord, { merge: true });
+        if (privateEmail || privateNotes) {
+          await db.collection("jury_private").doc(memberId).set(privateRecord, { merge: true });
+        }
       }
       fsSaved = true;
     }
@@ -352,16 +361,22 @@ async function deleteJuryMember(memberId) {
 
     if (db && typeof db.collection === "function") {
       try {
-        const evalSnap = await db.collection("judge_evaluations").get();
-        evalSnap.forEach((doc) => {
-          const ev = doc.data() || {};
-          if (
-            ev.juryMemberId === memberId ||
-            (targetEmail && String(ev.judgeEmail || "").trim().toLowerCase() === targetEmail)
-          ) {
+        const byIdSnap = await db.collection("judge_evaluations")
+          .where("juryMemberId", "==", memberId)
+          .limit(1)
+          .get();
+        if (byIdSnap && !byIdSnap.empty && (byIdSnap.size > 0 || (byIdSnap.docs && byIdSnap.docs.length > 0))) {
+          hasHistoricalEvals = true;
+        }
+        if (!hasHistoricalEvals && targetEmail) {
+          const byEmailSnap = await db.collection("judge_evaluations")
+            .where("judgeEmail", "==", targetEmail)
+            .limit(1)
+            .get();
+          if (byEmailSnap && !byEmailSnap.empty && (byEmailSnap.size > 0 || (byEmailSnap.docs && byEmailSnap.docs.length > 0))) {
             hasHistoricalEvals = true;
           }
-        });
+        }
       } catch {
         // ignore check failure and proceed safely
       }
@@ -391,8 +406,15 @@ async function deleteJuryMember(memberId) {
     }
 
     if (db && typeof db.collection === "function") {
-      await db.collection("jury_members").doc(memberId).delete();
-      await db.collection("jury_private").doc(memberId).delete().catch(() => {});
+      if (typeof db.batch === "function") {
+        const batch = db.batch();
+        batch.delete(db.collection("jury_members").doc(memberId));
+        batch.delete(db.collection("jury_private").doc(memberId));
+        await batch.commit();
+      } else {
+        await db.collection("jury_members").doc(memberId).delete();
+        await db.collection("jury_private").doc(memberId).delete().catch(() => {});
+      }
     }
     if (await hasBackendServer()) {
       await fetch(`/api/admin/jury-members/${encodeURIComponent(memberId)}`, { method: "DELETE" }).catch(() => null);

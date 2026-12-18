@@ -1545,7 +1545,6 @@ body.menu-drawer-open {
   color: var(--text-color);
   line-height: 1.05;
   margin-bottom: 10px;
-  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.55);
 }
 
 .edition-hero-date {

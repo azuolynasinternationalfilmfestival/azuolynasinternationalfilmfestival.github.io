@@ -13,6 +13,74 @@ async function hasBackendServer() {
   }
 }
 
+export function resolveVotingStatus(d = {}) {
+  const raw = String(d.votingStatus || "").trim().toLowerCase();
+  if (["upcoming", "open", "closed", "published"].includes(raw)) return raw;
+  if (d.showResults === true || d.publicWinners === true) return "published";
+  if (d.votingActive === true || d.votingOpen === true) return "open";
+  if (d.showVoting === false) return "upcoming";
+  return "closed";
+}
+
+export function buildVotingStatusPatch(status) {
+  const clean = ["upcoming", "open", "closed", "published"].includes(status) ? status : "closed";
+  if (clean === "upcoming") {
+    return {
+      votingStatus: "upcoming",
+      votingActive: false,
+      votingOpen: false,
+      showVoting: false,
+      showResults: false,
+      publicWinners: false
+    };
+  }
+  if (clean === "open") {
+    return {
+      votingStatus: "open",
+      votingActive: true,
+      votingOpen: true,
+      showVoting: true,
+      showResults: false,
+      publicWinners: false
+    };
+  }
+  if (clean === "published") {
+    return {
+      votingStatus: "published",
+      votingActive: false,
+      votingOpen: false,
+      showVoting: true,
+      showResults: true,
+      publicWinners: true
+    };
+  }
+  return {
+    votingStatus: "closed",
+    votingActive: false,
+    votingOpen: false,
+    showVoting: true,
+    showResults: false,
+    publicWinners: false
+  };
+}
+
+function syncVotingLifecycleUi(status) {
+  const patch = buildVotingStatusPatch(status);
+  const votingElem = document.getElementById("cfgVotingActive");
+  const statusSelect = document.getElementById("cfgVotingStatus");
+  const showVotingElem = document.getElementById("cfgShowVoting");
+  const showResultsElem = document.getElementById("cfgShowResults");
+  const vBadge = document.getElementById("badgeVotingActive");
+  if (votingElem) votingElem.checked = patch.votingActive;
+  if (statusSelect) statusSelect.value = patch.votingStatus;
+  if (showVotingElem) showVotingElem.checked = patch.showVoting;
+  if (showResultsElem) showResultsElem.checked = patch.showResults;
+  if (vBadge) {
+    vBadge.style.display = patch.votingStatus === "open" ? "inline-flex" : "none";
+    vBadge.textContent = patch.votingStatus === "open" ? "Atidarytas" : "Uždarytas";
+  }
+}
+
 export function initSettings() {
   const saveBtn = document.getElementById("saveSettingsBtn");
   if (saveBtn) {
@@ -42,14 +110,37 @@ export function initSettings() {
   if (votingSwitch) {
     votingSwitch.addEventListener("change", async (e) => {
       const isEnabled = e.target.checked;
-      // Keep cfgShowVoting in sync
-      const showVotingElem = document.getElementById("cfgShowVoting");
-      if (showVotingElem) showVotingElem.checked = isEnabled;
+      const patch = buildVotingStatusPatch(isEnabled ? "open" : "closed");
+      syncVotingLifecycleUi(patch.votingStatus);
 
-      await updateGlobalTumbler({
-        votingActive: isEnabled,
-        showVoting: isEnabled
-      }, isEnabled ? "Žiūrovų balsavimas ATIDARYTAS (Balsavimo skiltis aktyvi)" : "Žiūrovų balsavimas UŽDARYTAS (Apklausa sustabdyta)", e.target);
+      await updateGlobalTumbler(
+        patch,
+        isEnabled ? "Žiūrovų balsavimas ATIDARYTAS (Balsavimo skiltis aktyvi)" : "Žiūrovų balsavimas UŽDARYTAS (Apklausa sustabdyta)",
+        e.target
+      );
+    });
+  }
+
+  const votingStatusSelect = document.getElementById("cfgVotingStatus");
+  if (votingStatusSelect) {
+    votingStatusSelect.addEventListener("change", async (e) => {
+      const prevStatus = e.target.dataset.prevStatus || "closed";
+      const nextStatus = e.target.value;
+      const patch = buildVotingStatusPatch(nextStatus);
+      syncVotingLifecycleUi(patch.votingStatus);
+      e.target.dataset.prevStatus = patch.votingStatus;
+
+      const labels = {
+        upcoming: "Balsavimo etapas: Neprasidėjęs",
+        open: "Balsavimo etapas: Atviras balsavimas",
+        closed: "Balsavimo etapas: Uždarytas (laukiama rezultatų)",
+        published: "Balsavimo etapas: Rezultatai paskelbti"
+      };
+      const ok = await updateGlobalTumbler(patch, labels[patch.votingStatus] || "Balsavimo etapas atnaujintas", e.target);
+      if (!ok) {
+        syncVotingLifecycleUi(prevStatus);
+        e.target.dataset.prevStatus = prevStatus;
+      }
     });
   }
 
@@ -60,6 +151,27 @@ export function initSettings() {
       await updateGlobalTumbler({
         showVotingResults: isEnabled
       }, isEnabled ? "Vieši balsavimo rezultatai ĮJUNGTI (balsai ir lyderiai matomi svetainėje)" : "Vieši balsavimo rezultatai PASLĖPTI (svetainėje išlaikoma intriga)", e.target);
+    });
+  }
+
+  const showVotingSwitch = document.getElementById("cfgShowVoting");
+  const showResultsSwitch = document.getElementById("cfgShowResults");
+  if (showVotingSwitch) {
+    showVotingSwitch.addEventListener("change", () => {
+      const isOpen = Boolean(document.getElementById("cfgVotingActive")?.checked);
+      const isPub = Boolean(document.getElementById("cfgShowResults")?.checked);
+      const nextStatus = isPub ? "published" : (isOpen ? "open" : (showVotingSwitch.checked ? "closed" : "upcoming"));
+      const statusSelect = document.getElementById("cfgVotingStatus");
+      if (statusSelect) statusSelect.value = nextStatus;
+    });
+  }
+  if (showResultsSwitch) {
+    showResultsSwitch.addEventListener("change", () => {
+      const isOpen = Boolean(document.getElementById("cfgVotingActive")?.checked);
+      const showVoting = Boolean(document.getElementById("cfgShowVoting")?.checked);
+      const nextStatus = showResultsSwitch.checked ? "published" : (isOpen ? "open" : (showVoting ? "closed" : "upcoming"));
+      const statusSelect = document.getElementById("cfgVotingStatus");
+      if (statusSelect) statusSelect.value = nextStatus;
     });
   }
 
@@ -162,10 +274,30 @@ async function updateGlobalTumbler(patchData, successMsg, toggleInput) {
       updatedAt: new Date().toISOString()
     };
 
-    // 1. Primary: Save directly to Firestore (essential for static GitHub Pages hosting)
+    // 1. Primary: Atomic batch write to Firestore
     if (db && typeof db.collection === "function") {
-      await db.collection("settings").doc("festival").set(payload, { merge: true });
-      await db.collection("settings").doc("global").set(payload, { merge: true });
+      if (typeof db.batch === "function") {
+        const batch = db.batch();
+        batch.set(db.collection("settings").doc("festival"), payload, { merge: true });
+        batch.set(db.collection("settings").doc("global"), payload, { merge: true });
+        if ("votingStatus" in payload || "showVotingResults" in payload) {
+          const streamPatch = { updatedAt: payload.updatedAt };
+          if ("votingStatus" in payload) {
+            streamPatch.votingStatus = payload.votingStatus;
+            streamPatch.votingActive = payload.votingActive;
+            streamPatch.showVoting = payload.showVoting;
+            streamPatch.showResults = payload.showResults;
+          }
+          if ("showVotingResults" in payload) {
+            streamPatch.showVotingResults = payload.showVotingResults;
+          }
+          batch.set(db.collection("stream_config").doc("broadcast"), streamPatch, { merge: true });
+        }
+        await batch.commit();
+      } else {
+        await db.collection("settings").doc("festival").set(payload, { merge: true });
+        await db.collection("settings").doc("global").set(payload, { merge: true });
+      }
     }
 
     // 2. Secondary: Mirror to local Node backend API only when backend server exists
@@ -183,11 +315,15 @@ async function updateGlobalTumbler(patchData, successMsg, toggleInput) {
 
     showToast(successMsg, "success");
     window.dispatchEvent(new CustomEvent("refresh-notifications"));
+    return true;
   } catch (err) {
     console.error("Error updating settings tumbler:", err);
-    if (toggleInput) toggleInput.checked = !toggleInput.checked; // Revert switch state on error
+    if (toggleInput && toggleInput.type === "checkbox") {
+      toggleInput.checked = !toggleInput.checked;
+    }
     const errCode = err.code || "ERR_FIRESTORE";
     showToast(`[${errCode}] Klaida keičiant nustatymą: ${err.message || String(err)}`, "error");
+    return false;
   } finally {
     if (toggleInput) toggleInput.disabled = false;
   }
@@ -239,7 +375,8 @@ function applySettingsToForm(d) {
 
   // Global Control Tumblers (tied to settings/festival)
   const isMaintenance = d.maintenanceMode === true;
-  const isVotingActive = (d.votingActive === true || d.showVoting === true);
+  const votingStatus = resolveVotingStatus(d);
+  const isVotingActive = votingStatus === "open";
   const isArchiveVisible = (d.archiveVisibility !== false && d.showArchive !== false);
 
   const mElem = document.getElementById("cfgMaintenanceMode");
@@ -260,6 +397,11 @@ function applySettingsToForm(d) {
 
   const vElem = document.getElementById("cfgVotingActive");
   if (vElem) vElem.checked = isVotingActive;
+  const vStatusElem = document.getElementById("cfgVotingStatus");
+  if (vStatusElem) {
+    vStatusElem.value = votingStatus;
+    vStatusElem.dataset.prevStatus = votingStatus;
+  }
   const vBadge = document.getElementById("badgeVotingActive");
   if (vBadge) {
     vBadge.style.display = isVotingActive ? "inline-flex" : "none";
@@ -448,11 +590,17 @@ async function saveSettings() {
   const rawTtlInput = Number(document.getElementById("cfgSessionTtlMinutes")?.value || 480);
   const sessionTtlMinutes = Number.isFinite(rawTtlInput) ? Math.min(43200, Math.max(5, Math.round(rawTtlInput))) : 480;
 
+  const rawStatus = document.getElementById("cfgVotingStatus")?.value;
+  const fallbackStatus = votingChecked
+    ? "open"
+    : (document.getElementById("cfgShowResults")?.checked ? "published" : (document.getElementById("cfgShowVoting")?.checked === false ? "upcoming" : "closed"));
+  const votingPatch = buildVotingStatusPatch(rawStatus || fallbackStatus);
+
   const updated = {
     selectedYear: "2027",
     sessionTtlMinutes,
     maintenanceMode: maintenanceChecked,
-    votingActive: votingChecked,
+    ...votingPatch,
     archiveVisibility: archiveChecked,
     showAbout: document.getElementById("cfgShowAbout") ? document.getElementById("cfgShowAbout").checked : true,
     showTerms: document.getElementById("cfgShowTerms") ? document.getElementById("cfgShowTerms").checked : true,
@@ -461,9 +609,7 @@ async function saveSettings() {
     showEditions: document.getElementById("cfgShowEditions") ? document.getElementById("cfgShowEditions").checked : true,
     showArchive: archiveChecked,
     showCurrentEdition: document.getElementById("cfgShowCurrentEdition") ? document.getElementById("cfgShowCurrentEdition").checked : true,
-    showResults: document.getElementById("cfgShowResults") ? document.getElementById("cfgShowResults").checked : false,
     showVotingResults: document.getElementById("cfgShowVotingResults") ? document.getElementById("cfgShowVotingResults").checked : false,
-    showVoting: votingChecked,
     showScreening: document.getElementById("cfgShowScreening") ? document.getElementById("cfgShowScreening").checked : true,
     showSubmit: document.getElementById("cfgShowSubmit") ? document.getElementById("cfgShowSubmit").checked : true,
     recordingVideoUrl: document.getElementById("cfgRecordingUrl") ? document.getElementById("cfgRecordingUrl").value.trim() : "",
@@ -513,10 +659,25 @@ async function saveSettings() {
       updatedAt: new Date().toISOString()
     };
 
-    // 1. Primary: Save directly to Firestore for static deployment reliability
+    // 1. Primary: Atomic batch write to Firestore for static deployment reliability
     if (db && typeof db.collection === "function") {
-      await db.collection("settings").doc("festival").set(payload, { merge: true });
-      await db.collection("settings").doc("global").set(payload, { merge: true });
+      if (typeof db.batch === "function") {
+        const batch = db.batch();
+        batch.set(db.collection("settings").doc("festival"), payload, { merge: true });
+        batch.set(db.collection("settings").doc("global"), payload, { merge: true });
+        batch.set(db.collection("stream_config").doc("broadcast"), {
+          votingStatus: updated.votingStatus,
+          votingActive: updated.votingActive,
+          showVoting: updated.showVoting,
+          showResults: updated.showResults,
+          showVotingResults: updated.showVotingResults,
+          updatedAt: payload.updatedAt
+        }, { merge: true });
+        await batch.commit();
+      } else {
+        await db.collection("settings").doc("festival").set(payload, { merge: true });
+        await db.collection("settings").doc("global").set(payload, { merge: true });
+      }
     }
 
     // 2. Secondary: Mirror to local Node backend API only when backend server exists
@@ -721,7 +882,7 @@ async function handleSendDirectEmail() {
       try {
         const cleanTo = to.toLowerCase();
         if (!liveToken) {
-          const viewerSnap = await db.collection("live_viewers").where("email", "==", cleanTo).get();
+          const viewerSnap = await db.collection("live_viewers").where("email", "==", cleanTo).limit(1).get();
           if (viewerSnap && viewerSnap.docs && viewerSnap.docs.length > 0) {
             const vData = viewerSnap.docs[0].data() || {};
             liveToken = vData.token || viewerSnap.docs[0].id || "";
@@ -729,10 +890,17 @@ async function handleSendDirectEmail() {
           }
         }
         if (!liveToken) {
-          const subSnap = await db.collection("submissions").where("email", "==", cleanTo).get();
+          const subSnap = await db.collection("submissions").where("email", "==", cleanTo).limit(1).get();
           if (subSnap && subSnap.docs && subSnap.docs.length > 0) {
-            const sData = subSnap.docs[0].data() || {};
+            const firstSub = subSnap.docs[0];
+            const sData = firstSub.data() || {};
             liveToken = sData.liveToken || "";
+            if (!liveToken && typeof firstSub.ref?.collection === "function") {
+              const dossierSnap = await firstSub.ref.collection("private").doc("dossier").get().catch(() => null);
+              if (dossierSnap && dossierSnap.exists) {
+                liveToken = dossierSnap.data()?.liveToken || "";
+              }
+            }
             if (sData.name || sData.directorFirstName) {
               resolvedName = [sData.directorFirstName, sData.directorLastName].filter(Boolean).join(" ").trim() || sData.name;
             }

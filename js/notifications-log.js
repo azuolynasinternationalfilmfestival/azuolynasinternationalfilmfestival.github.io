@@ -7,8 +7,12 @@
 import { db } from "./firebase-init.js";
 import { showToast, showAdminConfirm } from "./ui-feedback.js";
 
+const LOGS_PAGE_SIZE = 50;
 let allLogs = [];
 let currentCategoryFilter = "all";
+let lastLogCursor = null;
+let hasMoreLogs = false;
+let isLoadingMoreLogs = false;
 
 async function hasBackendServer() {
   try {
@@ -18,12 +22,47 @@ async function hasBackendServer() {
   }
 }
 
+function mapLogDoc(d) {
+  const raw = d.data() || {};
+  const ts = typeof raw.timestamp?.toDate === "function"
+    ? raw.timestamp.toDate().toISOString()
+    : (raw.timestamp || raw.createdAt || "");
+  return {
+    id: d.id,
+    category: raw.category || (String(raw.action || "").includes("stream") ? "stream" : "settings"),
+    adminEmail: raw.adminEmail || raw.actor || "admin",
+    adminName: raw.adminName || raw.actor || "",
+    action: raw.action || "Veiksmas",
+    details: typeof raw.details === "string" ? raw.details : (raw.details ? JSON.stringify(raw.details) : raw.action || ""),
+    target: raw.target || "",
+    timestamp: ts
+  };
+}
+
+function updateLogsLoadMoreUi() {
+  const wrap = document.getElementById("logsLoadMoreWrap");
+  const btn = document.getElementById("btnLoadMoreLogs");
+  if (!wrap) return;
+  wrap.classList.toggle("d-none", !hasMoreLogs);
+  if (btn) {
+    btn.disabled = isLoadingMoreLogs;
+    btn.textContent = isLoadingMoreLogs ? "Kraunama..." : "Rodyti daugiau";
+  }
+}
+
 export function initNotificationsLog() {
   const refreshBtn = document.getElementById("btnRefreshLogs");
   if (refreshBtn) {
     refreshBtn.addEventListener("click", () => {
       showToast("Atnaujinamas veiklos žurnalas...");
-      loadActivityLogs();
+      loadActivityLogs(false);
+    });
+  }
+
+  const loadMoreBtn = document.getElementById("btnLoadMoreLogs");
+  if (loadMoreBtn) {
+    loadMoreBtn.addEventListener("click", () => {
+      loadActivityLogs(true);
     });
   }
 
@@ -31,7 +70,7 @@ export function initNotificationsLog() {
   if (categoryFilter) {
     categoryFilter.addEventListener("change", (e) => {
       currentCategoryFilter = e.target.value;
-      renderLogsFeed();
+      loadActivityLogs(false);
     });
   }
 
@@ -61,15 +100,23 @@ export function initNotificationsLog() {
           const res = await fetch("/api/admin/logs", { method: "DELETE" });
           if (!res.ok) throw new Error("Nepavyko ištrinti pranešimų");
         } else if (db) {
-          const snap = await db.collection("logs").get();
-          const docs = snap.docs;
-          for (let i = 0; i < docs.length; i += 400) {
+          let hasRemaining = true;
+          while (hasRemaining) {
+            const snap = await db.collection("logs").limit(400).get();
+            if (!snap || snap.empty || !snap.docs || snap.docs.length === 0) {
+              hasRemaining = false;
+              break;
+            }
             const batch = db.batch();
-            docs.slice(i, i + 400).forEach(d => batch.delete(d.ref));
+            snap.docs.forEach((d) => batch.delete(d.ref));
             await batch.commit();
+            if (snap.docs.length < 400) hasRemaining = false;
           }
         }
         allLogs = [];
+        lastLogCursor = null;
+        hasMoreLogs = false;
+        updateLogsLoadMoreUi();
         renderLogsFeed();
         updateNotificationsBadge();
         showToast("Visi pranešimai sėkmingai ištrinti!", "success");
@@ -83,17 +130,25 @@ export function initNotificationsLog() {
 
   // Listen to custom refresh event dispatched by other modules
   window.addEventListener("refresh-notifications", () => {
-    loadActivityLogs();
+    loadActivityLogs(false);
   });
 }
 
-export async function loadActivityLogs() {
+export async function loadActivityLogs(append = false) {
+  if (append && (!hasMoreLogs || isLoadingMoreLogs || !lastLogCursor)) return;
+  if (append) {
+    isLoadingMoreLogs = true;
+    updateLogsLoadMoreUi();
+  }
   try {
-    if (await hasBackendServer()) {
+    if (!append && await hasBackendServer()) {
       const res = await fetch("/api/admin/logs");
       if (res.ok) {
         const data = await res.json();
         allLogs = data.logs || [];
+        hasMoreLogs = false;
+        lastLogCursor = null;
+        updateLogsLoadMoreUi();
         renderLogsFeed();
         updateNotificationsBadge();
       }
@@ -101,30 +156,36 @@ export async function loadActivityLogs() {
     }
 
     if (!db) return;
-    const snap = await db.collection("logs").get();
-    allLogs = snap.docs
-      .map(d => {
-        const raw = d.data() || {};
-        const ts = typeof raw.timestamp?.toDate === "function"
-          ? raw.timestamp.toDate().toISOString()
-          : (raw.timestamp || raw.createdAt || "");
-        return {
-          id: d.id,
-          category: raw.category || (String(raw.action || "").includes("stream") ? "stream" : "settings"),
-          adminEmail: raw.adminEmail || raw.actor || "admin",
-          adminName: raw.adminName || raw.actor || "",
-          action: raw.action || "Veiksmas",
-          details: typeof raw.details === "string" ? raw.details : (raw.details ? JSON.stringify(raw.details) : raw.action || ""),
-          target: raw.target || "",
-          timestamp: ts
-        };
-      })
-      .sort((a, b) => Date.parse(b.timestamp || 0) - Date.parse(a.timestamp || 0));
+    let query = db.collection("logs");
+    if (currentCategoryFilter && currentCategoryFilter !== "all") {
+      query = query.where("category", "==", currentCategoryFilter);
+    }
+    query = query.orderBy("timestamp", "desc");
+    if (append && lastLogCursor) {
+      query = query.startAfter(lastLogCursor);
+    }
+    const snap = await query.limit(LOGS_PAGE_SIZE).get();
+    const pageItems = snap.docs.map(mapLogDoc);
 
+    if (append) {
+      const seen = new Set(allLogs.map((l) => l.id));
+      pageItems.forEach((item) => {
+        if (!seen.has(item.id)) allLogs.push(item);
+      });
+    } else {
+      allLogs = pageItems;
+    }
+
+    lastLogCursor = snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null;
+    hasMoreLogs = snap.docs.length === LOGS_PAGE_SIZE;
+    updateLogsLoadMoreUi();
     renderLogsFeed();
     updateNotificationsBadge();
   } catch (err) {
     console.warn("Failed to load activity logs:", err);
+  } finally {
+    isLoadingMoreLogs = false;
+    updateLogsLoadMoreUi();
   }
 }
 

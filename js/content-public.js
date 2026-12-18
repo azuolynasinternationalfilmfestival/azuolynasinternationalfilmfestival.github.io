@@ -484,7 +484,9 @@
     function connectDb(activeDb) {
       if (!activeDb || typeof activeDb.collection !== "function") return;
 
-      activeDb.collection("content").onSnapshot(
+      var contentCol = activeDb.collection("content");
+      var contentQuery = typeof contentCol.limit === "function" ? contentCol.limit(20) : contentCol;
+      contentQuery.onSnapshot(
         function (snapshot) {
           hasFirestoreContent = true;
           snapshot.forEach(function (doc) {
@@ -495,18 +497,33 @@
         function () {}
       );
 
-      activeDb.collection("editions").onSnapshot(
-        function (snapshot) {
-          snapshot.forEach(function (doc) {
-            absorbContentDoc(doc.id, doc.data(), false);
-          });
-          emitCatalog();
-        },
-        function () {}
-      );
+      var editionsCol = activeDb.collection("editions");
+      var editionsQuery = typeof editionsCol.limit === "function" ? editionsCol.limit(20) : editionsCol;
+      if (typeof editionsQuery.get === "function") {
+        editionsQuery
+          .get()
+          .then(function (snapshot) {
+            if (!snapshot) return;
+            snapshot.forEach(function (doc) {
+              absorbContentDoc(doc.id, doc.data(), false);
+            });
+            emitCatalog();
+          })
+          .catch(function () {});
+      }
 
       if (typeof document !== "undefined" && document.getElementById("jurySection")) {
-        activeDb.collection("jury_members").onSnapshot(
+        var juryQuery = activeDb.collection("jury_members");
+        if (typeof juryQuery.where === "function") {
+          juryQuery = juryQuery.where("showOnSite", "==", true);
+        }
+        if (typeof juryQuery.orderBy === "function") {
+          juryQuery = juryQuery.orderBy("order", "asc");
+        }
+        if (typeof juryQuery.limit === "function") {
+          juryQuery = juryQuery.limit(50);
+        }
+        juryQuery.onSnapshot(
           function (snapshot) {
             var list = [];
             snapshot.forEach(function (doc) {

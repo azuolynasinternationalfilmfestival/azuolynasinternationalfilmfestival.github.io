@@ -163,7 +163,7 @@ export async function loadServerErrorLogs(levelFilter = "all") {
       const data = await res.json();
       logs = data.logs || [];
     } else if (db) {
-      const snap = await db.collection("logs").get().catch(() => ({ docs: [] }));
+      const snap = await db.collection("logs").orderBy("timestamp", "desc").limit(50).get().catch(() => ({ docs: [] }));
       logs = snap.docs.map(d => {
         const raw = d.data() || {};
         return {
@@ -353,15 +353,21 @@ export async function runFullSystemCheck() {
     if (!db || typeof db.collection !== "function") {
       throw new Error("Firestore klientas nepasiekiamas.");
     }
-    const [mSnap, sSnap] = await Promise.all([
-      db.collection("movies").get(),
-      db.collection("submissions").get()
+    const moviesCol = db.collection("movies");
+    const subsCol = db.collection("submissions");
+    const [mSnap, sSnap, mCountSnap, sCountSnap] = await Promise.all([
+      moviesCol.limit(100).get(),
+      subsCol.orderBy("submittedAt", "desc").limit(100).get(),
+      typeof moviesCol.count === "function" ? moviesCol.count().get().catch(() => null) : Promise.resolve(null),
+      typeof subsCol.count === "function" ? subsCol.count().get().catch(() => null) : Promise.resolve(null)
     ]);
     liveSubmissions = sSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
     const inVotingCount = liveSubmissions.filter((s) => s.inVoting === true).length;
+    const totalSubs = Number.isFinite(Number(sCountSnap?.data?.()?.count)) ? Number(sCountSnap.data().count) : sSnap.size;
+    const totalMovies = Number.isFinite(Number(mCountSnap?.data?.()?.count)) ? Number(mCountSnap.data().count) : mSnap.size;
     return {
       status: "PASS",
-      details: `Nuskaityta ${sSnap.size} paraiškų (${inVotingCount} balsavime) ir ${mSnap.size} filmų įrašų.`
+      details: `Nuskaityta ${totalSubs} paraiškų (${inVotingCount} balsavime) ir ${totalMovies} filmų įrašų.`
     };
   });
 

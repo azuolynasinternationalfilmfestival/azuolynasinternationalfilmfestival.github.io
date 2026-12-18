@@ -16,7 +16,14 @@ async function hasBackendServer() {
   return false;
 }
 
+const SUBMISSIONS_PAGE_SIZE = 50;
 let submissionsList = [];
+let firstPageSubmissions = [];
+let extraPageSubmissions = [];
+let lastSubmissionCursor = null;
+let hasMoreSubmissions = false;
+let isLoadingMoreSubmissions = false;
+let serverCountSummary = null;
 let currentEntry = null;
 let unsubscribeSubmissions = null;
 
@@ -54,6 +61,7 @@ export function initSubmissions() {
   const filterCategory = document.getElementById("filterCategory");
   const filterStatus = document.getElementById("filterStatus");
   const filterVoting = document.getElementById("filterVoting");
+  const loadMoreBtn = document.getElementById("btnLoadMoreSubmissions");
 
   if (filterSearch) filterSearch.addEventListener("input", renderTable);
   if (filterYear) {
@@ -67,6 +75,7 @@ export function initSubmissions() {
   if (filterCategory) filterCategory.addEventListener("change", renderTable);
   if (filterStatus) filterStatus.addEventListener("change", renderTable);
   if (filterVoting) filterVoting.addEventListener("change", renderTable);
+  if (loadMoreBtn) loadMoreBtn.addEventListener("click", loadMoreSubmissions);
 
   initEntryModal();
   initWinnersManager();
@@ -115,13 +124,117 @@ function notifySubmissionsUpdated() {
   } catch (e) {}
 }
 
+function rebuildMergedSubmissions() {
+  const map = new Map();
+  firstPageSubmissions.forEach((doc) => {
+    if (doc && doc.id) map.set(doc.id, doc);
+  });
+  extraPageSubmissions.forEach((doc) => {
+    if (doc && doc.id && !map.has(doc.id)) map.set(doc.id, doc);
+  });
+  submissionsList = Array.from(map.values());
+  updateSubmissionsPaginationUi();
+}
+
+function updateSubmissionsPaginationUi() {
+  const wrap = document.getElementById("submissionsLoadMoreWrap");
+  const btn = document.getElementById("btnLoadMoreSubmissions");
+  const info = document.getElementById("submissionsCountInfo");
+  if (wrap) {
+    wrap.classList.toggle("d-none", !hasMoreSubmissions);
+    wrap.style.display = hasMoreSubmissions ? "flex" : "";
+  }
+  if (btn) {
+    btn.disabled = isLoadingMoreSubmissions;
+    btn.textContent = isLoadingMoreSubmissions ? "Kraunama..." : "Rodyti daugiau";
+  }
+  if (info) {
+    const totalKnown = serverCountSummary && Number.isFinite(serverCountSummary.total)
+      ? Math.max(serverCountSummary.total, submissionsList.length)
+      : submissionsList.length;
+    info.textContent = hasMoreSubmissions
+      ? `Rodoma ${submissionsList.length} iš ${totalKnown} paraiškų`
+      : `Rodomos visos ${submissionsList.length} paraiškos`;
+  }
+}
+
+async function safeAggregateCount(query) {
+  if (!query || typeof query.count !== "function") return null;
+  try {
+    const snap = await query.count().get();
+    const val = snap && typeof snap.data === "function" ? snap.data()?.count : snap?.count;
+    return Number.isFinite(Number(val)) ? Number(val) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function refreshSubmissionsCountSummary(selYear) {
+  if (!db || typeof db.collection !== "function") return null;
+  const col = db.collection("submissions");
+  if (typeof col.count !== "function") return null;
+  try {
+    const baseQuery = (selYear && selYear !== "all") ? col.where("year", "==", selYear) : col;
+    const [total, accepted, inVoting, semifinal, finalStage, winner, inPerson] = await Promise.all([
+      safeAggregateCount(baseQuery),
+      safeAggregateCount(baseQuery.where("status", "==", "accepted")),
+      safeAggregateCount(baseQuery.where("inVoting", "==", true)),
+      safeAggregateCount(baseQuery.where("status", "==", "semifinal")),
+      safeAggregateCount(baseQuery.where("status", "==", "final")),
+      safeAggregateCount(baseQuery.where("status", "==", "winner")),
+      safeAggregateCount(baseQuery.where("attendanceType", "==", "in_person"))
+    ]);
+    if (total === null) return null;
+    const finals = (semifinal || 0) + (finalStage || 0) + (winner || 0);
+    const remote = Math.max(0, total - (inPerson || 0));
+    serverCountSummary = { total, accepted, inVoting, finals, inPerson, remote };
+    return serverCountSummary;
+  } catch {
+    return null;
+  }
+}
+
+export async function loadMoreSubmissions() {
+  if (!db || typeof db.collection !== "function" || !lastSubmissionCursor || isLoadingMoreSubmissions) return;
+  isLoadingMoreSubmissions = true;
+  updateSubmissionsPaginationUi();
+  try {
+    let q = db.collection("submissions").orderBy("submittedAt", "desc");
+    if (typeof q.startAfter === "function") {
+      q = q.startAfter(lastSubmissionCursor);
+    }
+    if (typeof q.limit === "function") {
+      q = q.limit(SUBMISSIONS_PAGE_SIZE);
+    }
+    const snap = await q.get();
+    const docs = snap && snap.docs ? snap.docs : [];
+    docs.forEach((doc) => {
+      extraPageSubmissions.push({ id: doc.id, ...doc.data() });
+    });
+    if (docs.length > 0) {
+      lastSubmissionCursor = docs[docs.length - 1];
+    }
+    hasMoreSubmissions = docs.length === SUBMISSIONS_PAGE_SIZE;
+    rebuildMergedSubmissions();
+    notifySubmissionsUpdated();
+  } catch (err) {
+    showToast("Nepavyko įkelti daugiau paraiškų: " + (err?.message || err), "error");
+  } finally {
+    isLoadingMoreSubmissions = false;
+    updateSubmissionsPaginationUi();
+  }
+}
+
 export async function loadSubmissionsFromApi() {
   try {
     if (!(await hasBackendServer())) return;
     const res = await fetch("/api/admin/submissions");
     if (res.ok) {
       const data = await res.json();
-      submissionsList = data.submissions || [];
+      firstPageSubmissions = data.submissions || [];
+      extraPageSubmissions = [];
+      hasMoreSubmissions = false;
+      rebuildMergedSubmissions();
       notifySubmissionsUpdated();
     }
   } catch (err) {
@@ -134,24 +247,42 @@ export function subscribeSubmissions() {
     unsubscribeSubmissions();
     unsubscribeSubmissions = null;
   }
+  firstPageSubmissions = [];
+  extraPageSubmissions = [];
+  lastSubmissionCursor = null;
+  hasMoreSubmissions = false;
 
   // Hydrate from server API only if backend is running
   loadSubmissionsFromApi();
 
   if (db && typeof db.collection === "function") {
     try {
-      unsubscribeSubmissions = db.collection("submissions")
-        .orderBy("submittedAt", "desc")
-        .onSnapshot((snap) => {
-          submissionsList = [];
-          snap.forEach((doc) => {
-            submissionsList.push({ id: doc.id, ...doc.data() });
+      let query = db.collection("submissions").orderBy("submittedAt", "desc");
+      if (typeof query.limit === "function") {
+        query = query.limit(SUBMISSIONS_PAGE_SIZE);
+      }
+      unsubscribeSubmissions = query.onSnapshot((snap) => {
+        firstPageSubmissions = [];
+        const docs = snap && snap.docs ? snap.docs : [];
+        if (docs.length > 0) {
+          docs.forEach((doc) => {
+            firstPageSubmissions.push({ id: doc.id, ...doc.data() });
           });
-          notifySubmissionsUpdated();
-        }, (err) => {
-          console.warn("Firestore submissions listener notice:", err.message);
-          loadSubmissionsFromApi();
-        });
+          if (extraPageSubmissions.length === 0) {
+            lastSubmissionCursor = docs[docs.length - 1];
+            hasMoreSubmissions = docs.length === SUBMISSIONS_PAGE_SIZE;
+          }
+        } else if (snap && typeof snap.forEach === "function") {
+          snap.forEach((doc) => {
+            firstPageSubmissions.push({ id: doc.id, ...doc.data() });
+          });
+        }
+        rebuildMergedSubmissions();
+        notifySubmissionsUpdated();
+      }, (err) => {
+        console.warn("Firestore submissions listener notice:", err.message);
+        loadSubmissionsFromApi();
+      });
     } catch (fsErr) {
       console.warn("Firestore subscribe error:", fsErr);
       loadSubmissionsFromApi();
@@ -168,7 +299,7 @@ export function unsubscribeSubmissionsListener() {
 
 async function updateMetrics() {
   const filterYear = document.getElementById("filterYear");
-  const selYear = filterYear ? filterYear.value : "2027";
+  const selYear = filterYear ? filterYear.value : "all";
 
   const list = (selYear === "all")
     ? submissionsList
@@ -184,12 +315,17 @@ async function updateMetrics() {
   const badgeYear = document.getElementById("badgeYearSubmissions");
 
   if (badgeYear) badgeYear.textContent = selYear === "all" ? "Visi metai" : `${selYear} m.`;
-  if (totalElem) totalElem.textContent = list.length;
-  if (acceptedElem) acceptedElem.textContent = list.filter(s => s.status === "accepted").length;
-  if (votingElem) votingElem.textContent = list.filter(s => s.inVoting === true).length;
-  if (finalsElem) finalsElem.textContent = list.filter(s => ["semifinal", "final", "winner"].includes(s.status)).length;
-  if (inPersonElem) inPersonElem.textContent = list.filter(s => s.attendanceType === "in_person").length;
-  if (remoteElem) remoteElem.textContent = list.filter(s => s.attendanceType === "remote" || !s.attendanceType).length;
+
+  const agg = await refreshSubmissionsCountSummary(selYear);
+  const useAgg = agg && agg.total >= list.length;
+
+  if (totalElem) totalElem.textContent = useAgg ? agg.total : list.length;
+  if (acceptedElem) acceptedElem.textContent = useAgg && agg.accepted !== null ? agg.accepted : list.filter(s => s.status === "accepted").length;
+  if (votingElem) votingElem.textContent = useAgg && agg.inVoting !== null ? agg.inVoting : list.filter(s => s.inVoting === true).length;
+  if (finalsElem) finalsElem.textContent = useAgg && agg.finals !== null ? agg.finals : list.filter(s => ["semifinal", "final", "winner"].includes(s.status)).length;
+  if (inPersonElem) inPersonElem.textContent = useAgg && agg.inPerson !== null ? agg.inPerson : list.filter(s => s.attendanceType === "in_person").length;
+  if (remoteElem) remoteElem.textContent = useAgg && agg.remote !== null ? agg.remote : list.filter(s => s.attendanceType === "remote" || !s.attendanceType).length;
+  updateSubmissionsPaginationUi();
 
   if (liveViewersElem) {
     try {
@@ -498,33 +634,51 @@ async function deleteSubmission(id) {
     }
 
     let fsDeleted = false;
-    // 2. Delete Firestore document and associated hierarchy
+    // 2. Atomically delete Firestore documents and bounded subcollections via batch
     if (db && typeof db.collection === "function") {
       try {
-        // Delete votes subcollection
+        const subRef = db.collection("submissions").doc(id);
+        const batch = typeof db.batch === "function" ? db.batch() : null;
+
+        let voteDocs = [];
         try {
-          const votesSnap = await db.collection("submissions").doc(id).collection("votes").get();
-          if (votesSnap && votesSnap.docs) {
-            for (const doc of votesSnap.docs) {
-              await doc.ref.delete().catch(() => {});
-            }
+          if (typeof subRef.collection === "function") {
+            let vq = subRef.collection("votes");
+            if (typeof vq.limit === "function") vq = vq.limit(200);
+            const votesSnap = await vq.get();
+            if (votesSnap && votesSnap.docs) voteDocs = votesSnap.docs;
           }
         } catch (vErr) {
           console.warn("Votes cleanup notice:", vErr.message);
         }
 
-        // Delete main submission document
-        await db.collection("submissions").doc(id).delete();
-        fsDeleted = true;
-
-        // Delete associated live viewer document if remote participant
-        if (entry.liveToken) {
-          await db.collection("live_viewers").doc(entry.liveToken).delete().catch(() => {});
+        if (batch) {
+          voteDocs.forEach((d) => batch.delete(d.ref));
+          if (typeof subRef.collection === "function") {
+            batch.delete(subRef.collection("private").doc("dossier"));
+          }
+          batch.delete(subRef);
+          if (entry.liveToken) {
+            batch.delete(db.collection("live_viewers").doc(entry.liveToken));
+          }
+          batch.delete(db.collection("mail").doc(`${id}_receipt`));
+          batch.delete(db.collection("mail").doc(`${id}_organizer`));
+          await batch.commit();
+        } else {
+          for (const d of voteDocs) {
+            await d.ref.delete().catch(() => {});
+          }
+          if (typeof subRef.collection === "function") {
+            await subRef.collection("private").doc("dossier").delete().catch(() => {});
+          }
+          await subRef.delete();
+          if (entry.liveToken) {
+            await db.collection("live_viewers").doc(entry.liveToken).delete().catch(() => {});
+          }
+          await db.collection("mail").doc(`${id}_receipt`).delete().catch(() => {});
+          await db.collection("mail").doc(`${id}_organizer`).delete().catch(() => {});
         }
-
-        // Delete associated mail notifications
-        await db.collection("mail").doc(`${id}_receipt`).delete().catch(() => {});
-        await db.collection("mail").doc(`${id}_organizer`).delete().catch(() => {});
+        fsDeleted = true;
       } catch (fsErr) {
         console.warn("Firestore delete submission notice:", fsErr.message);
       }
@@ -1166,6 +1320,35 @@ function openModal(id) {
 
   const modal = document.getElementById("entryModal");
   if (modal) modal.classList.add("active");
+
+  // Lazy-fetch isolated private PII dossier from submissions/{id}/private/dossier
+  if (db && typeof db.collection === "function") {
+    const subDocRef = db.collection("submissions").doc(id);
+    if (typeof subDocRef.collection === "function") {
+      subDocRef.collection("private").doc("dossier").get()
+        .then((dossierSnap) => {
+          if (!dossierSnap || !dossierSnap.exists || !currentEntry || currentEntry.id !== id) return;
+          const pii = dossierSnap.data() || {};
+          Object.assign(currentEntry, pii);
+          if (pii.email) setOptionalText("mEmail", pii.email);
+          if (pii.age !== undefined) {
+            setOptionalText("mAge", pii.age ? `${pii.age} m.` : "—");
+            setOptionalText("mAgeInst", `${pii.age || ""} m. | ${currentEntry.institution || "Nenurodyta"}`);
+          }
+          if (pii.liveToken) setOptionalText("mLiveToken", pii.liveToken);
+          if (pii.liveStreamUrl) {
+            const urlEl = document.getElementById("mLiveStreamUrl");
+            const safeUrl = safeSubmissionUrl(pii.liveStreamUrl);
+            if (urlEl) {
+              urlEl.innerHTML = safeUrl
+                ? `<a href="${escapeSubsHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent-light); text-decoration:underline;">${escapeSubsHtml(safeUrl)}</a>`
+                : escapeSubsHtml(String(pii.liveStreamUrl));
+            }
+          }
+        })
+        .catch(() => {});
+    }
+  }
 }
 
 function closeModal() {

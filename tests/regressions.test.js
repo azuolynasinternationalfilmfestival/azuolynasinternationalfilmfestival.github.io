@@ -18,20 +18,36 @@ function fixture(initial = {}, reject = () => false) {
     }
   }
   const snapshot = path => ({ id: path.split('/').at(-1), exists: store.has(path), data: () => store.get(path) });
-  function doc(collection, id = `auto${++counter}`) {
-    const path = `${collection}/${id}`;
-    return { path, id, get: async () => snapshot(path),
-      set: async (data, options) => apply([['set', {path}, data, options]]),
-      update: async data => apply([['update', {path}, data]]),
-      delete: async () => apply([['delete', {path}]]) };
+  function doc(collectionName, id = `auto${++counter}`) {
+    const path = `${collectionName}/${id}`;
+    return {
+      path,
+      id,
+      collection: sub => collection(`${path}/${sub}`),
+      get: async () => snapshot(path),
+      set: async (data, options) => apply([['set', { path }, data, options]]),
+      update: async data => apply([['update', { path }, data]]),
+      delete: async () => apply([['delete', { path }]])
+    };
   }
   function collection(name, filters = []) {
+    const matchingDocs = () => [...store.keys()]
+      .filter(path => {
+        if (!path.startsWith(name + '/')) return false;
+        const rest = path.slice(name.length + 1);
+        if (rest.includes('/')) return false;
+        return filters.every(([key, value]) => store.get(path)[key] === value);
+      })
+      .map(snapshot);
     const query = {
       doc: id => doc(name, id),
       add: async data => { const ref = doc(name); await ref.set(data); return ref; },
       where: (key, op, value) => collection(name, [...filters, [key, value]]),
-      orderBy: () => query, limit: () => query,
-      get: async () => ({ docs: [...store.keys()].filter(path => path.startsWith(name + '/') && filters.every(([key, value]) => store.get(path)[key] === value)).map(snapshot) })
+      orderBy: () => query,
+      startAfter: () => query,
+      limit: () => query,
+      count: () => ({ get: async () => ({ data: () => ({ count: matchingDocs().length }) }) }),
+      get: async () => ({ docs: matchingDocs() })
     };
     return query;
   }
@@ -141,7 +157,8 @@ for (const lang of ['lt', 'en']) {
       await f.submit();
       assert.equal(f.uploads.length, 1);
       await f.uploads[0].complete();
-      assert.equal([...f.store.keys()].filter(path => path.startsWith('submissions/')).length, 1);
+      assert.equal([...f.store.keys()].filter(path => /^submissions\/[^/]+$/.test(path)).length, 1);
+      assert.equal([...f.store.keys()].filter(path => /^submissions\/[^/]+\/private\/dossier$/.test(path)).length, 1);
       assert.equal([...f.store.keys()].filter(path => path.startsWith('live_viewers/')).length, attendance === 'remote' ? 1 : 0);
       assert.equal([...f.store.keys()].filter(path => path.startsWith('mail/')).length, 0, 'The client must not duplicate the server emails');
       assert.equal(f.apiCalls.length, 1);
@@ -166,7 +183,8 @@ for (const lang of ['lt', 'en']) {
     f.context.fetch = async () => ({ok: true, json: async () => ({success: true})});
     await f.submit();
     assert.equal(f.uploads.length, 1);
-    assert.equal([...f.store.keys()].filter(path => path.startsWith('submissions/')).length, 1);
+    assert.equal([...f.store.keys()].filter(path => /^submissions\/[^/]+$/.test(path)).length, 1);
+    assert.equal([...f.store.keys()].filter(path => /^submissions\/[^/]+\/private\/dossier$/.test(path)).length, 1);
     assert.equal(f.element('formSuccessDisplay').classList.contains('d-none'), false);
   });
   test(`${lang} form recovers from upload failure before creating documents`, async () => {
@@ -235,7 +253,8 @@ for (const lang of ['lt', 'en']) {
     reject = false;
     await f.submit();
     assert.equal(f.uploads.length, 1);
-    assert.equal(f.store.size, 4);
+    assert.equal(f.store.size, 5);
+    assert.equal([...f.store.keys()].filter(path => /^submissions\/[^/]+\/private\/dossier$/.test(path)).length, 1);
     assert.equal(f.element('formSuccessDisplay').classList.contains('d-none'), false);
   });
 }
@@ -1085,10 +1104,11 @@ test('Admin participant PDF download avoids static HTTP 405 and builds a valid c
   assert.ok(submissionsJs.indexOf('hasBackendServer()') < submissionsJs.indexOf('/api/admin/submissions/pdf'));
 });
 
-test('voting.html keeps public voting gated explicitly by ceremony-day settings (votingActive === true)', () => {
+test('voting.html keeps public voting gated explicitly by ceremony-day settings (resolveVotingStatus)', () => {
   const votingHtml = fs.readFileSync(new URL('../voting.html', import.meta.url), 'utf8');
-  assert.match(votingHtml, /const explicitVotingOpen = primary\.votingActive === true && primary\.votingOpen !== false && primary\.showVoting !== false;/);
-  assert.match(votingHtml, /globalSettings\.votingOpen = explicitVotingOpen;/);
+  assert.match(votingHtml, /const status = resolveVotingStatus\(primary\);/);
+  assert.match(votingHtml, /globalSettings\.votingStatus = status;/);
+  assert.match(votingHtml, /globalSettings\.votingOpen = status === ["']open["'];/);
   assert.doesNotMatch(votingHtml, /const hasInVotingFilms = moviesList\.some/);
 });
 
@@ -1110,7 +1130,7 @@ test('Admin Jury & Winners UI keeps winners clickable/editable live with Firesto
 
   const votingAnalyticsJs = fs.readFileSync(new URL('../js/voting-analytics.js', import.meta.url), 'utf8');
   assert.match(votingAnalyticsJs, /subscribeVotingAnalytics/);
-  assert.match(votingAnalyticsJs, /collection\(["']judge_evaluations["']\)\.onSnapshot/);
+  assert.match(votingAnalyticsJs, /collection\(["']judge_evaluations["']\)(?:\.limit\(\d+\))?\.onSnapshot/);
   assert.match(votingAnalyticsJs, /openWinnerEditModal/);
   assert.match(votingAnalyticsJs, /Keisti laureatą/);
   assert.match(votingAnalyticsJs, /btn-toggle-live-voting/);
@@ -1455,7 +1475,7 @@ test('edition.html removed, new IMG_7102 logo applied across favicons & footers,
 
   for (const rel of ['../lt/index.html', '../en/index.html', '../lt/azuolynas-fest-2027.html', '../en/azuolynas-fest-2027.html']) {
     const html = fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
-    assert.match(html, /class="footer-logo"[^>]*IMG_7102_3932b9fb\.png|IMG_7102_3932b9fb\.png[^>]*class="footer-logo"/, `${rel} footer must use new logo`);
+    assert.match(html, /class="footer-logo"[^>]*azuolynas-logo-tamsiam-fonui\.png|azuolynas-logo-tamsiam-fonui\.png[^>]*class="footer-logo"/, `${rel} footer must use transparent dark-bg logo`);
   }
 
   const adminHtml = fs.readFileSync(new URL('../admin.html', import.meta.url), 'utf8');
@@ -2321,4 +2341,107 @@ test('Server API error handling, fallback responses, and Firestore stream_config
   assert.match(firebaseInit, /export const OperationType/);
   assert.match(firebaseInit, /export function handleFirestoreError\(/);
   assert.match(firebaseInit, /export async function testFirestoreConnection\(/);
+});
+
+test('Voting lifecycle supports 4-state transitions, blind voting, strict podiums, zero-vote Audience Choice guard, and hashed committee invites', async () => {
+  const admins = ['azuolynasfilmfestival@gmail.com', 'karina.brdar@gmail.com'];
+  // 1. Verify settings.js 4-state helpers
+  const settingsSrc = fs.readFileSync(new URL('../js/settings.js', import.meta.url), 'utf8')
+    .replace(/^import .*;\n/gm, '')
+    .replace(/^export /gm, '');
+  const settingsMod = new Function(
+    'db', 'auth', 'DEFAULT_CONTENT', 'PRIMARY_SUPERADMIN_EMAIL', 'AUTHORIZED_ADMIN_EMAILS', 'showToast', 'sendAdminInviteLink',
+    settingsSrc + '\nreturn { resolveVotingStatus, buildVotingStatusPatch };'
+  )({}, {}, {}, admins[0], admins, () => {}, async () => {});
+  assert.equal(settingsMod.resolveVotingStatus({ votingStatus: 'upcoming' }), 'upcoming');
+  assert.equal(settingsMod.resolveVotingStatus({ votingActive: true }), 'open');
+  assert.equal(settingsMod.resolveVotingStatus({ showResults: true }), 'published');
+  assert.equal(settingsMod.resolveVotingStatus({}), 'closed');
+  assert.deepEqual(settingsMod.buildVotingStatusPatch('closed'), {
+    votingStatus: 'closed',
+    votingActive: false,
+    votingOpen: false,
+    showVoting: true,
+    showResults: false,
+    publicWinners: false
+  });
+  assert.deepEqual(settingsMod.buildVotingStatusPatch('published'), {
+    votingStatus: 'published',
+    votingActive: false,
+    votingOpen: false,
+    showVoting: true,
+    showResults: true,
+    publicWinners: true
+  });
+
+  // 2. Verify FestivalVoting handles 4 states & blind voting cleanly
+  const vwCode = fs.readFileSync(new URL('../js/voting-and-winners.js', import.meta.url), 'utf8');
+  const els = new Map();
+  const makeEl = (id) => {
+    if (!els.has(id)) {
+      els.set(id, {
+        id, innerHTML: '', textContent: '', className: '', style: {}, disabled: false, dataset: {},
+        classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+        addEventListener() {}, setAttribute() {}, getAttribute() { return ''; }, hasAttribute() { return false; }, querySelectorAll: () => [], querySelector: () => null
+      });
+    }
+    return els.get(id);
+  };
+  const vwCtx = vm.createContext({
+    document: { getElementById: makeEl, querySelectorAll: () => [], createElement: () => ({ style: {}, setAttribute() {} }) },
+    localStorage: { getItem: () => '', setItem() {} },
+    FestivalApi: { hasServer: async () => false },
+    setTimeout: () => 0
+  });
+  vwCtx.window = vwCtx;
+  vm.runInContext(vwCode, vwCtx);
+  const sampleFilms = [
+    { id: 'f1', filmTitle: 'Autumn Shadow', category: 'Category II (14–18)', inVoting: true, votesCount: 19 },
+    { id: 'f2', filmTitle: 'First Frame', category: 'Category I (10–13)', inVoting: true, votesCount: 8 }
+  ];
+  vwCtx.FestivalVoting.setSettings({ votingStatus: 'closed', showVotingResults: false });
+  vwCtx.FestivalVoting.init(sampleFilms, 'en');
+  const closedBanner = makeEl('voterStatusBanner').innerHTML;
+  assert.match(closedBanner, /Audience Voting Closed/);
+  const blindLb = makeEl('votingLeaderboardWidget').innerHTML;
+  assert.match(blindLb, /hidden until reveal/i);
+  assert.doesNotMatch(blindLb, /19 votes/);
+  assert.doesNotMatch(makeEl('filmsGalleryContainer').innerHTML, /vote-bar-fill/);
+
+  vwCtx.FestivalVoting.setSettings({ votingStatus: 'upcoming', showVotingResults: false });
+  assert.match(makeEl('voterStatusBanner').innerHTML, /Has Not Started/);
+  assert.match(makeEl('filmsGalleryContainer').innerHTML, /Voting not started/);
+
+  vwCtx.FestivalVoting.setSettings({ votingStatus: 'open', showVotingResults: true });
+  assert.match(makeEl('votingLeaderboardWidget').innerHTML, /Autumn Shadow/);
+  assert.match(makeEl('filmsGalleryContainer').innerHTML, /vote-bar-fill/);
+
+  // 3. Verify voting.html strict podium filtering, zero-vote Audience Choice guard & batched vote write
+  const votingHtml = fs.readFileSync(new URL('../voting.html', import.meta.url), 'utf8');
+  assert.match(votingHtml, /function resolveVotingStatus\(/);
+  assert.match(votingHtml, /if \(typeof db\.batch === ["']function["']\)/);
+  assert.match(votingHtml, /if \(topFilm && maxVotes > 0\)/);
+  assert.match(votingHtml, /winnersOnly/);
+  assert.doesNotMatch(votingHtml, /Compelling storytelling/);
+
+  // Extract renderResultsView & renderCategoryPodium logic check via DOM simulation
+  assert.match(fs.readFileSync(new URL('../lt/index.html', import.meta.url), 'utf8'), /votingStatus/);
+  assert.match(fs.readFileSync(new URL('../en/index.html', import.meta.url), 'utf8'), /votingStatus/);
+
+  // 4. Verify stream-overlay.html gates standings & totals behind settings/festival showVotingResults
+  const overlayHtml = fs.readFileSync(new URL('../stream-overlay.html', import.meta.url), 'utf8');
+  assert.match(overlayHtml, /settings\/festival/);
+  assert.match(overlayHtml, /overlaySettings\.showVotingResults === true/);
+  assert.doesNotMatch(overlayHtml, /var\(--accent-light\)/);
+
+  // 5. Verify committee invitation preserves email/password + hashed 6-digit code alongside Google Sign-In
+  const authJs = fs.readFileSync(new URL('../js/auth.js', import.meta.url), 'utf8');
+  const inviteJs = fs.readFileSync(new URL('../js/invite-modal.js', import.meta.url), 'utf8');
+  const rules = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  assert.match(authJs, /codeHash/);
+  assert.match(authJs, /signInWithPopup|GoogleAuthProvider/);
+  assert.match(authJs, /createUserWithEmailAndPassword/);
+  assert.match(inviteJs, /codeHash/);
+  assert.match(inviteJs, /!\('code' in incoming\(\)\)|sha256|subtle\.digest/);
+  assert.match(rules, /incoming\(\)\.keys\(\)\.hasAll\(\['token', 'email', 'role', 'codeHash', 'status'\]\)/);
 });

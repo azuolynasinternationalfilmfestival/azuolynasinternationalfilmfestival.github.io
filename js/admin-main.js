@@ -26,7 +26,6 @@ import {
 import { initInviteModal } from "./invite-modal.js";
 import {
   initVotingAnalytics,
-  loadVotingAnalytics,
   subscribeVotingAnalytics,
   unsubscribeVotingAnalyticsListener
 } from "./voting-analytics.js";
@@ -56,7 +55,6 @@ function bootAdmin() {
         try { subscribeContent(); } catch (e) { console.error("subscribeContent error:", e); }
         try { subscribeVotingAnalytics(); } catch (e) { console.error("subscribeVotingAnalytics error:", e); }
         try { subscribeJuryMembers(); } catch (e) { console.error("subscribeJuryMembers error:", e); }
-        try { loadVotingAnalytics(); } catch (e) { console.error("loadVotingAnalytics error:", e); }
         try { loadStreamData(); } catch (e) { console.error("loadStreamData error:", e); }
         try { loadActivityLogs(); } catch (e) { console.error("loadActivityLogs error:", e); }
         if (hasUserManagementAccess) {
@@ -650,7 +648,7 @@ function initGraphicsManager() {
 
     const bgUrlSafe = meta.bgImageUrl && /^(https:\/\/|\/?assets\/|\/?public\/)/i.test(meta.bgImageUrl)
       ? `linear-gradient(180deg, rgba(6,13,9,0.82) 0%, rgba(9,20,14,0.9) 100%), url("${meta.bgImageUrl.replace(/["'()\\]/g, "")}")`
-      : `radial-gradient(ellipse 75% 65% at 50% 42%, ${meta.surfaceColor} 0%, ${meta.bgColor} 78%, #050C08 100%)`;
+      : `linear-gradient(165deg, ${meta.bgColor} 0%, ${meta.surfaceColor} 100%)`;
     const scaleAttr = ["cinema", "compact", "standard"].includes(meta.typographyScale) ? meta.typographyScale : "standard";
     const animAttr = ["sweep", "fade", "none"].includes(meta.animationStyle) ? meta.animationStyle : "sweep";
 
@@ -750,7 +748,7 @@ body[data-anim="fade"] .stage>section{animation:fadeOnly 0.4s var(--ease-out) bo
 
     if (db && typeof db.collection === "function") {
       try {
-        const snap = await db.collection("submissions").orderBy("submittedAt", "desc").get();
+        const snap = await db.collection("submissions").orderBy("submittedAt", "desc").limit(100).get();
         const docs = [];
         snap.forEach((doc) => docs.push({ id: doc.id, ...doc.data() }));
         if (docs.length > 0) return docs;
@@ -1191,15 +1189,26 @@ body[data-anim="fade"] .stage>section{animation:fadeOnly 0.4s var(--ease-out) bo
 
           const fsBroadcastPayload = { ...payload, updatedAt: tsVal };
           const fsCeremonyPayload = { ...payload.ceremonyConfig, updatedAt: tsVal };
+          const broadcastRef = db.collection("stream_config").doc("broadcast");
+          const ceremonyRef = db.collection("stream_config").doc("ceremony");
 
-          await Promise.all([
-            db.collection("stream_config").doc("broadcast").set(fsBroadcastPayload, { merge: true }).catch((err) => {
-              handleFirestoreError(err, OperationType.WRITE, "stream_config/broadcast", { rethrow: true });
-            }),
-            db.collection("stream_config").doc("ceremony").set(fsCeremonyPayload, { merge: true }).catch((err) => {
-              handleFirestoreError(err, OperationType.WRITE, "stream_config/ceremony", { rethrow: true });
-            })
-          ]);
+          if (typeof db.batch === "function") {
+            const batch = db.batch();
+            batch.set(broadcastRef, fsBroadcastPayload, { merge: true });
+            batch.set(ceremonyRef, fsCeremonyPayload, { merge: true });
+            await batch.commit().catch((err) => {
+              handleFirestoreError(err, OperationType.WRITE, "stream_config", { rethrow: true });
+            });
+          } else {
+            await Promise.all([
+              broadcastRef.set(fsBroadcastPayload, { merge: true }).catch((err) => {
+                handleFirestoreError(err, OperationType.WRITE, "stream_config/broadcast", { rethrow: true });
+              }),
+              ceremonyRef.set(fsCeremonyPayload, { merge: true }).catch((err) => {
+                handleFirestoreError(err, OperationType.WRITE, "stream_config/ceremony", { rethrow: true });
+              })
+            ]);
+          }
           fsSaved = true;
         }
 

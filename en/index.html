@@ -1681,8 +1681,16 @@
       const showEditions = d.showEditions !== false;
       const showArchive = d.showArchive !== false;
       const showCurrentEdition = d.showCurrentEdition !== false;
-      const showResults = d.showResults === true || (Array.isArray(filmsCache) && filmsCache.some(f => f.isWinner === true));
-      const showVoting = d.showVoting === true || (Array.isArray(filmsCache) && filmsCache.some(f => f.inVoting === true));
+      const rawVotingStatus = String(d.votingStatus || "").trim().toLowerCase();
+      const votingStatus = ["upcoming", "open", "closed", "published"].includes(rawVotingStatus)
+        ? rawVotingStatus
+        : ((d.showResults === true || d.publicWinners === true)
+          ? "published"
+          : (d.votingActive === true || d.votingOpen === true ? "open" : (d.showVoting === false ? "upcoming" : "closed")));
+      const hasWinnersCache = Array.isArray(filmsCache) && filmsCache.some(f => f.isWinner === true);
+      const hasVotingCache = Array.isArray(filmsCache) && filmsCache.some(f => f.inVoting === true);
+      const showResults = votingStatus === "published" || d.showResults === true || d.publicWinners === true || (votingStatus !== "upcoming" && hasWinnersCache && d.showResults !== false);
+      const showVoting = (votingStatus === "open" || votingStatus === "closed" || votingStatus === "published" || d.showVoting === true) || (d.showVoting !== false && hasVotingCache);
       const showScreening = d.showScreening !== false;
       const showSubmit = d.showSubmit !== false;
 
@@ -1790,7 +1798,7 @@
       if (data.cat2Age) setTxt("dynCat2Age", data.cat2Age);
       if (data.cat2Desc) setTxt("dynCat2Desc", data.cat2Desc);
 
-      const isVotingOpen = d.votingActive === true && d.votingOpen !== false && d.showVoting !== false;
+      const isVotingOpen = votingStatus === "open";
       const votingBanner = document.getElementById("homeVotingBanner");
       if (votingBanner) {
         votingBanner.classList.toggle("is-open", isVotingOpen);
@@ -1799,21 +1807,32 @@
         const descLbl = document.getElementById("homeVotingDesc");
         const ctaEl = document.getElementById("homeVotingCta");
         if (stateLbl) {
-          stateLbl.textContent = isVotingOpen ? "Audience Voting Open Now" : "Audience Voting Closed";
+          stateLbl.textContent = votingStatus === "open"
+            ? "Audience Voting Open Now"
+            : (votingStatus === "upcoming"
+              ? "Audience Voting Not Started"
+              : (votingStatus === "published" ? "Festival Results Published" : "Audience Voting Closed"));
         }
         if (descLbl) {
-          descLbl.textContent = isVotingOpen
+          descLbl.textContent = votingStatus === "open"
             ? "Every festival attendee has one official vote for the Audience Choice Award."
-            : "Audience Choice voting opens on ceremony day — April 27, 2027.";
+            : (votingStatus === "upcoming"
+              ? "Audience Choice voting opens on ceremony day — April 27, 2027."
+              : (votingStatus === "published"
+                ? "Audience voting has concluded — view the official festival winners."
+                : "Voting has concluded — final results will be announced soon."));
         }
         if (ctaEl) {
           ctaEl.className = isVotingOpen ? "home-voting-cta" : "home-voting-link";
-          ctaEl.innerHTML = isVotingOpen ? "Vote Now &rarr;" : "Voting Portal &rarr;";
+          ctaEl.innerHTML = isVotingOpen
+            ? "Vote Now &rarr;"
+            : (votingStatus === "published" ? "View Results &rarr;" : "Voting Portal &rarr;");
         }
       }
 
       if (window.FestivalVoting && typeof window.FestivalVoting.setSettings === "function") {
         window.FestivalVoting.setSettings({
+          votingStatus: votingStatus,
           votingOpen: isVotingOpen,
           showVotingResults: d.showVotingResults === true
         });

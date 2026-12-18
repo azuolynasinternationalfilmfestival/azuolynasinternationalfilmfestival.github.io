@@ -403,7 +403,9 @@ function saveVotesData(data) {
 }
 
 const DEFAULT_SETTINGS = Object.freeze({
+  votingStatus: "upcoming",
   votingActive: false,
+  showVotingResults: false,
   maintenanceMode: false,
   publicWinners: false,
   submissionsOpen: true,
@@ -502,6 +504,21 @@ function loadSettingsData() {
     };
     if (raw.votingActive === true && raw.showVoting === undefined) {
       merged.showVoting = true;
+    }
+    const VALID_VOTING_STATUSES = new Set(['upcoming', 'open', 'closed', 'published']);
+    const rawStatus = typeof raw.votingStatus === 'string' ? raw.votingStatus.trim().toLowerCase() : '';
+    if (!VALID_VOTING_STATUSES.has(rawStatus)) {
+      if (raw.showResults === true || raw.publicWinners === true) {
+        merged.votingStatus = 'published';
+      } else if (raw.votingActive === true && raw.votingOpen !== false && raw.showVoting !== false) {
+        merged.votingStatus = 'open';
+      } else if (raw.votingActive === false && (raw.showVoting === true || raw.votingOpen === false)) {
+        merged.votingStatus = 'closed';
+      } else {
+        merged.votingStatus = DEFAULT_SETTINGS.votingStatus;
+      }
+    } else {
+      merged.votingStatus = rawStatus;
     }
     return merged;
   } catch (err) {
@@ -707,7 +724,18 @@ async function syncToFirestore(collection, docId, rawDataOrFields) {
       }
     }
     if (collection === 'settings') delete fields.smtp;
-    if (collection === 'stream_config') delete fields.streamKey;
+    if (collection === 'stream_config') {
+      delete fields.streamKey;
+      delete fields.serverUrl;
+    }
+    if (collection === 'submissions') {
+      delete fields.email;
+      delete fields.age;
+      delete fields.liveToken;
+      delete fields.liveStreamUrl;
+      delete fields.storagePath;
+      delete fields.ownerUid;
+    }
 
     const fieldKeys = Object.keys(fields);
     if (fieldKeys.length === 0) return false;
@@ -1502,11 +1530,13 @@ app.get('/api/my-votes', (req, res) => {
 app.post('/api/vote', async (req, res) => {
   try {
     const settings = loadSettingsData();
-    const votingIsOpen = settings.votingActive === true && settings.votingOpen !== false && settings.showVoting !== false;
+    const derivedVotingStatus = settings.votingStatus
+      || (settings.votingActive === true && settings.votingOpen !== false && settings.showVoting !== false ? 'open' : (settings.showResults === true || settings.publicWinners === true ? 'published' : 'upcoming'));
+    const votingIsOpen = derivedVotingStatus === 'open' || (!settings.votingStatus && settings.votingActive === true && settings.votingOpen !== false && settings.showVoting !== false);
     if (!votingIsOpen) {
       return res.status(403).json({
         error: 'voting-closed',
-        message: 'Balsavimas prasidės ceremonijos dieną po filmų peržiūros.'
+        message: 'Balsavimas šiuo metu uždarytas.'
       });
     }
 
@@ -1652,12 +1682,16 @@ app.get('/api/settings', (req, res) => {
     res.setHeader('Content-Type', 'application/json');
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     if (!res.headersSent) {
+      const derivedStatus = settings?.votingStatus
+        || (settings?.publicWinners === true || settings?.showResults === true ? 'published' : (settings?.votingActive === true && settings?.votingOpen !== false && settings?.showVoting !== false ? 'open' : 'upcoming'));
       res.status(200).json({
         success: true,
         settings: safeSettings(settings),
         maintenanceMode: settings?.maintenanceMode === true,
-        votingActive: settings?.votingActive === true && settings?.votingOpen !== false && settings?.showVoting !== false,
-        publicWinners: settings?.publicWinners === true,
+        votingStatus: derivedStatus,
+        votingActive: derivedStatus === 'open',
+        showVotingResults: settings?.showVotingResults === true,
+        publicWinners: derivedStatus === 'published' || settings?.publicWinners === true,
         submissionsOpen: settings?.submissionsOpen !== false,
         selectedYear: settings?.selectedYear || "2027",
         submissionResponseTime: settings?.submissionResponseTime || SUBMISSION_RESPONSE_CONFIG,
@@ -2541,10 +2575,12 @@ app.post('/api/admin/send-access-link', async (req, res) => {
     invitesData.invitations.push(newInvite);
     saveJson(INVITATIONS_FILE, invitesData);
 
-    // Sync to Firestore invitations collection
-    syncToFirestore('invitations', token.substring(0, 64), {
-      token: { stringValue: token },
-      code: { stringValue: code },
+    // Sync to Firestore invitations collection using SHA-256 codeHash (no plaintext code)
+    const docKey = token.substring(0, 64);
+    const codeHash = crypto.createHash('sha256').update(`${docKey}:${code}`).digest('hex');
+    syncToFirestore('invitations', docKey, {
+      token: { stringValue: docKey },
+      codeHash: { stringValue: codeHash },
       email: { stringValue: cleanEmail },
       role: { stringValue: cleanRole },
       status: { stringValue: 'pending' },
@@ -2683,14 +2719,17 @@ app.post('/api/admin/invite', async (req, res) => {
     }
     saveJson(USERS_FILE, usersData);
 
-    // Sync to Firestore (invitations & users)
-    syncToFirestore('invitations', token.substring(0, 64), {
-      token: { stringValue: token },
-      code: { stringValue: code },
+    // Sync to Firestore (invitations with codeHash & users)
+    const invDocKey = token.substring(0, 64);
+    const invCodeHash = crypto.createHash('sha256').update(`${invDocKey}:${code}`).digest('hex');
+    syncToFirestore('invitations', invDocKey, {
+      token: { stringValue: invDocKey },
+      codeHash: { stringValue: invCodeHash },
       email: { stringValue: cleanEmail },
       name: { stringValue: cleanName },
       surname: { stringValue: cleanSurname },
       role: { stringValue: cleanRole },
+      canManageUsers: { booleanValue: userDoc.canManageUsers === true },
       status: { stringValue: 'pending' },
       invitedBy: { stringValue: callerAdminEmail },
       createdAt: { timestampValue: newInvite.createdAt },
@@ -5061,8 +5100,17 @@ app.post(['/api/admin/stream/iframe-url', '/api/admin/stream/settings'], (req, r
 
   config.updatedAt = new Date().toISOString();
   saveStreamConfig(config);
-  syncToFirestore('stream_config', 'default', config).catch(() => {});
-  broadcastStreamUpdate('STREAM_STATE_UPDATE', config);
+  const { serverUrl: secretServerUrl, streamKey: secretStreamKey, ...publicStreamCfg } = config;
+  syncToFirestore('stream_config', 'default', publicStreamCfg).catch(() => {});
+  if (secretServerUrl !== undefined || secretStreamKey !== undefined) {
+    syncToFirestore('stream_secrets', 'default', {
+      serverUrl: secretServerUrl || '',
+      streamKey: secretStreamKey || '',
+      updatedAt: config.updatedAt,
+      updatedBy: caller || PRIMARY_SUPERADMIN_EMAIL
+    }).catch(() => {});
+  }
+  broadcastStreamUpdate('STREAM_STATE_UPDATE', publicStreamCfg);
 
   recordActivityLog({
     action: "STREAM_CONFIG_SAVED",
@@ -5421,7 +5469,8 @@ app.post('/api/admin/submissions/delete', async (req, res) => {
       }
     }
 
-    // Delete Firestore submission document and associated queued mail docs
+    // Delete Firestore submission dossier, submission document and associated queued mail docs
+    await deleteFromFirestore(`submissions/${cleanId}/private`, 'dossier');
     await deleteFromFirestore('submissions', cleanId);
     await deleteFromFirestore('mail', `${cleanId}_receipt`);
     await deleteFromFirestore('mail', `${cleanId}_organizer`);
@@ -5757,10 +5806,21 @@ app.post('/api/submissions/record', async (req, res) => {
       });
     }
 
-    // Non-blocking sync to Firestore
+    // Non-blocking sync to Firestore (public submission doc + isolated private/dossier PII doc)
     syncToFirestore('submissions', subId, record).catch(fsErr => {
       console.warn('[Firestore Sync] Submission sync notice:', fsErr.message);
     });
+    const dossierPayload = {
+      submissionId: subId,
+      email: String(record.email || '').trim().toLowerCase(),
+      createdAt: record.submittedAt || new Date().toISOString()
+    };
+    const parsedAge = record.age !== undefined && record.age !== null && record.age !== '' ? Number(record.age) : null;
+    if (Number.isInteger(parsedAge)) dossierPayload.age = parsedAge;
+    if (record.liveToken) dossierPayload.liveToken = String(record.liveToken);
+    if (record.liveStreamUrl) dossierPayload.liveStreamUrl = String(record.liveStreamUrl);
+    if (record.storagePath) dossierPayload.storagePath = String(record.storagePath);
+    syncToFirestore(`submissions/${subId}/private`, 'dossier', dossierPayload).catch(() => {});
 
     try {
       recordActivityLog({

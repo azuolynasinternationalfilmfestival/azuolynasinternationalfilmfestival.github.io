@@ -1167,11 +1167,11 @@
               <img id="favPosterImg" src="" alt="Audience Choice Award Winner" width="400" height="225" loading="lazy" decoding="async">
             </div>
             <div class="favorite-content-box">
-              <h2 id="favMovieTitle">Loading Winner...</h2>
-              <p class="favorite-director" id="favDirectorLine">Director: <strong>Director Name</strong></p>
-              <p class="favorite-synopsis" id="favSynopsisLine">Compelling storytelling that captured the hearts of festival viewers worldwide.</p>
-              <div class="favorite-tally-pill">
-                <span id="favTotalVotes">0 Total Viewer Votes</span>
+              <h2 id="favMovieTitle">—</h2>
+              <p class="favorite-director" id="favDirectorLine"></p>
+              <p class="favorite-synopsis" id="favSynopsisLine" style="display:none;"></p>
+              <div class="favorite-tally-pill" id="favTallyPill" style="display:none;">
+                <span id="favTotalVotes"></span>
               </div>
             </div>
           </div>
@@ -1225,8 +1225,12 @@
           btnLiveTop: "Transliacija",
           homeUrl: "lt/index.html",
           statusOpen: "Balsavimas Aktyvus",
-          statusClosed: "Balsavimas prasidės ceremonijos dieną",
-          votingClosedNotice: "Balsavimas prasidės ceremonijos dieną po filmų peržiūros (2027 m. balandžio 27 d.).",
+          statusUpcoming: "Balsavimas dar neprasidėjo",
+          votingUpcomingNotice: "Balsavimas prasidės ceremonijos dieną po filmų peržiūros (2027 m. balandžio 27 d.).",
+          statusClosed: "Balsavimas uždarytas",
+          votingClosedNotice: "Balsavimas uždarytas. Rezultatai bus paskelbti netrukus.",
+          statusPublished: "Rezultatai paskelbti",
+          votingPublishedNotice: "Balsavimas baigtas. Oficialūs festivalio nugalėtojai paskelbti skiltyje „Rezultatai“.",
           heroTitle: "Balsuokite už jums patikusį filmą",
           heroSubtitle: "Peržiūrėkite mokinių filmus ir atiduokite vieną savo balsą. Taip padėsite išrinkti Žiūrovų simpatijų laimėtoją!",
           thankYouTitle: "Ačiū už jūsų balsą!",
@@ -1275,8 +1279,12 @@
           btnLiveTop: "Live Stream",
           homeUrl: "en/index.html",
           statusOpen: "Voting Active",
-          statusClosed: "Voting opens on ceremony day",
-          votingClosedNotice: "Voting opens on ceremony day after the film screening (April 27, 2027).",
+          statusUpcoming: "Voting has not started",
+          votingUpcomingNotice: "Voting opens on ceremony day after the film screening (April 27, 2027).",
+          statusClosed: "Voting closed",
+          votingClosedNotice: "Voting is closed. Final results will be announced soon.",
+          statusPublished: "Results published",
+          votingPublishedNotice: "Voting is closed. Official festival winners are published in Ceremony Results.",
           heroTitle: "Vote for Your Favorite Film",
           heroSubtitle: "Watch the student films and cast your one official vote to help pick the Audience Choice winner.",
           thankYouTitle: "Thank you for your vote!",
@@ -1344,7 +1352,7 @@
       let activeTab = isObsOverlay ? "results" : "voting"; // "voting" or "results"
       let selectedCategory = "all"; // "all", "senior", "junior"
       let moviesList = [];
-      let globalSettings = { votingOpen: false, showResults: false, showVotingResults: false };
+      let globalSettings = { votingStatus: "closed", votingOpen: false, showResults: false, showVotingResults: false };
       let hasVoted = false;
       let votedMovieId = null;
       let votedMovieTitle = "";
@@ -1491,18 +1499,29 @@
         renderResultsView();
       }
 
+      function getClosedStateLabels(t) {
+        if (globalSettings.votingStatus === "upcoming") {
+          return { badge: t.statusUpcoming, notice: t.votingUpcomingNotice };
+        }
+        if (globalSettings.votingStatus === "published") {
+          return { badge: t.statusPublished, notice: t.votingPublishedNotice };
+        }
+        return { badge: t.statusClosed, notice: t.votingClosedNotice };
+      }
+
       function updateStatusBadges() {
         const t = I18N[currentLang] || I18N.en;
         const closedBanner = document.getElementById("votingClosedBanner");
         const closedNoticeText = document.getElementById("votingClosedNoticeText");
-        if (closedNoticeText) closedNoticeText.textContent = t.votingClosedNotice || t.statusClosed;
         if (globalSettings.votingOpen === true) {
           statusBadge.className = "voting-status-badge status-open";
           statusText.textContent = t.statusOpen;
           if (closedBanner) closedBanner.style.display = "none";
         } else {
+          const closedLabels = getClosedStateLabels(t);
           statusBadge.className = "voting-status-badge status-closed";
-          statusText.textContent = t.statusClosed;
+          statusText.textContent = closedLabels.badge;
+          if (closedNoticeText) closedNoticeText.textContent = closedLabels.notice;
           if (closedBanner) closedBanner.style.display = "flex";
         }
       }
@@ -1920,7 +1939,7 @@
                     </button>
                   ` : `
                     <button type="button" class="btn-vote-trigger" data-action="vote-btn" data-id="${film.id}" ${canVote ? '' : 'disabled'}>
-                      <span>${hasVoted ? t.btnAlreadyVoted : (globalSettings.votingOpen ? t.btnVote : t.statusClosed)}</span>
+                      <span>${hasVoted ? t.btnAlreadyVoted : (globalSettings.votingOpen ? t.btnVote : (globalSettings.votingStatus === 'upcoming' ? t.statusUpcoming : t.statusClosed))}</span>
                     </button>
                   `}
 
@@ -2040,21 +2059,32 @@
             }
             const targetCollection = film._collection || "submissions";
             const countField = targetCollection === "movies" ? "votes" : "votesCount";
+            const filmRef = db.collection(targetCollection).doc(film.id);
+            const votePayload = {
+              filmId: film.id,
+              collection: targetCollection,
+              filmTitle: getMovieTitle(film),
+              votedAt: firebase.firestore.FieldValue.serverTimestamp(),
+              userAgent: navigator.userAgent.substring(0, 100)
+            };
 
-            await db.collection(targetCollection).doc(film.id).update({
-              [countField]: firebase.firestore.FieldValue.increment(1)
-            });
-
-            try {
-              await db.collection("votes").add({
-                filmId: film.id,
-                collection: targetCollection,
-                filmTitle: getMovieTitle(film),
-                votedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                userAgent: navigator.userAgent.substring(0, 100)
+            if (typeof db.batch === "function") {
+              const batch = db.batch();
+              batch.update(filmRef, {
+                [countField]: firebase.firestore.FieldValue.increment(1)
               });
-            } catch (logErr) {
-              console.info("Votes audit write skipped:", logErr.message);
+              const voteDocRef = db.collection("votes").doc();
+              batch.set(voteDocRef, votePayload);
+              await batch.commit();
+            } else {
+              await filmRef.update({
+                [countField]: firebase.firestore.FieldValue.increment(1)
+              });
+              try {
+                await db.collection("votes").add(votePayload);
+              } catch (logErr) {
+                console.info("Votes audit write skipped:", logErr.message);
+              }
             }
           }
 
@@ -2102,9 +2132,9 @@
         resultsLockedCard.style.display = "none";
         resultsUnlockedCard.style.display = "block";
 
-        // A. Determine Audience Choice winner (film with highest viewer votes)
+        // A. Determine Audience Choice winner (strictly requires at least 1 vote)
         let topFilm = null;
-        let maxVotes = -1;
+        let maxVotes = 0;
         moviesList.forEach(m => {
           const v = getMovieVotes(m);
           if (v > maxVotes) {
@@ -2113,21 +2143,40 @@
           }
         });
 
-        if (topFilm) {
-          const favTitle = document.getElementById("favMovieTitle");
-          const favDir = document.getElementById("favDirectorLine");
-          const favSyn = document.getElementById("favSynopsisLine");
-          const favVotes = document.getElementById("favTotalVotes");
-          const favImg = document.getElementById("favPosterImg");
+        const favBox = document.getElementById("audienceFavoriteBox");
+        if (favBox) {
+          if (topFilm && maxVotes > 0) {
+            favBox.style.display = "";
+            const favTitle = document.getElementById("favMovieTitle");
+            const favDir = document.getElementById("favDirectorLine");
+            const favSyn = document.getElementById("favSynopsisLine");
+            const favVotes = document.getElementById("favTotalVotes");
+            const favTallyPill = document.getElementById("favTallyPill");
+            const favImg = document.getElementById("favPosterImg");
 
-          if (favTitle) favTitle.textContent = getMovieTitle(topFilm);
-          if (favDir) favDir.innerHTML = `${t.directorLabel} <strong>${escapeHtml(getMovieDirector(topFilm))}</strong>`;
-          if (favSyn) favSyn.textContent = getMovieSynopsis(topFilm);
-          if (favVotes) favVotes.style.display = globalSettings.showVotingResults === true ? "" : "none";
-          if (favVotes && globalSettings.showVotingResults === true) favVotes.textContent = `${maxVotes} ${t.votesLabel}`;
-          if (favImg) {
-            const p = getMoviePoster(topFilm);
-            favImg.src = p || "assets/azuolynas-logo-tamsiam-fonui.png";
+            if (favTitle) favTitle.textContent = getMovieTitle(topFilm);
+            const dirName = getMovieDirector(topFilm);
+            if (favDir) {
+              favDir.innerHTML = dirName ? `${t.directorLabel} <strong>${escapeHtml(dirName)}</strong>` : "";
+              favDir.style.display = dirName ? "" : "none";
+            }
+            if (favSyn) {
+              const syn = getMovieSynopsis(topFilm);
+              favSyn.textContent = syn;
+              favSyn.style.display = syn ? "" : "none";
+            }
+            const showVotes = globalSettings.showVotingResults === true;
+            if (favTallyPill) favTallyPill.style.display = showVotes ? "" : "none";
+            if (favVotes) {
+              favVotes.style.display = showVotes ? "" : "none";
+              if (showVotes) favVotes.textContent = `${maxVotes} ${t.votesLabel}`;
+            }
+            if (favImg) {
+              const p = getMoviePoster(topFilm);
+              favImg.src = p || "assets/azuolynas-logo-tamsiam-fonui.png";
+            }
+          } else {
+            favBox.style.display = "none";
           }
         }
 
@@ -2145,12 +2194,14 @@
         if (!container) return;
         const t = I18N[currentLang] || I18N.en;
 
-        // Sort by winner status, then explicit juryPlace / place if set, else highest votes
-        const sorted = [...films].sort((a, b) => {
-          const rankA = a.juryPlace || a.place || (a.isWinner ? 100 : 999);
-          const rankB = b.juryPlace || b.place || (b.isWinner ? 100 : 999);
+        // Strictly filter to official assigned winners — never auto-promote non-winners
+        const winnersOnly = (films || []).filter(f => f && (f.isWinner === true || Number(f.juryPlace || f.place || 0) > 0));
+        const hasExplicitPlace = winnersOnly.some(f => Number(f.juryPlace || f.place || 0) > 0);
+        const sorted = [...winnersOnly].sort((a, b) => {
+          const rankA = Number(a.juryPlace || a.place || 99);
+          const rankB = Number(b.juryPlace || b.place || 99);
           if (rankA !== rankB) return rankA - rankB;
-          return getMovieVotes(b) - getMovieVotes(a);
+          return getMovieTitle(a).localeCompare(getMovieTitle(b));
         });
 
         const ranks = [
@@ -2160,7 +2211,7 @@
         ];
 
         container.innerHTML = ranks.map((r, idx) => {
-          const film = sorted[idx];
+          const film = sorted.find(f => Number(f.juryPlace || f.place || 0) === r.rank) || (!hasExplicitPlace ? sorted[idx] : null);
           if (!film) {
             return `
               <div class="podium-card ${r.cardClass}">
@@ -2219,13 +2270,23 @@
           global: null
         };
 
+        function resolveVotingStatus(d = {}) {
+          const raw = String(d.votingStatus || "").trim().toLowerCase();
+          if (["upcoming", "open", "closed", "published"].includes(raw)) return raw;
+          if (d.showResults === true || d.resultsPublished === true || d.publicWinners === true) return "published";
+          if (d.votingActive === true || d.votingOpen === true) return "open";
+          if (d.showVoting === false) return "upcoming";
+          return "closed";
+        }
+
         function recomputeSettings() {
           const wasHidden = !globalSettings.showResults;
           const primary = settingsBySource.festival || settingsBySource.api || settingsBySource.global || {};
-          const explicitVotingOpen = primary.votingActive === true && primary.votingOpen !== false && primary.showVoting !== false;
+          const status = resolveVotingStatus(primary);
 
-          globalSettings.votingOpen = explicitVotingOpen;
-          globalSettings.showResults = primary.showResults === true || primary.resultsPublished === true || primary.publicWinners === true;
+          globalSettings.votingStatus = status;
+          globalSettings.votingOpen = status === "open";
+          globalSettings.showResults = status === "published" || primary.showResults === true || primary.resultsPublished === true || primary.publicWinners === true;
           globalSettings.showVotingResults = primary.showVotingResults === true;
 
           updateStatusBadges();

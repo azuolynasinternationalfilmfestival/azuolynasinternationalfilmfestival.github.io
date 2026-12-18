@@ -362,6 +362,7 @@
     pendingVoteFilmId: null,
     showVotingResults: false,
     votingOpen: true,
+    votingStatus: "open",
 
     setSettings: function (opts) {
       if (!opts || typeof opts !== "object") return;
@@ -370,9 +371,26 @@
         this.showVotingResults = opts.showVotingResults;
         changed = true;
       }
-      if (typeof opts.votingOpen === "boolean" && this.votingOpen !== opts.votingOpen) {
-        this.votingOpen = opts.votingOpen;
-        changed = true;
+      if (typeof opts.votingStatus === "string" && ["upcoming", "open", "closed", "published"].includes(opts.votingStatus)) {
+        if (this.votingStatus !== opts.votingStatus) {
+          this.votingStatus = opts.votingStatus;
+          changed = true;
+        }
+        const derivedOpen = opts.votingStatus === "open";
+        if (this.votingOpen !== derivedOpen) {
+          this.votingOpen = derivedOpen;
+          changed = true;
+        }
+      } else if (typeof opts.votingOpen === "boolean") {
+        if (this.votingOpen !== opts.votingOpen) {
+          this.votingOpen = opts.votingOpen;
+          changed = true;
+        }
+        const nextStatus = opts.votingOpen ? "open" : "closed";
+        if (this.votingStatus !== nextStatus) {
+          this.votingStatus = nextStatus;
+          changed = true;
+        }
       }
       if (!this.showVotingResults && this.sortMode === "votes") {
         this.sortMode = "default";
@@ -381,6 +399,8 @@
       this.syncSortControl();
       if (changed && this.cachedFilms.length > 0) {
         this.render();
+      } else if (changed) {
+        this.updateStatusBanner();
       }
     },
 
@@ -492,11 +512,22 @@
           </button>
         `;
       } else if (!this.votingOpen) {
+        const isUpcoming = this.votingStatus === "upcoming";
+        const isPublished = this.votingStatus === "published";
+        const headingText = isUpcoming
+          ? (isLt ? "Žiūrovų balsavimas dar neprasidėjo:" : "Audience Voting Has Not Started:")
+          : (isPublished
+            ? (isLt ? "Žiūrovų balsavimas baigtas:" : "Audience Voting Concluded:")
+            : (isLt ? "Žiūrovų balsavimas uždarytas:" : "Audience Voting Closed:"));
+        const detailText = isUpcoming
+          ? (isLt ? "Balsavimas atidaromas ceremonijos dieną po filmų peržiūros." : "Voting opens on ceremony day after the film screening.")
+          : (isPublished
+            ? (isLt ? "Oficialūs festivalio rezultatai jau paskelbti." : "Official festival winners have been published.")
+            : (isLt ? "Balsų skaičiavimas baigtas. Rezultatai bus paskelbti netrukus." : "Voting has concluded. Final results will be announced soon."));
         banner.className = "voter-status-banner";
         banner.innerHTML = `
           <span>
-            <strong>${isLt ? "Žiūrovų balsavimas šiuo metu uždarytas:" : "Audience Voting Is Currently Closed:"}</strong> 
-            ${isLt ? "Balsavimas atidaromas ceremonijos dieną po filmų peržiūros." : "Voting opens on ceremony day after the film screening."}
+            <strong>${headingText}</strong> ${detailText}
           </span>
           <span class="status-highlight">${this.cachedFilms.length} ${isLt ? "konkursiniai filmai" : "contending films"}</span>
         `;
@@ -690,7 +721,9 @@
           voteBtnClass = "btn-vote";
           voteBtnDisabled = true;
         } else if (!this.votingOpen) {
-          voteBtnText = isLt ? "Balsavimas šiuo metu uždarytas" : "Voting is currently closed";
+          voteBtnText = this.votingStatus === "upcoming"
+            ? (isLt ? "Balsavimas dar neprasidėjo" : "Voting not started")
+            : (isLt ? "Balsavimas uždarytas" : "Voting closed");
           voteBtnClass = "btn-vote";
           voteBtnDisabled = true;
         }
@@ -928,18 +961,29 @@
 
             if (!voteSucceeded) {
               try {
-                await filmRef.update({
-                  votesCount: firebase.firestore.FieldValue.increment(1)
-                });
-                try {
-                  await db.collection("votes").add({
-                    filmId: filmId,
-                    collection: "submissions",
-                    filmTitle: (this.cachedFilms.find((f) => f.id === filmId) || {}).filmTitle || "",
-                    votedAt: firebase.firestore.FieldValue.serverTimestamp(),
-                    voterUid: uid
+                const voteRecord = {
+                  filmId: filmId,
+                  collection: "submissions",
+                  filmTitle: (this.cachedFilms.find((f) => f.id === filmId) || {}).filmTitle || "",
+                  votedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                  voterUid: uid
+                };
+                if (typeof db.batch === "function") {
+                  const batch = db.batch();
+                  batch.update(filmRef, {
+                    votesCount: firebase.firestore.FieldValue.increment(1)
                   });
-                } catch (_) {}
+                  const voteDocRef = db.collection("votes").doc();
+                  batch.set(voteDocRef, voteRecord);
+                  await batch.commit();
+                } else {
+                  await filmRef.update({
+                    votesCount: firebase.firestore.FieldValue.increment(1)
+                  });
+                  try {
+                    await db.collection("votes").add(voteRecord);
+                  } catch (_) {}
+                }
                 voteSucceeded = true;
               } catch (incErr) {
                 console.warn("Vote update note:", incErr.message);
@@ -973,8 +1017,8 @@
 
         showToast(
           isLt
-            ? "Ačiū! Jūsų balsas sėkmingai įskaitytas. Žiūrovų simpatijų nugalėtojas bus apdovanotas ceremonijoje!"
-            : "Thank you! Your official vote has been counted. The Audience Choice winner will be honored at the gala!"
+            ? "Ačiū. Jūsų balsas sėkmingai įskaitytas."
+            : "Thank you. Your official vote has been recorded."
         );
       } catch (err) {
         if (err.message === "already-voted") {
@@ -1079,7 +1123,9 @@
           btn.disabled = true;
           btn.onclick = null;
         } else if (!this.votingOpen) {
-          btn.textContent = isLt ? "Balsavimas šiuo metu uždarytas" : "Voting closed";
+          btn.textContent = this.votingStatus === "upcoming"
+            ? (isLt ? "Balsavimas dar neprasidėjo" : "Voting not started")
+            : (isLt ? "Balsavimas uždarytas" : "Voting closed");
           btn.className = "btn-outline";
           btn.disabled = true;
           btn.onclick = null;

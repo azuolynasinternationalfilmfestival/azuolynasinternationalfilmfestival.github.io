@@ -4,12 +4,19 @@
  * Ąžuolynas International Film Festival Admin
  */
 
+import { db } from "./firebase-init.js";
+import { getSubmissionsList } from "./submissions.js";
 import { showToast, showAdminConfirm } from "./ui-feedback.js";
 
+const VIEWERS_PAGE_SIZE = 50;
 let streamConfig = null;
 let allSubmissions = [];
 let authorizedViewers = [];
 let activeViewerCount = 0;
+let lastViewerCursor = null;
+let hasMoreViewers = false;
+let isLoadingMoreViewers = false;
+let totalViewersCount = null;
 
 async function parseApiError(res, fallbackMsg) {
   try {
@@ -73,7 +80,7 @@ export function initStreamAdmin() {
   // 9. Iframe URL edit & save handlers
   initStreamIframeUrlControls();
 
-  // 10. Refresh button
+  // 10. Refresh & pagination buttons
   const refreshBtn = document.getElementById("btnRefreshStreamAdmin");
   if (refreshBtn) {
     refreshBtn.addEventListener("click", () => {
@@ -82,17 +89,27 @@ export function initStreamAdmin() {
     });
   }
 
-  // Initial stream data loads once authentication succeeds (via onLoginSuccess)
+  const loadMoreViewersBtn = document.getElementById("btnLoadMoreStreamViewers");
+  if (loadMoreViewersBtn) {
+    loadMoreViewersBtn.addEventListener("click", () => {
+      loadMoreAuthorizedViewers();
+    });
+  }
 
-  // Polling every 15 seconds for viewer count and updates while authenticated
-  setInterval(pollStreamStats, 15000);
+  window.addEventListener("submissions-updated", (e) => {
+    const updated = Array.isArray(e.detail) ? e.detail : e.detail?.submissions;
+    if (Array.isArray(updated)) {
+      allSubmissions = updated;
+      renderRsvpTable();
+    }
+  });
 }
 
 export async function loadStreamData() {
   await Promise.all([
     fetchStreamStatus(),
     fetchSubmissionsList(),
-    fetchAuthorizedViewers(),
+    fetchAuthorizedViewers(false),
     fetchViewerCount()
   ]);
   renderStreamControls();
@@ -114,6 +131,16 @@ async function fetchStreamStatus() {
 
 async function fetchSubmissionsList() {
   try {
+    const cached = typeof getSubmissionsList === "function" ? getSubmissionsList() : [];
+    if (Array.isArray(cached) && cached.length > 0) {
+      allSubmissions = cached;
+      return;
+    }
+    if (db && typeof db.collection === "function") {
+      const snap = await db.collection("submissions").orderBy("submittedAt", "desc").limit(50).get();
+      allSubmissions = snap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) }));
+      return;
+    }
     const res = await FirebaseClient.request("submissions");
     if (res.ok) {
       const data = await res.json();
@@ -124,15 +151,81 @@ async function fetchSubmissionsList() {
   }
 }
 
-async function fetchAuthorizedViewers() {
+function updateStreamViewersLoadMoreUi() {
+  const wrap = document.getElementById("streamViewersLoadMoreWrap");
+  const btn = document.getElementById("btnLoadMoreStreamViewers");
+  if (!wrap) return;
+  wrap.classList.toggle("d-none", !hasMoreViewers);
+  if (btn) {
+    btn.disabled = isLoadingMoreViewers;
+    btn.textContent = isLoadingMoreViewers ? "Kraunama..." : "Rodyti daugiau";
+  }
+}
+
+async function refreshViewersTotalCount() {
+  if (!db || typeof db.collection !== "function") return;
   try {
+    const colRef = db.collection("live_viewers");
+    if (typeof colRef.count === "function") {
+      const cSnap = await colRef.count().get();
+      const countVal = Number(cSnap?.data?.()?.count);
+      if (Number.isFinite(countVal)) totalViewersCount = countVal;
+    }
+  } catch {
+    // Keep client count fallback
+  }
+}
+
+async function fetchAuthorizedViewers(append = false) {
+  try {
+    if (db && typeof db.collection === "function") {
+      if (!append) {
+        lastViewerCursor = null;
+        await refreshViewersTotalCount();
+      }
+      let q = db.collection("live_viewers").orderBy("createdAt", "desc");
+      if (append && lastViewerCursor) {
+        q = q.startAfter(lastViewerCursor);
+      }
+      const snap = await q.limit(VIEWERS_PAGE_SIZE).get();
+      const rows = snap.docs.map((d) => ({ token: d.id, id: d.id, ...(d.data() || {}) }));
+      if (append) {
+        const seen = new Set(authorizedViewers.map((v) => v.token || v.id));
+        rows.forEach((r) => {
+          if (!seen.has(r.token || r.id)) {
+            authorizedViewers.push(r);
+          }
+        });
+      } else {
+        authorizedViewers = rows;
+      }
+      lastViewerCursor = snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null;
+      hasMoreViewers = snap.docs.length === VIEWERS_PAGE_SIZE;
+      updateStreamViewersLoadMoreUi();
+      return;
+    }
     const res = await FirebaseClient.request("stream.viewers");
     if (res.ok) {
       const data = await res.json();
       authorizedViewers = data.viewers || [];
+      hasMoreViewers = false;
+      updateStreamViewersLoadMoreUi();
     }
   } catch (err) {
     console.warn("Klaida gaunant autorizuotų žiūrovų sąrašą:", err);
+  }
+}
+
+async function loadMoreAuthorizedViewers() {
+  if (isLoadingMoreViewers || !hasMoreViewers || !lastViewerCursor) return;
+  isLoadingMoreViewers = true;
+  updateStreamViewersLoadMoreUi();
+  try {
+    await fetchAuthorizedViewers(true);
+    renderAuthorizedViewersTable();
+  } finally {
+    isLoadingMoreViewers = false;
+    updateStreamViewersLoadMoreUi();
   }
 }
 
@@ -145,25 +238,6 @@ async function fetchViewerCount() {
     }
   } catch (err) {
     console.warn("Klaida gaunant žiūrovų skaičių:", err);
-  }
-}
-
-async function pollStreamStats() {
-  const hasToken =
-    typeof sessionStorage !== "undefined" &&
-    Boolean(sessionStorage.getItem("admin_session_token") || sessionStorage.getItem("admin_jwt_token"));
-  const hasFbUser = typeof firebase !== "undefined" && typeof firebase.auth === "function" && Boolean(firebase.auth().currentUser);
-  if (!hasToken && !hasFbUser) return;
-  try {
-    const res = await FirebaseClient.request("live.viewers");
-    if (res.ok) {
-      const data = await res.json();
-      activeViewerCount = data.activeViewers || 0;
-      const viewerElem = document.getElementById("statStreamLiveViewers");
-      if (viewerElem) viewerElem.textContent = activeViewerCount;
-    }
-  } catch {
-    // Silent polling
   }
 }
 
@@ -506,7 +580,9 @@ export function renderAuthorizedViewersTable() {
 
   // Metrics
   const totalViewersElem = document.getElementById("statStreamTotalViewers");
-  if (totalViewersElem) totalViewersElem.textContent = authorizedViewers.length;
+  if (totalViewersElem) {
+    totalViewersElem.textContent = totalViewersCount !== null ? totalViewersCount : authorizedViewers.length;
+  }
 
   const filtered = authorizedViewers.filter(v => {
     if (typeFilter === "classroom" && v.tokenType !== "classroom") return false;

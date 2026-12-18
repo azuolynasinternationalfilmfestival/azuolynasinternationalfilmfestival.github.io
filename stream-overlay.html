@@ -507,10 +507,25 @@
     const FS_BASE = "https://firestore.googleapis.com/v1/projects/filmfest-509606/databases/ai-studio-azuolynasinterna-cd7ce36e-5213-4751-8aa0-a7141d397a83/documents";
     let films = [];
     let latestBroadcastDoc = null;
+    let overlaySettings = { votingStatus: "closed", showVotingResults: false };
     const inVotingSnapshotMap = new Map();
     const winnerSnapshotMap = new Map();
     let liveListenersAttached = false;
     let sseConnected = false;
+
+    function applyOverlaySettings(raw) {
+      if (!raw || typeof raw !== "object") return;
+      const status = ["upcoming", "open", "closed", "published"].includes(raw.votingStatus)
+        ? raw.votingStatus
+        : ((raw.showResults === true || raw.publicWinners === true)
+          ? "published"
+          : (raw.votingActive === true || raw.votingOpen === true ? "open" : "closed"));
+      overlaySettings = {
+        votingStatus: status,
+        showVotingResults: raw.showVotingResults === true
+      };
+      updateOverlayUI();
+    }
 
     function decodeFirestoreValue(val) {
       if (!val || typeof val !== "object") return undefined;
@@ -678,8 +693,25 @@
       const container = document.getElementById("overlayLeaderboardRows");
       if (!container) return;
 
+      const totalBox = document.querySelector(".overlay-total-box");
+      const showCounts = overlaySettings.showVotingResults === true;
+      if (totalBox) totalBox.style.display = showCounts ? "" : "none";
+
+      if (!showCounts) {
+        const msg = overlaySettings.votingStatus === "upcoming"
+          ? "Audience voting opens after the film screening."
+          : (overlaySettings.votingStatus === "closed"
+            ? "Voting is closed — final results will be announced soon."
+            : "Audience voting is in progress — standings stay hidden until the reveal.");
+        container.innerHTML = `<div style="text-align:center; padding:12px; color:var(--sage);">${msg}</div>`;
+        if (latestBroadcastDoc) {
+          updateNowPlayingBanner(latestBroadcastDoc);
+        }
+        return;
+      }
+
       if (!films || films.length === 0) {
-        container.innerHTML = `<div style="text-align:center; padding:12px; color:var(--accent-light);">Awaiting finalist films and audience votes...</div>`;
+        container.innerHTML = `<div style="text-align:center; padding:12px; color:var(--sage);">Awaiting finalist films and audience votes...</div>`;
         return;
       }
 
@@ -753,6 +785,15 @@
 
     async function fetchFirestoreOverlayData() {
       try {
+        fetchFirestoreWithAppCheck(`${FS_BASE}/settings/festival`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((doc) => {
+            if (doc && doc.fields) {
+              applyOverlaySettings(decodeFirestoreDoc(doc));
+            }
+          })
+          .catch(() => {});
+
         fetchFirestoreWithAppCheck(`${FS_BASE}/stream_config/broadcast`)
           .then((r) => (r.ok ? r.json() : null))
           .then((doc) => {
@@ -807,10 +848,15 @@
           : false;
         if (!hasServer) return false;
 
-        const [subRes, ovRes] = await Promise.all([
+        const [subRes, ovRes, cfgRes] = await Promise.all([
           fetch("/api/submissions").catch(() => null),
-          fetch("/api/broadcast/overlay").catch(() => null)
+          fetch("/api/broadcast/overlay").catch(() => null),
+          fetch("/api/settings").catch(() => null)
         ]);
+        if (cfgRes && cfgRes.ok) {
+          const cfgData = await cfgRes.json().catch(() => null);
+          if (cfgData) applyOverlaySettings(cfgData.settings || cfgData);
+        }
         if (ovRes && ovRes.ok) {
           const bData = await ovRes.json().catch(() => null);
           if (bData) updateNowPlayingBanner(bData);
@@ -861,6 +907,12 @@
               winnerSnapshotMap.set(doc.id, d);
             });
             mergeSnapshotMaps();
+          }, () => {});
+
+          db.collection("settings").doc("festival").onSnapshot((doc) => {
+            if (doc && doc.exists) {
+              applyOverlaySettings(doc.data());
+            }
           }, () => {});
 
           db.collection("stream_config").doc("broadcast").onSnapshot((doc) => {
@@ -938,7 +990,7 @@
           fetchFirestoreOverlayData();
           fetchServerVotesFast();
         }
-      }, 1500);
+      }, 10000);
     }
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", bootStreamOverlay);

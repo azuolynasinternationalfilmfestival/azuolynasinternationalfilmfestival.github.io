@@ -521,6 +521,22 @@
   function renderIntroLogoHtml(meta) {
     const mode = meta.introLogoMode || "transparent";
     if (mode === "none") return "";
+    if (mode === "white-badge") {
+      const badgeSrc = meta.embeddedWhiteBadgeLogoSrc || WHITE_BADGE_LOGO_SRC;
+      return `
+        <div class="intro-logo-wrap">
+          <div class="intro-logo-white-frame">
+            <img
+              src="${escapeHtml(badgeSrc)}"
+              alt="Ąžuolynas International Students Film Festival"
+              class="intro-logo-img"
+              width="240"
+              height="210"
+            >
+          </div>
+        </div>
+      `;
+    }
     const customUrl = mode === "custom" ? safeImageUrl(meta.introLogoUrl || "") : "";
     const logoSrc = customUrl || meta.embeddedTransparentLogoSrc || TRANSPARENT_LOGO_SRC;
     return `

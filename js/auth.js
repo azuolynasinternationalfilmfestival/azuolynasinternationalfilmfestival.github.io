@@ -125,6 +125,17 @@ function generateRandomToken(prefix = "", bytesCount = 12) {
   return prefix ? `${prefix}${trimmed}` : trimmed;
 }
 
+async function computeInviteCodeHash(token, code) {
+  const input = `${String(token || "").trim()}:${String(code || "").trim()}`;
+  try {
+    if (typeof crypto !== "undefined" && crypto.subtle && typeof crypto.subtle.digest === "function" && typeof TextEncoder !== "undefined") {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(input));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    }
+  } catch { /* fallback below */ }
+  return input;
+}
+
 function getOrCreateDeviceId() {
   try {
     if (typeof localStorage !== "undefined" && typeof localStorage.getItem === "function") {

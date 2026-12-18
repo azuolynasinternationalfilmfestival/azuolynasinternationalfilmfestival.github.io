@@ -550,6 +550,10 @@
               <tbody id="tableBody"></tbody>
             </table>
           </div>
+          <div id="submissionsLoadMoreWrap" class="d-none" style="display:flex; justify-content:center; align-items:center; gap:12px; margin-top:14px;">
+            <span id="submissionsCountInfo" style="font-size:0.82rem; color:var(--text-muted);"></span>
+            <button type="button" id="btnLoadMoreSubmissions" class="btn-outline btn-sm">Rodyti daugiau</button>
+          </div>
         </div>
 
         <!-- 2. VOTING & JURY ANALYTICS TAB -->
@@ -643,6 +647,12 @@
                   <option value="all">Visos kategorijos</option>
                   <option value="Category I (10-13)">I Kategorija (10-13)</option>
                   <option value="Category II (14-18)">II Kategorija (14-18)</option>
+                </select>
+                <select id="votingQuickStatusSelect" class="field toolbar-select" aria-label="Balsavimo etapas" style="min-width:210px;">
+                  <option value="upcoming">Balsavimas: Neprasidėjęs</option>
+                  <option value="open">Balsavimas: Atidarytas</option>
+                  <option value="closed">Balsavimas: Uždarytas (Laukiama)</option>
+                  <option value="published">Balsavimas: Rezultatai paskelbti</option>
                 </select>
                 <button type="button" id="toggleVotingResultsBtn" class="btn-outline btn-sm" style="border-color:var(--oak); color:var(--oak);">
                   Rodyti / Slėpti balsavimo rezultatus: Tikrinama...
@@ -1252,6 +1262,9 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
                 </thead>
                 <tbody id="streamAuthorizedViewersTableBody"></tbody>
               </table>
+            </div>
+            <div id="streamViewersLoadMoreWrap" class="d-none" style="display:flex; justify-content:center; align-items:center; gap:12px; margin-top:12px;">
+              <button type="button" id="btnLoadMoreStreamViewers" class="btn-outline btn-sm">Rodyti daugiau</button>
             </div>
           </div>
 
@@ -1992,6 +2005,9 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
               <tbody id="usersTableBody"></tbody>
             </table>
           </div>
+          <div id="usersLoadMoreWrap" class="d-none" style="display:flex; justify-content:center; align-items:center; gap:12px; margin-top:14px;">
+            <button type="button" id="btnLoadMoreUsers" class="btn-outline btn-sm">Rodyti daugiau</button>
+          </div>
         </div>
 
         <!-- 7. AUDIT LOG & NOTIFICATIONS TAB (KAS KĄ PAKEITĖ) -->
@@ -2030,6 +2046,9 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
           </div>
 
           <div id="activityLogsFeed"></div>
+          <div id="logsLoadMoreWrap" class="d-none" style="display:flex; justify-content:center; align-items:center; gap:12px; margin-top:14px;">
+            <button type="button" id="btnLoadMoreLogs" class="btn-outline btn-sm">Rodyti daugiau</button>
+          </div>
         </div>
 
         <!-- 8. SERVER DIAGNOSTICS & ERROR LOGS TAB -->
@@ -2131,7 +2150,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
                 </div>
               </label>
 
-              <!-- 2. Voting Active/Closed Tumbler -->
+              <!-- 2. Voting Active/Closed Tumbler + 4-State Lifecycle -->
               <label class="switch-label global-control-switch" id="lblVotingActive" style="border:1px solid #234632;">
                 <input type="checkbox" id="cfgVotingActive" class="switch-input">
                 <span class="switch-slider"></span>
@@ -2143,6 +2162,17 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
                   <span class="switch-sub">Leidžia žiūrovams ir teisėjams atiduoti balsus</span>
                 </div>
               </label>
+
+              <div class="input-cell" style="margin-bottom:0; padding:12px 14px; border:1px solid #234632; border-radius:var(--site-radius); background:var(--surface-card);">
+                <label for="cfgVotingStatus" style="margin-bottom:6px; display:block; font-weight:700; color:var(--text-color);">Balsavimo gyvavimo ciklo būsena (Voting Lifecycle)</label>
+                <select id="cfgVotingStatus" class="field">
+                  <option value="upcoming">Neprasidėjęs (Upcoming)</option>
+                  <option value="open">Atviras balsavimas (Open)</option>
+                  <option value="closed">Uždarytas — laukiama rezultatų</option>
+                  <option value="published">Rezultatai paskelbti (Published)</option>
+                </select>
+                <span class="switch-sub" style="display:block; margin-top:6px;">Sinchronizuoja balsavimo mygtukus, uždarymo pranešimą ir laureatų podiumą</span>
+              </div>
 
               <!-- 3. Archive Visibility Tumbler -->
               <label class="switch-label global-control-switch" id="lblArchiveVisibility" style="border:1px solid #234632;">

@@ -41,10 +41,16 @@ async function parseApiError(res, fallbackMsg) {
   return `${fallbackMsg} (HTTP ${res.status})`;
 }
 
+const USERS_PAGE_SIZE = 50;
 let unsubscribeUsers = null;
 let allUsersList = [];
+let pagedExtraUsers = [];
+let lastUserCursor = null;
+let hasMoreUsers = false;
+let isLoadingMoreUsers = false;
 let pendingDeleteUserId = null;
 let pendingDeleteUserEmail = null;
+let userMetricCounts = null;
 
 async function hasBackendServer() {
   try {
@@ -154,6 +160,13 @@ export function initUsers() {
     refreshBtn.addEventListener("click", () => {
       showToast("Atnaujinamas vartotojų sąrašas...");
       subscribeUsers();
+    });
+  }
+
+  const loadMoreBtn = document.getElementById("btnLoadMoreUsers");
+  if (loadMoreBtn) {
+    loadMoreBtn.addEventListener("click", () => {
+      loadMoreUsers();
     });
   }
 
@@ -276,6 +289,91 @@ export async function evaluateUserManagementAccess(user) {
   return hasAccess;
 }
 
+function mapUserDoc(doc) {
+  const d = doc.data() || {};
+  return {
+    id: doc.id,
+    emailVerified: d.emailVerified !== undefined ? d.emailVerified : true,
+    permissions: d.permissions || ROLE_PERMISSION_DEFAULTS[d.role] || ROLE_PERMISSION_DEFAULTS.viewer,
+    ...d
+  };
+}
+
+function sortUsersList(list) {
+  return [...list].sort((a, b) => {
+    if (a.role === "admin" && b.role !== "admin") return -1;
+    if (b.role === "admin" && a.role !== "admin") return 1;
+    const timeA = new Date(a.createdAt || 0).getTime();
+    const timeB = new Date(b.createdAt || 0).getTime();
+    return timeB - timeA;
+  });
+}
+
+function updateUsersLoadMoreUi() {
+  const wrap = document.getElementById("usersLoadMoreWrap");
+  const btn = document.getElementById("btnLoadMoreUsers");
+  if (!wrap) return;
+  wrap.classList.toggle("d-none", !hasMoreUsers);
+  if (btn) {
+    btn.disabled = isLoadingMoreUsers;
+    btn.textContent = isLoadingMoreUsers ? "Kraunama..." : "Rodyti daugiau";
+  }
+}
+
+async function refreshUserAggregateCounts() {
+  if (!db || typeof db.collection !== "function") return;
+  const col = db.collection("users");
+  if (typeof col.count !== "function") return;
+  try {
+    const [totalSnap, activeSnap, blockedSnap, adminsSnap] = await Promise.all([
+      col.count().get(),
+      col.where("status", "==", "active").count().get(),
+      col.where("status", "==", "suspended").count().get(),
+      col.where("role", "==", "admin").count().get()
+    ]);
+    userMetricCounts = {
+      total: Number(totalSnap?.data?.()?.count ?? 0),
+      active: Number(activeSnap?.data?.()?.count ?? 0),
+      blocked: Number(blockedSnap?.data?.()?.count ?? 0),
+      admins: Number(adminsSnap?.data?.()?.count ?? 0)
+    };
+    updateUserMetrics();
+  } catch {
+    // Aggregate unavailable; local list metrics remain active
+  }
+}
+
+export async function loadMoreUsers() {
+  if (!db || !hasMoreUsers || isLoadingMoreUsers || !lastUserCursor) return;
+  isLoadingMoreUsers = true;
+  updateUsersLoadMoreUi();
+  try {
+    const snap = await db.collection("users")
+      .orderBy("createdAt", "desc")
+      .startAfter(lastUserCursor)
+      .limit(USERS_PAGE_SIZE)
+      .get();
+    const more = snap.docs.map(mapUserDoc);
+    const seen = new Set(allUsersList.map((u) => u.id));
+    more.forEach((u) => {
+      if (!seen.has(u.id)) {
+        pagedExtraUsers.push(u);
+        allUsersList.push(u);
+      }
+    });
+    allUsersList = sortUsersList(allUsersList);
+    lastUserCursor = snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null;
+    hasMoreUsers = snap.docs.length === USERS_PAGE_SIZE;
+    updateUserMetrics();
+    renderUsersTable();
+  } catch (err) {
+    console.warn("Load more users error:", err);
+  } finally {
+    isLoadingMoreUsers = false;
+    updateUsersLoadMoreUi();
+  }
+}
+
 export async function loadUsersFallback() {
   try {
     if (await hasBackendServer()) {
@@ -283,21 +381,14 @@ export async function loadUsersFallback() {
       if (resp.ok) {
         const data = await resp.json();
         if (data && Array.isArray(data.users) && data.users.length) {
-          allUsersList = data.users.map((u) => ({
+          allUsersList = sortUsersList(data.users.map((u) => ({
             id: u.uid || u.id || (u.email ? u.email.replace(/[^a-zA-Z0-9_-]/g, "_") : "usr_" + Math.random().toString(36).substring(2)),
             emailVerified: u.emailVerified !== undefined ? u.emailVerified : true,
             permissions: u.permissions || ROLE_PERMISSION_DEFAULTS[u.role] || ROLE_PERMISSION_DEFAULTS.viewer,
             ...u,
-          }));
-
-          allUsersList.sort((a, b) => {
-            if (a.role === "admin" && b.role !== "admin") return -1;
-            if (b.role === "admin" && a.role !== "admin") return 1;
-            const timeA = new Date(a.createdAt || 0).getTime();
-            const timeB = new Date(b.createdAt || 0).getTime();
-            return timeB - timeA;
-          });
-
+          })));
+          hasMoreUsers = false;
+          updateUsersLoadMoreUi();
           updateUserMetrics();
           renderUsersTable();
         }
@@ -306,21 +397,13 @@ export async function loadUsersFallback() {
     }
 
     if (!db) return;
-    const snap = await db.collection("users").get();
-    allUsersList = snap.docs.map((doc) => {
-      const d = doc.data() || {};
-      return {
-        id: doc.id,
-        emailVerified: d.emailVerified !== undefined ? d.emailVerified : true,
-        permissions: d.permissions || ROLE_PERMISSION_DEFAULTS[d.role] || ROLE_PERMISSION_DEFAULTS.viewer,
-        ...d
-      };
-    });
-    allUsersList.sort((a, b) => {
-      if (a.role === "admin" && b.role !== "admin") return -1;
-      if (b.role === "admin" && a.role !== "admin") return 1;
-      return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
-    });
+    const snap = await db.collection("users").orderBy("createdAt", "desc").limit(USERS_PAGE_SIZE).get();
+    allUsersList = sortUsersList(snap.docs.map(mapUserDoc));
+    pagedExtraUsers = [];
+    lastUserCursor = snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null;
+    hasMoreUsers = snap.docs.length === USERS_PAGE_SIZE;
+    updateUsersLoadMoreUi();
+    await refreshUserAggregateCounts();
     updateUserMetrics();
     renderUsersTable();
   } catch (err) {
@@ -332,43 +415,37 @@ export function subscribeUsers() {
   const loadingElem = document.getElementById("usersLoadingState");
   if (loadingElem) loadingElem.classList.remove("d-none");
 
-  loadUsersFallback();
-
   if (!db) {
     if (loadingElem) loadingElem.classList.add("d-none");
+    loadUsersFallback();
     return;
   }
 
   if (unsubscribeUsers) {
     unsubscribeUsers();
   }
+  pagedExtraUsers = [];
+  lastUserCursor = null;
+  hasMoreUsers = false;
+  updateUsersLoadMoreUi();
 
   try {
-    unsubscribeUsers = db.collection("users").onSnapshot(
+    unsubscribeUsers = db.collection("users").orderBy("createdAt", "desc").limit(USERS_PAGE_SIZE).onSnapshot(
       async (snapshot) => {
         if (loadingElem) loadingElem.classList.add("d-none");
 
-        allUsersList = [];
-        if (!snapshot.empty) {
-          snapshot.forEach((doc) => {
-            const d = doc.data();
-            allUsersList.push({
-              id: doc.id,
-              emailVerified: d.emailVerified !== undefined ? d.emailVerified : true,
-              permissions: d.permissions || ROLE_PERMISSION_DEFAULTS[d.role] || ROLE_PERMISSION_DEFAULTS.viewer,
-              ...d,
-            });
-          });
+        const headList = snapshot.docs.map(mapUserDoc);
+        const headIds = new Set(headList.map((u) => u.id));
+        const merged = [...headList, ...pagedExtraUsers.filter((u) => !headIds.has(u.id))];
+        allUsersList = sortUsersList(merged);
 
-          allUsersList.sort((a, b) => {
-            if (a.role === "admin" && b.role !== "admin") return -1;
-            if (b.role === "admin" && a.role !== "admin") return 1;
-            const timeA = new Date(a.createdAt || 0).getTime();
-            const timeB = new Date(b.createdAt || 0).getTime();
-            return timeB - timeA;
-          });
+        if (pagedExtraUsers.length === 0) {
+          lastUserCursor = snapshot.docs.length > 0 ? snapshot.docs[snapshot.docs.length - 1] : null;
+          hasMoreUsers = snapshot.docs.length === USERS_PAGE_SIZE;
+          updateUsersLoadMoreUi();
         }
 
+        refreshUserAggregateCounts();
         updateUserMetrics();
         renderUsersTable();
       },
@@ -393,10 +470,10 @@ export function unsubscribeUsersListener() {
 }
 
 function updateUserMetrics() {
-  const total = allUsersList.length;
-  const active = allUsersList.filter((u) => u.status === "active").length;
-  const blocked = allUsersList.filter((u) => u.status === "suspended").length;
-  const admins = allUsersList.filter((u) => u.role === "admin").length;
+  const total = userMetricCounts ? userMetricCounts.total : allUsersList.length;
+  const active = userMetricCounts ? userMetricCounts.active : allUsersList.filter((u) => u.status === "active").length;
+  const blocked = userMetricCounts ? userMetricCounts.blocked : allUsersList.filter((u) => u.status === "suspended").length;
+  const admins = userMetricCounts ? userMetricCounts.admins : allUsersList.filter((u) => u.role === "admin").length;
 
   const statTotal = document.getElementById("statUsersTotal");
   const statActive = document.getElementById("statUsersActive");
@@ -711,9 +788,16 @@ async function executeDeleteUser(userId, email) {
         return;
       }
     } else if (db) {
-      if (userId) await db.collection("users").doc(userId).delete().catch(() => {});
-      if (email) {
-        const sanitizedId = email.trim().toLowerCase().replace(/[^a-zA-Z0-9_-]/g, "_");
+      const sanitizedId = email ? email.trim().toLowerCase().replace(/[^a-zA-Z0-9_-]/g, "_") : "";
+      if (typeof db.batch === "function") {
+        const batch = db.batch();
+        if (userId) batch.delete(db.collection("users").doc(userId));
+        if (sanitizedId && sanitizedId !== userId) {
+          batch.delete(db.collection("users").doc(sanitizedId));
+        }
+        await batch.commit();
+      } else {
+        if (userId) await db.collection("users").doc(userId).delete().catch(() => {});
         if (sanitizedId && sanitizedId !== userId) {
           await db.collection("users").doc(sanitizedId).delete().catch(() => {});
         }

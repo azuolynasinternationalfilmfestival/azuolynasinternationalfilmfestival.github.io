@@ -1685,8 +1685,16 @@
       const showEditions = d.showEditions !== false;
       const showArchive = d.showArchive !== false;
       const showCurrentEdition = d.showCurrentEdition !== false;
-      const showResults = d.showResults === true || (Array.isArray(filmsCache) && filmsCache.some(f => f.isWinner === true));
-      const showVoting = d.showVoting === true || (Array.isArray(filmsCache) && filmsCache.some(f => f.inVoting === true));
+      const rawVotingStatus = String(d.votingStatus || "").trim().toLowerCase();
+      const votingStatus = ["upcoming", "open", "closed", "published"].includes(rawVotingStatus)
+        ? rawVotingStatus
+        : ((d.showResults === true || d.publicWinners === true)
+          ? "published"
+          : (d.votingActive === true || d.votingOpen === true ? "open" : (d.showVoting === false ? "upcoming" : "closed")));
+      const hasWinnersCache = Array.isArray(filmsCache) && filmsCache.some(f => f.isWinner === true);
+      const hasVotingCache = Array.isArray(filmsCache) && filmsCache.some(f => f.inVoting === true);
+      const showResults = votingStatus === "published" || d.showResults === true || d.publicWinners === true || (votingStatus !== "upcoming" && hasWinnersCache && d.showResults !== false);
+      const showVoting = (votingStatus === "open" || votingStatus === "closed" || votingStatus === "published" || d.showVoting === true) || (d.showVoting !== false && hasVotingCache);
       const showScreening = d.showScreening !== false;
       const showSubmit = d.showSubmit !== false;
 
@@ -1794,7 +1802,7 @@
       if (data.cat2Age) setTxt("dynCat2Age", data.cat2Age);
       if (data.cat2Desc) setTxt("dynCat2Desc", data.cat2Desc);
 
-      const isVotingOpen = d.votingActive === true && d.votingOpen !== false && d.showVoting !== false;
+      const isVotingOpen = votingStatus === "open";
       const votingBanner = document.getElementById("homeVotingBanner");
       if (votingBanner) {
         votingBanner.classList.toggle("is-open", isVotingOpen);
@@ -1803,21 +1811,32 @@
         const descLbl = document.getElementById("homeVotingDesc");
         const ctaEl = document.getElementById("homeVotingCta");
         if (stateLbl) {
-          stateLbl.textContent = isVotingOpen ? "Žiūrovų balsavimas dabar atidarytas" : "Žiūrovų balsavimas uždarytas";
+          stateLbl.textContent = votingStatus === "open"
+            ? "Žiūrovų balsavimas dabar atidarytas"
+            : (votingStatus === "upcoming"
+              ? "Žiūrovų balsavimas dar neprasidėjo"
+              : (votingStatus === "published" ? "Festivalio rezultatai paskelbti" : "Žiūrovų balsavimas uždarytas"));
         }
         if (descLbl) {
-          descLbl.textContent = isVotingOpen
+          descLbl.textContent = votingStatus === "open"
             ? "Kiekvienas festivalio svečias gali atiduoti vieną oficialų balsą už mėgstamiausią filmą."
-            : "Žiūrovų simpatijų balsavimas vyks ceremonijos dieną – 2027 m. balandžio 27 d.";
+            : (votingStatus === "upcoming"
+              ? "Žiūrovų simpatijų balsavimas vyks ceremonijos dieną – 2027 m. balandžio 27 d."
+              : (votingStatus === "published"
+                ? "Balsavimas baigtas — oficialūs festivalio nugalėtojai jau paskelbti."
+                : "Balsų skaičiavimas baigtas — rezultatai bus paskelbti netrukus."));
         }
         if (ctaEl) {
           ctaEl.className = isVotingOpen ? "home-voting-cta" : "home-voting-link";
-          ctaEl.innerHTML = isVotingOpen ? "Balsuoti dabar &rarr;" : "Balsavimo puslapis &rarr;";
+          ctaEl.innerHTML = isVotingOpen
+            ? "Balsuoti dabar &rarr;"
+            : (votingStatus === "published" ? "Peržiūrėti rezultatus &rarr;" : "Balsavimo puslapis &rarr;");
         }
       }
 
       if (window.FestivalVoting && typeof window.FestivalVoting.setSettings === "function") {
         window.FestivalVoting.setSettings({
+          votingStatus: votingStatus,
           votingOpen: isVotingOpen,
           showVotingResults: d.showVotingResults === true
         });

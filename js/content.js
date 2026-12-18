@@ -942,7 +942,7 @@ export function subscribeContent() {
 
   // 1. Primary unified `content` collection
   try {
-    unsubscribeContent = db.collection("content").onSnapshot(
+    unsubscribeContent = db.collection("content").limit(50).onSnapshot(
       (snapshot) => {
         snapshot.forEach((doc) => {
           const data = doc.data() || {};
@@ -967,6 +967,7 @@ export function subscribeContent() {
 
   // 2. Non-destructive seed from legacy `editions` collection for any years not yet in `content`
   db.collection("editions")
+    .limit(50)
     .get()
     .then((snap) => {
       snap.forEach((doc) => {
@@ -1396,18 +1397,36 @@ export async function saveCurrentContent(isAutoSave = false) {
     let savedFirestore = false;
     if (db && typeof db.collection === "function") {
       try {
-        await db.collection("content").doc(key).set(payload, { merge: true });
-        if (isHome) {
-          const settingsMirror = {
-            archiveVideos: payload.archiveVideos,
-            archivePhotos: cleanPhotos,
-            prizesPhotoUrl: payload.prizesPhotoUrl,
-            updatedAt: payload.updatedAt
-          };
-          await db.collection("settings").doc("festival").set(settingsMirror, { merge: true });
-          await db.collection("settings").doc("global").set(settingsMirror, { merge: true });
+        if (typeof db.batch === "function") {
+          const batch = db.batch();
+          batch.set(db.collection("content").doc(key), payload, { merge: true });
+          if (isHome) {
+            const settingsMirror = {
+              archiveVideos: payload.archiveVideos,
+              archivePhotos: cleanPhotos,
+              prizesPhotoUrl: payload.prizesPhotoUrl,
+              updatedAt: payload.updatedAt
+            };
+            batch.set(db.collection("settings").doc("festival"), settingsMirror, { merge: true });
+            batch.set(db.collection("settings").doc("global"), settingsMirror, { merge: true });
+          } else {
+            batch.set(db.collection("editions").doc(key), payload, { merge: true });
+          }
+          await batch.commit();
         } else {
-          await db.collection("editions").doc(key).set(payload, { merge: true });
+          await db.collection("content").doc(key).set(payload, { merge: true });
+          if (isHome) {
+            const settingsMirror = {
+              archiveVideos: payload.archiveVideos,
+              archivePhotos: cleanPhotos,
+              prizesPhotoUrl: payload.prizesPhotoUrl,
+              updatedAt: payload.updatedAt
+            };
+            await db.collection("settings").doc("festival").set(settingsMirror, { merge: true });
+            await db.collection("settings").doc("global").set(settingsMirror, { merge: true });
+          } else {
+            await db.collection("editions").doc(key).set(payload, { merge: true });
+          }
         }
         savedFirestore = true;
       } catch (fsErr) {
@@ -1459,8 +1478,15 @@ async function deleteCurrentContentKey() {
   }
   if (db && typeof db.collection === "function") {
     try {
-      await db.collection("content").doc(key).delete();
-      await db.collection("editions").doc(key).delete().catch(() => {});
+      if (typeof db.batch === "function") {
+        const batch = db.batch();
+        batch.delete(db.collection("content").doc(key));
+        batch.delete(db.collection("editions").doc(key));
+        await batch.commit();
+      } else {
+        await db.collection("content").doc(key).delete();
+        await db.collection("editions").doc(key).delete().catch(() => {});
+      }
     } catch (err) {
       showToast("Klaida šalinant: " + (err?.message || err), "error");
       return;
