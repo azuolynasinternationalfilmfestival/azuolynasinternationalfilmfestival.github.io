@@ -53,6 +53,11 @@
   --ink: #09140E;
   --white-plinth: #FFFFFF;
   --hero-gradient: linear-gradient(165deg, #09140E 0%, #0E1F16 55%, #1B3A29 100%);
+  --bg-grad-top: #09140E;
+  --bg-grad-mid: #0C1B13;
+  --bg-grad-low: #102419;
+  --scroll-gradient: linear-gradient(180deg, var(--bg-grad-top) 0%, var(--bg-grad-mid) 36%, var(--bg-grad-low) 58%, var(--bg-grad-mid) 82%, var(--bg-grad-top) 100%);
+  --scroll-progress: 0;
 
   /* Semantic Color Mappings */
   --bg-color: var(--bg);
@@ -106,12 +111,13 @@
   --font-ui: 'Schibsted Grotesk', system-ui, sans-serif;
   --font-mono: 'Schibsted Grotesk', system-ui, sans-serif;
 
-  /* Fluid Modular Type Scale (ratio ~1.25, 17px+ body on mobile) */
-  --step--1: clamp(0.84rem, 0.82rem + 0.1vw, 0.92rem);
-  --step-0: clamp(1.0625rem, 1rem + 0.22vw, 1.15rem);
-  --step-1: clamp(1.33rem, 1.2rem + 0.5vw, 1.56rem);
-  --step-2: clamp(1.66rem, 1.4rem + 1.1vw, 2.3rem);
-  --step-3: clamp(2.1rem, 1.65rem + 2.1vw, 3.6rem);
+  /* Fluid Modular Type Scale (ratio ~1.25, 17px+ body on mobile, 7 named styles) */
+  --step--1: clamp(0.8125rem, 0.8rem + 0.08vw, 0.875rem);
+  --step-0: clamp(1.0625rem, 1rem + 0.25vw, 1.2rem);
+  --step-1: clamp(1.33rem, 1.2rem + 0.55vw, 1.56rem);
+  --step-2: clamp(1.66rem, 1.4rem + 1.1vw, 2.35rem);
+  --step-3: clamp(2.1rem, 1.65rem + 2.2vw, 3.6rem);
+  --step-display: clamp(3rem, 8vw, 6.75rem);
 
   /* Geometry (Strict 0-4px Matte Radii, No Shadows) */
   --radius-none: 0px;

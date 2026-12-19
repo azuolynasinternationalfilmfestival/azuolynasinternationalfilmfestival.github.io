@@ -3,6 +3,8 @@
 <head>
   <script src="../error-reporting.min.js" defer></script>
   <script src="../js/server-api.min.js" defer></script>
+  <script src="../js/site-mode.min.js" defer></script>
+  <script src="../js/scroll-gradient.min.js" defer></script>
   <meta charset="UTF-8">
   <link rel="preconnect" href="https://firebasestorage.googleapis.com">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -985,9 +987,39 @@
               <div class="player-idle-icon">
                 <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="color:var(--accent-light); margin:0 auto;"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line><line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="17" y1="7" x2="22" y2="7"></line></svg>
               </div>
-              <div class="player-idle-title" id="dynRecordingPlaceholder">The official festival recording and live stream replay will be published here on April 27, 2027.</div>
-              <div class="player-idle-sub">All submitted works and jury results will be viewable right here.</div>
+              <div class="player-idle-title" id="dynRecordingPlaceholder">The ceremony takes place on 27 April. The recording will be published after editing, in about a month, on our YouTube channel and/or on this website.</div>
+              <div class="player-idle-sub">The ceremony is a closed event. The films are screened only at the ceremony.</div>
             </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Student Call-to-Action (Editorial Typography) -->
+    <section class="student-cta-band" aria-labelledby="studentCtaHeading">
+      <div class="container">
+        <div class="student-cta-grid">
+          <div>
+            <p class="t-label">01 &middot; AISFF 2027 &middot; Submissions Open</p>
+            <h2 id="studentCtaHeading" class="t-display student-cta__headline">Your film. Our screen.</h2>
+            <p class="t-lead">Make a short film up to 3&nbsp;minutes on a smartphone or tablet and share your story at the international students film festival.</p>
+            <div class="student-cta__facts">
+              <div>
+                <span class="student-cta__fact-num">10–13</span>
+                <span class="student-cta__fact-label">Category&nbsp;I (years)</span>
+              </div>
+              <div>
+                <span class="student-cta__fact-num">14–18</span>
+                <span class="student-cta__fact-label">Category&nbsp;II (years)</span>
+              </div>
+              <div>
+                <span class="student-cta__fact-num">Apr&nbsp;5,&nbsp;2027</span>
+                <span class="student-cta__fact-label">Submission deadline</span>
+              </div>
+            </div>
+          </div>
+          <div class="student-cta__action">
+            <a href="#submit" class="student-cta__btn">Submit your film &rarr;</a>
           </div>
         </div>
       </div>
@@ -998,6 +1030,11 @@
         <div class="section-head">
           <div class="section-tag">Registration</div>
           <h2 class="section-heading">Submit Your Film</h2>
+        </div>
+
+        <div id="submissionsClosedNotice" class="submissions-closed-banner" hidden role="status">
+          <p class="t-label" style="margin:0 0 8px;">Submissions</p>
+          <p class="t-body" style="margin:0;">Submissions are currently closed. Official deadline: April&nbsp;5,&nbsp;2027.</p>
         </div>
 
         <div class="submit-hub-grid">
@@ -1173,11 +1210,21 @@
                     <div class="field-error" id="err_participantAge"></div>
                   </div>
                   <div class="input-cell">
-                    <label for="participantCategory">Category *</label>
+                    <label for="participantCategory">Category (required)</label>
+                    <div class="age-card-group" role="group" aria-label="Age category">
+                      <button type="button" class="age-card" data-category-value="Category I (10-13)" aria-pressed="false">
+                        <span class="age-card__range">10–13&nbsp;yrs</span>
+                        <span class="age-card__title">Category&nbsp;I</span>
+                      </button>
+                      <button type="button" class="age-card" data-category-value="Category II (14-18)" aria-pressed="false">
+                        <span class="age-card__range">14–18&nbsp;yrs</span>
+                        <span class="age-card__title">Category&nbsp;II</span>
+                      </button>
+                    </div>
                     <select id="participantCategory" class="field" required>
                       <option value="" disabled selected>Select age group</option>
-                      <option value="Category I (10-13)">Category I (10-13 yrs)</option>
-                      <option value="Category II (14-18)">Category II (14-18 yrs)</option>
+                      <option value="Category I (10-13)">Category I (10–13 yrs)</option>
+                      <option value="Category II (14-18)">Category II (14–18 yrs)</option>
                     </select>
                     <div class="field-error" id="err_participantCategory"></div>
                   </div>
@@ -1586,7 +1633,7 @@
             <p>Email: <a href="mailto:azuolynasfilmfestival@gmail.com">azuolynasfilmfestival@gmail.com</a></p>
             <p>Instagram: <a href="https://www.instagram.com/azuolynas.iff" target="_blank" rel="noopener noreferrer" style="color:var(--text-color); font-weight:600;">@azuolynas.iff</a></p>
             <p>Submissions: November 1, 2026 – April 5, 2027</p>
-            <p>Film Festival & Live Stream: April 27, 2027 (<a href="../live.html?lang=en" style="color:var(--accent-mint);">Watch Live</a>)</p>
+            <p>Ceremony: April 27, 2027 (<a href="recording.html" style="color:var(--accent-mint);">Ceremony recording</a>)</p>
           </div>
         </div>
       </div>

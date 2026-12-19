@@ -1035,7 +1035,7 @@
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
                   <span>Atverti Transliaciją</span>
                 </a>
-                <a href="/stream-overlay.html" target="_blank" class="btn-outline btn-xs" style="display:inline-flex; align-items:center; gap:6px;">
+                <a href="/stream-overlay.html?controls=1" target="_blank" class="btn-outline btn-xs" style="display:inline-flex; align-items:center; gap:6px;">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
                   <span>OBS Overlay</span>
                 </a>
@@ -2228,8 +2228,66 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
             </div>
           </div>
 
+          <!-- SITE MODES (Dormant by default: NORMAL) -->
+          <div class="content-card" style="border:1px solid var(--oak); margin-bottom:24px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px; border-bottom:1px solid var(--border-color); padding-bottom:12px;">
+              <div>
+                <h3 class="content-card-title" style="margin:0;">Svetainės režimas (Site Mode)</h3>
+                <p class="content-card-sub" style="margin:4px 0 0 0;">
+                  Valdo visos svetainės veikimo režimą. Numatytasis režimas: <strong>NORMAL</strong>. Laiko langai vertinami <code>Europe/Vilnius</code> laiku.
+                </p>
+              </div>
+              <span class="status-pill status-accepted" id="badgeSiteModeEffective" style="font-size:0.76rem; padding:5px 12px; font-weight:700; letter-spacing:0.06em;">NORMAL</span>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; align-items:end;">
+              <div class="input-cell" style="margin-bottom:0;">
+                <label for="cfgSiteMode">Pasirinktas režimas (Rankinis perjungimas)</label>
+                <select id="cfgSiteMode" class="field">
+                  <option value="normal" selected>NORMAL (Įprastas)</option>
+                  <option value="ceremony_day">CEREMONY DAY (Ceremonijos diena)</option>
+                  <option value="voting_only">VOTING ONLY (Tik balsavimas)</option>
+                </select>
+              </div>
+              <div class="input-cell" style="margin-bottom:0;">
+                <label for="cfgSiteModeStartAt">Įjungti nuo (Switch on at · Europe/Vilnius)</label>
+                <input type="datetime-local" id="cfgSiteModeStartAt" class="field">
+              </div>
+              <div class="input-cell" style="margin-bottom:0;">
+                <label for="cfgSiteModeEndAt">Išjungti nuo (Switch off at · Europe/Vilnius)</label>
+                <input type="datetime-local" id="cfgSiteModeEndAt" class="field">
+              </div>
+            </div>
+            <p class="content-card-sub" style="margin:10px 0 14px 0; font-size:0.8rem;">
+              <strong>CEREMONY DAY</strong> parodo ceremonijos pranešimą ir didelį balsavimo mygtuką pagrindinio puslapio viršuje.
+              <strong>VOTING ONLY</strong> laikinai nukreipia (<code>302</code>) viešus puslapius į <code>/voting</code> išlaikant kalbą; admin ir <code>stream-overlay.html</code> lieka pasiekiami.
+            </p>
+            <div style="padding-top:14px; border-top:1px solid var(--border-color); display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; align-items:end;">
+              <label class="switch-label" style="margin:0;">
+                <input type="checkbox" id="cfgSubmissionsOpen" class="switch-input" checked>
+                <span class="switch-slider"></span>
+                <div class="switch-text">
+                  <span class="switch-title">Paraiškų priėmimas atviras</span>
+                  <span class="switch-sub">Kai išjungta, forma rodo uždarymo pranešimą</span>
+                </div>
+              </label>
+              <div class="input-cell" style="margin-bottom:0;">
+                <label for="cfgSubmissionsCloseAt">Paraiškų uždarymo laikas (Europe/Vilnius, neprivaloma)</label>
+                <input type="datetime-local" id="cfgSubmissionsCloseAt" class="field">
+              </div>
+            </div>
+          </div>
+
           <div class="content-card">
             <h3 class="content-card-title">Svetainėje Rodomas Vaizdo Įrašas</h3>
+            <label class="switch-label" style="margin-bottom:14px;">
+              <input type="checkbox" id="cfgRecordingPublished" class="switch-input">
+              <span class="switch-slider"></span>
+              <div class="switch-text">
+                <span class="switch-title">Paskelbti ceremonijos įrašą (Recording Published)</span>
+                <span class="switch-sub">Kai išjungta, paslėpti puslapiai <a href="/lt/irasas.html" target="_blank" rel="noopener" style="color:var(--accent-light);">/lt/irasas.html</a> ir <a href="/en/recording.html" target="_blank" rel="noopener" style="color:var(--accent-light);">/en/recording.html</a> rodo tik pranešimą apie būsimą įrašą.</span>
+              </div>
+            </label>
             <div class="input-cell" style="margin-bottom:0;">
               <label for="cfgRecordingUrl">Vaizdo įrašo URL (MP4 arba YouTube nuoroda)</label>
               <input type="text" id="cfgRecordingUrl" class="field" placeholder="https://www.youtube.com/watch?v=...">

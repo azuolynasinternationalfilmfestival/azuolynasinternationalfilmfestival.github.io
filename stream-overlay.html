@@ -437,9 +437,67 @@
         transition: none;
       }
     }
+
+    body.mode-1080p {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .overlay-download-bar {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      background: var(--surf);
+      border: 1px solid var(--oak);
+      border-radius: 4px;
+      z-index: 50;
+      pointer-events: auto !important;
+    }
+
+    body.show-controls .overlay-download-bar {
+      display: flex;
+    }
+
+    .overlay-dl-btn {
+      pointer-events: auto !important;
+      cursor: pointer;
+      appearance: none;
+      background: var(--oak);
+      color: var(--ink);
+      border: 1px solid var(--oak);
+      border-radius: 3px;
+      padding: 8px 14px;
+      font-family: var(--font-ui);
+      font-size: 0.85rem;
+      font-weight: 700;
+      min-height: 40px;
+    }
+
+    .overlay-dl-btn.secondary {
+      background: transparent;
+      color: var(--paper);
+      border-color: var(--moss);
+    }
+
+    .overlay-dl-btn:hover,
+    .overlay-dl-btn:focus-visible {
+      background: var(--paper);
+      color: var(--ink);
+      border-color: var(--paper);
+    }
   </style>
 </head>
 <body>
+  <div class="overlay-download-bar" id="overlayDownloadBar" aria-label="Overlay export controls">
+    <button type="button" class="overlay-dl-btn" id="btnDownloadOverlayPng">Download PNG (1920×1080)</button>
+    <button type="button" class="overlay-dl-btn secondary" id="btnDownloadOverlayHtml">Download HTML</button>
+  </div>
 
   <!-- OBS Lower-Third Broadcast Overlay -->
   <div class="overlay-banner-wrapper">
@@ -992,9 +1050,89 @@
         }
       }, 10000);
     }
+    function initOverlayExportControls() {
+      const qs = new URLSearchParams(window.location.search || "");
+      if (qs.get("controls") === "1") {
+        document.body.classList.add("show-controls");
+      }
+      if (qs.get("mode") === "1080p") {
+        document.body.classList.add("mode-1080p");
+      }
+
+      const btnPng = document.getElementById("btnDownloadOverlayPng");
+      if (btnPng) {
+        btnPng.addEventListener("click", () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = 1920;
+          canvas.height = 1080;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#09140E";
+          ctx.fillRect(0, 0, 1920, 1080);
+
+          // Lower-third matte band
+          ctx.fillStyle = "#102218";
+          ctx.fillRect(140, 760, 1640, 260);
+          ctx.fillStyle = "#C2AA7E";
+          ctx.fillRect(140, 760, 1640, 4);
+
+          const titleEl = document.querySelector(".overlay-title");
+          const kickerEl = document.querySelector(".overlay-kicker");
+          const totalEl = document.getElementById("overlayTotalVotes");
+          ctx.fillStyle = "#C2AA7E";
+          ctx.font = "700 24px sans-serif";
+          ctx.fillText((kickerEl ? kickerEl.textContent : "AISFF · 2027").trim().toUpperCase(), 190, 822);
+
+          ctx.fillStyle = "#DDE3D0";
+          ctx.font = "800 54px sans-serif";
+          ctx.fillText((titleEl ? titleEl.textContent : "Live Broadcast Results").trim(), 190, 888);
+
+          ctx.fillStyle = "#9FB09D";
+          ctx.font = "600 28px sans-serif";
+          const totalTxt = totalEl ? totalEl.textContent.trim() : "0";
+          ctx.fillText("Total Votes: " + totalTxt, 190, 956);
+
+          ctx.fillStyle = "#C2AA7E";
+          ctx.font = "600 24px sans-serif";
+          ctx.fillText("azuolynasfilmfestival.lt", 1460, 956);
+
+          canvas.toBlob((blob) => {
+            if (!blob) return;
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "aisff-stream-overlay-1920x1080.png";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+          }, "image/png");
+        });
+      }
+
+      const btnHtml = document.getElementById("btnDownloadOverlayHtml");
+      if (btnHtml) {
+        btnHtml.addEventListener("click", () => {
+          const html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+          const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "aisff-stream-overlay.html";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+      }
+    }
+
     if (document.readyState === "loading") {
-      document.addEventListener("DOMContentLoaded", bootStreamOverlay);
+      document.addEventListener("DOMContentLoaded", () => {
+        initOverlayExportControls();
+        bootStreamOverlay();
+      });
     } else {
+      initOverlayExportControls();
       bootStreamOverlay();
     }
   </script>

@@ -307,7 +307,9 @@ const JS_FILES = [
   'js/content-public.js',
   'js/countdown.js',
   'js/mail-client.js',
-  'js/broadcast-templates.js'
+  'js/broadcast-templates.js',
+  'js/site-mode.js',
+  'js/scroll-gradient.js'
 ];
 
 export function runMinification() {

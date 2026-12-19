@@ -190,6 +190,83 @@ export function initSettings() {
     });
   }
 
+  const refreshSiteModeBadge = () => {
+    const badge = document.getElementById("badgeSiteModeEffective");
+    if (!badge) return;
+    const mode = document.getElementById("cfgSiteMode")?.value || "normal";
+    const startAt = (document.getElementById("cfgSiteModeStartAt")?.value || "").trim();
+    const endAt = (document.getElementById("cfgSiteModeEndAt")?.value || "").trim();
+    const helper = window.FestivalSiteMode;
+    const effective = helper && typeof helper.resolveEffectiveSiteMode === "function"
+      ? helper.resolveEffectiveSiteMode({ siteMode: mode, siteModeStartAt: startAt, siteModeEndAt: endAt })
+      : mode;
+    const labels = {
+      normal: "NORMAL",
+      ceremony_day: "CEREMONY DAY",
+      voting_only: "VOTING ONLY"
+    };
+    badge.textContent = labels[effective] || "NORMAL";
+    badge.className = effective === "normal"
+      ? "status-pill status-accepted"
+      : (effective === "ceremony_day" ? "status-pill status-pending" : "status-pill status-rejected");
+  };
+
+  const siteModeSelect = document.getElementById("cfgSiteMode");
+  if (siteModeSelect) {
+    siteModeSelect.addEventListener("change", async (e) => {
+      const nextMode = e.target.value || "normal";
+      if (nextMode === "voting_only") {
+        const ok = typeof window.confirm === "function"
+          ? window.confirm("Perjungti svetainę į VOTING ONLY režimą? Vieši puslapiai bus laikinai nukreipti (302) į /voting. Admin ir stream-overlay liks pasiekiami.")
+          : true;
+        if (!ok) {
+          e.target.value = e.target.dataset.prevMode || "normal";
+          refreshSiteModeBadge();
+          return;
+        }
+      }
+      e.target.dataset.prevMode = nextMode;
+      refreshSiteModeBadge();
+      const startAt = (document.getElementById("cfgSiteModeStartAt")?.value || "").trim();
+      const endAt = (document.getElementById("cfgSiteModeEndAt")?.value || "").trim();
+      await updateGlobalTumbler(
+        { siteMode: nextMode, siteModeStartAt: startAt, siteModeEndAt: endAt },
+        `Svetainės režimas pakeistas į ${nextMode.toUpperCase()}`,
+        e.target
+      );
+    });
+  }
+
+  ["cfgSiteModeStartAt", "cfgSiteModeEndAt"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("change", refreshSiteModeBadge);
+  });
+
+  const recPubSwitch = document.getElementById("cfgRecordingPublished");
+  if (recPubSwitch) {
+    recPubSwitch.addEventListener("change", async (e) => {
+      const isPub = e.target.checked;
+      await updateGlobalTumbler(
+        { recordingPublished: isPub },
+        isPub ? "Ceremonijos įrašo puslapis PASKELBTAS" : "Ceremonijos įrašo puslapis PASLĖPTAS",
+        e.target
+      );
+    });
+  }
+
+  const subOpenSwitch = document.getElementById("cfgSubmissionsOpen");
+  if (subOpenSwitch) {
+    subOpenSwitch.addEventListener("change", async (e) => {
+      const isOpen = e.target.checked;
+      const closeAt = (document.getElementById("cfgSubmissionsCloseAt")?.value || "").trim();
+      await updateGlobalTumbler(
+        { submissionsOpen: isOpen, submissionsCloseAt: closeAt },
+        isOpen ? "Paraiškų priėmimas ATIDARYTAS" : "Paraiškų priėmimas UŽDARYTAS",
+        e.target
+      );
+    });
+  }
+
   const btnShowAllTabs = document.getElementById("btnShowAllTabs");
   if (btnShowAllTabs) {
     btnShowAllTabs.addEventListener("click", () => {
@@ -444,6 +521,37 @@ function applySettingsToForm(d) {
 
   const recUrlElem = document.getElementById("cfgRecordingUrl");
   if (recUrlElem) recUrlElem.value = d.recordingVideoUrl || "";
+  const recPubElem = document.getElementById("cfgRecordingPublished");
+  if (recPubElem) recPubElem.checked = d.recordingPublished === true;
+  const subOpenElem = document.getElementById("cfgSubmissionsOpen");
+  if (subOpenElem) subOpenElem.checked = d.submissionsOpen !== false;
+  const subCloseElem = document.getElementById("cfgSubmissionsCloseAt");
+  if (subCloseElem) subCloseElem.value = d.submissionsCloseAt || "";
+
+  const siteModeVal = ["normal", "ceremony_day", "voting_only"].includes(String(d.siteMode || "").toLowerCase())
+    ? String(d.siteMode).toLowerCase()
+    : "normal";
+  const siteModeElem = document.getElementById("cfgSiteMode");
+  if (siteModeElem) {
+    siteModeElem.value = siteModeVal;
+    siteModeElem.dataset.prevMode = siteModeVal;
+  }
+  const siteModeStartElem = document.getElementById("cfgSiteModeStartAt");
+  if (siteModeStartElem) siteModeStartElem.value = d.siteModeStartAt || "";
+  const siteModeEndElem = document.getElementById("cfgSiteModeEndAt");
+  if (siteModeEndElem) siteModeEndElem.value = d.siteModeEndAt || "";
+  const siteModeBadge = document.getElementById("badgeSiteModeEffective");
+  if (siteModeBadge) {
+    const helper = window.FestivalSiteMode;
+    const effective = helper && typeof helper.resolveEffectiveSiteMode === "function"
+      ? helper.resolveEffectiveSiteMode({ siteMode: siteModeVal, siteModeStartAt: d.siteModeStartAt || "", siteModeEndAt: d.siteModeEndAt || "" })
+      : siteModeVal;
+    const labels = { normal: "NORMAL", ceremony_day: "CEREMONY DAY", voting_only: "VOTING ONLY" };
+    siteModeBadge.textContent = labels[effective] || "NORMAL";
+    siteModeBadge.className = effective === "normal"
+      ? "status-pill status-accepted"
+      : (effective === "ceremony_day" ? "status-pill status-pending" : "status-pill status-rejected");
+  }
 
   const ttlElem = document.getElementById("cfgSessionTtlMinutes");
   if (ttlElem) {
@@ -612,6 +720,12 @@ async function saveSettings() {
     showVotingResults: document.getElementById("cfgShowVotingResults") ? document.getElementById("cfgShowVotingResults").checked : false,
     showScreening: document.getElementById("cfgShowScreening") ? document.getElementById("cfgShowScreening").checked : true,
     showSubmit: document.getElementById("cfgShowSubmit") ? document.getElementById("cfgShowSubmit").checked : true,
+    siteMode: document.getElementById("cfgSiteMode") ? (document.getElementById("cfgSiteMode").value || "normal") : "normal",
+    siteModeStartAt: document.getElementById("cfgSiteModeStartAt") ? document.getElementById("cfgSiteModeStartAt").value.trim() : "",
+    siteModeEndAt: document.getElementById("cfgSiteModeEndAt") ? document.getElementById("cfgSiteModeEndAt").value.trim() : "",
+    recordingPublished: document.getElementById("cfgRecordingPublished") ? document.getElementById("cfgRecordingPublished").checked : false,
+    submissionsOpen: document.getElementById("cfgSubmissionsOpen") ? document.getElementById("cfgSubmissionsOpen").checked : true,
+    submissionsCloseAt: document.getElementById("cfgSubmissionsCloseAt") ? document.getElementById("cfgSubmissionsCloseAt").value.trim() : "",
     recordingVideoUrl: document.getElementById("cfgRecordingUrl") ? document.getElementById("cfgRecordingUrl").value.trim() : "",
     lt: {
       topic: (document.getElementById("cfgLtTopic")?.value || "").trim() || "Mano pašaukimas",

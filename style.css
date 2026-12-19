@@ -12416,3 +12416,381 @@ body.faq-page-body .faq-callout-icon-wrap {
   }
 }
 
+/* ==========================================================================
+   Subtle Scroll-Linked Background Gradient (existing palette tones only)
+   Lightness delta ~6-7 points, background-size 100% 300%, slow idle shimmer
+   ========================================================================== */
+@keyframes bgScrollSlide {
+  from { background-position: 50% 0%; }
+  to { background-position: 50% 100%; }
+}
+
+@keyframes bgSlowShimmer {
+  0%, 100% { background-color: var(--bg-grad-top); }
+  50% { background-color: var(--bg-grad-mid); }
+}
+
+body {
+  background-color: var(--bg);
+  background-image: var(--scroll-gradient);
+  background-size: 100% 300%;
+  background-repeat: no-repeat;
+  background-position: 50% calc(var(--scroll-progress, 0) * 100%);
+  animation: bgSlowShimmer 28s ease-in-out infinite;
+}
+
+html[data-tab-hidden="true"] body {
+  animation-play-state: paused;
+}
+
+@supports (animation-timeline: scroll()) {
+  body {
+    animation: bgScrollSlide linear both, bgSlowShimmer 28s ease-in-out infinite;
+    animation-timeline: scroll(root), auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body {
+    background-image: none;
+    background-color: var(--bg);
+    background-position: 50% 0%;
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   7-Style Named Typography System (Display, H1, H2, H3, Lead, Body, Label)
+   ========================================================================== */
+.t-display {
+  font-family: var(--font-display);
+  font-size: var(--step-display);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  text-align: left;
+  color: var(--paper);
+}
+
+.t-h1 {
+  font-family: var(--font-display);
+  font-size: var(--step-3);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  text-align: left;
+  color: var(--paper);
+}
+
+.t-h2 {
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  text-align: left;
+  color: var(--paper);
+}
+
+.t-h3 {
+  font-family: var(--font-display);
+  font-size: var(--step-1);
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+  text-align: left;
+  color: var(--paper);
+}
+
+.t-lead {
+  font-family: var(--font-body);
+  font-size: var(--step-1);
+  font-weight: 400;
+  line-height: 1.48;
+  max-width: 60ch;
+  text-wrap: pretty;
+  text-align: left;
+  color: var(--sage);
+}
+
+.t-body {
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  font-weight: 400;
+  line-height: 1.56;
+  max-width: 65ch;
+  text-wrap: pretty;
+  text-align: left;
+  color: var(--paper);
+}
+
+.t-label {
+  font-family: var(--font-ui);
+  font-size: max(0.8125rem, var(--step--1));
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  color: var(--oak);
+}
+
+main p a:not([class]),
+.footer-info-list a:not([class]),
+.consent-line a {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.22em;
+}
+
+main p a:not([class]):hover,
+main p a:not([class]):focus-visible {
+  color: var(--paper);
+  text-decoration-thickness: 2px;
+}
+
+/* ==========================================================================
+   Editorial Student Call-to-Action Band (Section 4)
+   ========================================================================== */
+.student-cta-band {
+  padding: clamp(48px, 7vw, 88px) 0;
+  border-top: 1px solid var(--moss);
+  border-bottom: 1px solid var(--moss);
+}
+
+.student-cta-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  align-items: end;
+}
+
+@media (min-width: 64em) {
+  .student-cta-grid {
+    grid-template-columns: 1.35fr 0.65fr;
+    gap: var(--space-6);
+  }
+}
+
+.student-cta__headline {
+  margin: var(--space-2) 0 var(--space-3);
+  max-width: 12ch;
+}
+
+.student-cta__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--moss);
+}
+
+.student-cta__fact-num {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  font-weight: 800;
+  line-height: 1.08;
+  color: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+
+.student-cta__fact-label {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: max(0.8125rem, var(--step--1));
+  color: var(--muted);
+}
+
+.student-cta__action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.student-cta__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 14px 28px;
+  background: var(--oak);
+  color: var(--ink);
+  border: 1px solid var(--oak);
+  border-radius: var(--site-radius);
+  font-family: var(--font-display);
+  font-size: var(--step-0);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.student-cta__btn:hover,
+.student-cta__btn:focus-visible {
+  background: var(--paper);
+  border-color: var(--paper);
+  color: var(--ink);
+}
+
+/* ==========================================================================
+   Submission Form Accessibility & Selectable Age-Category Cards (Section 10)
+   ========================================================================== */
+.field,
+.form-sheet input[type="text"],
+.form-sheet input[type="email"],
+.form-sheet input[type="number"],
+.form-sheet input[type="url"],
+.form-sheet select {
+  min-height: 48px;
+  font-size: var(--step-0);
+}
+
+.field:focus-visible,
+.form-sheet input:focus-visible,
+.form-sheet select:focus-visible,
+.form-sheet textarea:focus-visible {
+  outline: 2px solid var(--oak);
+  outline-offset: 2px;
+  border-color: var(--oak);
+}
+
+.age-card-group {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 var(--space-2);
+}
+
+@media (min-width: 40em) {
+  .age-card-group {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.age-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 88px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-card);
+  border: 1px solid var(--moss);
+  border-radius: var(--site-radius);
+  color: var(--paper);
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font-body);
+}
+
+.age-card:hover {
+  border-color: var(--oak);
+}
+
+.age-card:focus-visible {
+  outline: 2px solid var(--oak);
+  outline-offset: 2px;
+}
+
+.age-card[aria-pressed="true"] {
+  background: var(--surface-light);
+  border: 2px solid var(--oak);
+}
+
+.age-card__range {
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  font-weight: 800;
+  line-height: 1.08;
+  color: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+
+.age-card__title {
+  margin-top: 4px;
+  font-size: max(0.8125rem, var(--step--1));
+  color: var(--oak);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.submissions-closed-banner {
+  background: var(--surf);
+  border: 1px solid var(--moss);
+  border-left: 3px solid var(--oak);
+  border-radius: var(--site-radius);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.submissions-closed-banner[hidden] {
+  display: none !important;
+}
+
+/* Ceremony Day Site Mode Banner (hidden on NORMAL) */
+.site-mode-banner {
+  background: var(--surf);
+  border-bottom: 2px solid var(--oak);
+  padding: clamp(20px, 3vw, 32px) clamp(16px, 4vw, 32px);
+}
+
+.site-mode-banner[hidden] {
+  display: none !important;
+}
+
+.site-mode-banner-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.site-mode-banner-label {
+  margin: 0;
+  font-size: max(0.8125rem, var(--step--1));
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--oak);
+}
+
+.site-mode-banner-text {
+  margin: 0;
+  font-size: var(--step-0, 1.0625rem);
+  line-height: 1.55;
+  color: var(--paper);
+  max-width: 65ch;
+}
+
+.site-mode-banner-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 24px;
+  background: var(--oak);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--step-0, 1.0625rem);
+  text-decoration: none;
+  border-radius: var(--site-radius);
+  border: 1px solid var(--oak);
+}
+
+.site-mode-banner-cta:hover,
+.site-mode-banner-cta:focus-visible {
+  background: var(--paper);
+  border-color: var(--paper);
+  color: var(--ink);
+}
+
+
+

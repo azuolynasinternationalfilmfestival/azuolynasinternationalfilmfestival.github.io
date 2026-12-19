@@ -407,8 +407,13 @@ const DEFAULT_SETTINGS = Object.freeze({
   votingActive: false,
   showVotingResults: false,
   maintenanceMode: false,
+  siteMode: "normal",
+  siteModeStartAt: "",
+  siteModeEndAt: "",
+  recordingPublished: false,
   publicWinners: false,
   submissionsOpen: true,
+  submissionsCloseAt: "",
   autoRankings: true,
   selectedYear: "2027",
   sessionTtlMinutes: 480,
@@ -1471,6 +1476,95 @@ app.use((req, res, next) => {
   return res.status(503).send(maintenanceHtml);
 });
 
+// Temporary 302 redirect middleware for VOTING ONLY site mode (Europe/Vilnius schedule-aware)
+function parseVilniusTimestampServer(raw) {
+  const val = String(raw || '').trim();
+  if (!val) return null;
+  if (/(Z|[+-]\d{2}:\d{2})$/i.test(val)) {
+    const ms = Date.parse(val);
+    return Number.isFinite(ms) ? ms : null;
+  }
+  const m = val.match(/^(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2})(?::(\d{2}))?$/);
+  if (!m) {
+    const fallback = Date.parse(val);
+    return Number.isFinite(fallback) ? fallback : null;
+  }
+  const offsetMin = (d) => {
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Europe/Vilnius', hour12: false,
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      }).formatToParts(d);
+      const map = {};
+      for (const p of parts) map[p.type] = p.value;
+      const h = Number(map.hour) === 24 ? 0 : Number(map.hour);
+      const asUtc = Date.UTC(Number(map.year), Number(map.month) - 1, Number(map.day), h, Number(map.minute), Number(map.second));
+      return Math.round((asUtc - d.getTime()) / 60000);
+    } catch (e) {
+      return 120;
+    }
+  };
+  const approx = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6] || 0));
+  const c1 = approx - offsetMin(new Date(approx)) * 60000;
+  return approx - offsetMin(new Date(c1)) * 60000;
+}
+
+function safeResolveServerSiteMode(settings, nowDate) {
+  if (!settings || typeof settings !== 'object') return 'normal';
+  const configured = String(settings.siteMode || 'normal').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (configured !== 'ceremony_day' && configured !== 'voting_only') return 'normal';
+  const nowMs = nowDate instanceof Date ? nowDate.getTime() : Date.now();
+  const startMs = parseVilniusTimestampServer(settings.siteModeStartAt);
+  const endMs = parseVilniusTimestampServer(settings.siteModeEndAt);
+  if (startMs !== null && nowMs < startMs) return 'normal';
+  if (endMs !== null && nowMs >= endMs) return 'normal';
+  return configured;
+}
+
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  const reqPath = String(req.path || '/');
+  const lower = reqPath.toLowerCase();
+
+  // Strictly exempt voting, admin, overlay, APIs, health checks, and all static assets
+  const isExempt =
+    lower === '/voting' ||
+    lower === '/voting.html' ||
+    lower === '/stream-overlay' ||
+    lower === '/stream-overlay.html' ||
+    lower === '/health' ||
+    lower === '/_health' ||
+    lower.startsWith('/admin') ||
+    lower.startsWith('/dash') ||
+    lower.startsWith('/api/') ||
+    lower.startsWith('/css/') ||
+    lower.startsWith('/js/') ||
+    lower.startsWith('/fonts/') ||
+    lower.startsWith('/assets/') ||
+    lower.startsWith('/public/') ||
+    lower.startsWith('/data/') ||
+    /\.(css|js|mjs|woff2?|ttf|otf|png|jpe?g|webp|gif|svg|ico|json|xml|txt|mp4|webm|pdf|map)$/i.test(lower);
+
+  if (isExempt || (req.query && req.query.no_redirect === '1')) {
+    return next();
+  }
+
+  let effectiveMode = 'normal';
+  try {
+    effectiveMode = safeResolveServerSiteMode(loadSettingsData(), new Date());
+  } catch (err) {
+    effectiveMode = 'normal';
+  }
+
+  if (effectiveMode === 'voting_only') {
+    const langParam = req.query && String(req.query.lang || '').toLowerCase();
+    const lang = langParam === 'en' || lower.startsWith('/en/') || lower === '/en' ? 'en' : 'lt';
+    return res.redirect(302, `/voting?lang=${lang}`);
+  }
+  return next();
+});
+
 app.use(express.static(__dirname));
 
 // ---------------------------------------------------------------------------
@@ -1688,11 +1782,17 @@ app.get('/api/settings', (req, res) => {
         success: true,
         settings: safeSettings(settings),
         maintenanceMode: settings?.maintenanceMode === true,
+        siteMode: settings?.siteMode || "normal",
+        effectiveSiteMode: safeResolveServerSiteMode(settings, new Date()),
+        siteModeStartAt: settings?.siteModeStartAt || "",
+        siteModeEndAt: settings?.siteModeEndAt || "",
+        recordingPublished: settings?.recordingPublished === true,
         votingStatus: derivedStatus,
         votingActive: derivedStatus === 'open',
         showVotingResults: settings?.showVotingResults === true,
         publicWinners: derivedStatus === 'published' || settings?.publicWinners === true,
         submissionsOpen: settings?.submissionsOpen !== false,
+        submissionsCloseAt: settings?.submissionsCloseAt || "",
         selectedYear: settings?.selectedYear || "2027",
         submissionResponseTime: settings?.submissionResponseTime || SUBMISSION_RESPONSE_CONFIG,
         lt: settings?.lt || DEFAULT_SETTINGS.lt,
@@ -6278,6 +6378,16 @@ app.get('/live', (req, res) => {
 });
 app.get('/stream-overlay', (req, res) => {
   res.sendFile(path.join(__dirname, 'stream-overlay.html'));
+});
+app.get('/lt/irasas', (req, res) => {
+  res.sendFile(path.join(__dirname, 'lt', 'irasas.html'));
+});
+app.get('/en/recording', (req, res) => {
+  res.sendFile(path.join(__dirname, 'en', 'recording.html'));
+});
+app.get('/recording', (req, res) => {
+  const lang = String(req.query && req.query.lang || '').toLowerCase() === 'en' ? 'en' : 'lt';
+  res.redirect(302, lang === 'en' ? '/en/recording.html' : '/lt/irasas.html');
 });
 app.get('/azuolynas-fest-2026', (req, res) => {
   res.redirect(302, '/lt/azuolynas-fest-2026.html');

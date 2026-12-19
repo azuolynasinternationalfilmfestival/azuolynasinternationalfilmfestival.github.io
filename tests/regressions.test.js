@@ -2445,3 +2445,85 @@ test('Voting lifecycle supports 4-state transitions, blind voting, strict podium
   assert.match(inviteJs, /!\('code' in incoming\(\)\)|sha256|subtle\.digest/);
   assert.match(rules, /incoming\(\)\.keys\(\)\.hasAll\(\['token', 'email', 'role', 'codeHash', 'status'\]\)/);
 });
+
+test('Site modes (NORMAL/CEREMONY DAY/VOTING ONLY), hidden recording pages, S9/S11 notices, scroll gradient, student CTA, age cards, submissions closeAt, and overlay export controls', async () => {
+  const siteModeSrc = fs.readFileSync(new URL('../js/site-mode.js', import.meta.url), 'utf8');
+  const ctx = { Intl, Date, Number, Math, String, RegExp, console };
+  ctx.globalThis = ctx;
+  ctx.module = { exports: {} };
+  vm.runInNewContext(siteModeSrc, ctx);
+  const siteMode = ctx.FestivalSiteMode;
+  assert.equal(siteMode.resolveEffectiveSiteMode({ siteMode: 'normal' }), 'normal');
+  assert.equal(siteMode.resolveEffectiveSiteMode({}), 'normal');
+
+  // Schedule window in Europe/Vilnius (2027-04-27 10:00 EEST == 07:00 UTC)
+  const scheduled = {
+    siteMode: 'voting_only',
+    siteModeStartAt: '2027-04-27T10:00',
+    siteModeEndAt: '2027-04-27T20:00'
+  };
+  assert.equal(siteMode.resolveEffectiveSiteMode(scheduled, new Date('2027-04-27T06:59:00Z')), 'normal');
+  assert.equal(siteMode.resolveEffectiveSiteMode(scheduled, new Date('2027-04-27T07:00:00Z')), 'voting_only');
+  assert.equal(siteMode.resolveEffectiveSiteMode(scheduled, new Date('2027-04-27T16:59:00Z')), 'voting_only');
+  assert.equal(siteMode.resolveEffectiveSiteMode(scheduled, new Date('2027-04-27T17:00:00Z')), 'normal');
+
+  // Ceremony day without schedule applies immediately
+  assert.equal(siteMode.resolveEffectiveSiteMode({ siteMode: 'ceremony_day' }), 'ceremony_day');
+
+  // Submissions open/closed schedule helper (Europe/Vilnius)
+  assert.equal(siteMode.isSubmissionsClosed({ submissionsOpen: true, submissionsCloseAt: '' }, new Date('2027-04-04T20:00:00Z')), false);
+  assert.equal(siteMode.isSubmissionsClosed({ submissionsOpen: false, submissionsCloseAt: '' }, new Date('2027-04-04T20:00:00Z')), true);
+  assert.equal(siteMode.isSubmissionsClosed({ submissionsOpen: true, submissionsCloseAt: '2027-04-05T23:59' }, new Date('2027-04-05T20:58:00Z')), false);
+  assert.equal(siteMode.isSubmissionsClosed({ submissionsOpen: true, submissionsCloseAt: '2027-04-05T23:59' }, new Date('2027-04-05T21:00:00Z')), true);
+
+  // Server defaults remain dormant on NORMAL and submissions open without close date
+  const serverSrc = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
+  assert.match(serverSrc, /siteMode:\s*"normal"/);
+  assert.match(serverSrc, /siteModeStartAt:\s*""/);
+  assert.match(serverSrc, /siteModeEndAt:\s*""/);
+  assert.match(serverSrc, /recordingPublished:\s*false/);
+  assert.match(serverSrc, /submissionsCloseAt:\s*""/);
+  assert.match(serverSrc, /res\.redirect\(302,\s*`\/voting\?lang=\$\{lang\}`\)/);
+
+  // Exact S9 ceremony notice, student CTA band, selectable age cards, and closed banner on home & hidden recording pages
+  const ltIndex = fs.readFileSync(new URL('../lt/index.html', import.meta.url), 'utf8');
+  const enIndex = fs.readFileSync(new URL('../en/index.html', import.meta.url), 'utf8');
+  const ltRec = fs.readFileSync(new URL('../lt/irasas.html', import.meta.url), 'utf8');
+  const enRec = fs.readFileSync(new URL('../en/recording.html', import.meta.url), 'utf8');
+  assert.match(ltIndex, /Ceremonija vyks balandžio 27 d\. Įrašas bus paskelbtas po montavimo/);
+  assert.match(enIndex, /The ceremony takes place on 27 April\. The recording will be published after editing/);
+  assert.match(ltIndex, /student-cta-band/);
+  assert.match(enIndex, /student-cta-band/);
+  assert.match(ltIndex, /age-card/);
+  assert.match(enIndex, /age-card/);
+  assert.match(ltIndex, /submissionsClosedNotice/);
+  assert.match(enIndex, /submissionsClosedNotice/);
+  assert.match(ltRec, /noindex,\s*nofollow/i);
+  assert.match(enRec, /noindex,\s*nofollow/i);
+
+  // Exact S11 notice and graceful image fallback on voting page
+  const votingHtml = fs.readFileSync(new URL('../voting.html', import.meta.url), 'utf8');
+  assert.match(votingHtml, /Filmai rodomi tik ceremonijos metu\. Balsuokite už labiausiai patikusį filmą\./);
+  assert.match(votingHtml, /The films are screened only at the ceremony\. Vote for the film you liked best\./);
+  assert.match(votingHtml, /onerror=/);
+
+  // Matte bubbles fully removed; scroll-gradient script drives --scroll-progress safely
+  assert.equal(fs.existsSync(new URL('../js/matte-bubbles.js', import.meta.url)), false);
+  const styleCss = fs.readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(styleCss, /\.matte-bubble\b/);
+  const scrollGradJs = fs.readFileSync(new URL('../js/scroll-gradient.js', import.meta.url), 'utf8');
+  const scrollGradCode = scrollGradJs.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+  assert.match(scrollGradCode, /prefers-reduced-motion/);
+  assert.match(scrollGradCode, /visibilitychange/);
+  assert.match(scrollGradCode, /--scroll-progress/);
+  assert.doesNotMatch(scrollGradCode, /blur|boxShadow/i);
+
+  // Stream overlay supports 1920x1080 PNG & HTML export behind ?controls=1
+  const overlayHtml = fs.readFileSync(new URL('../stream-overlay.html', import.meta.url), 'utf8');
+  assert.match(overlayHtml, /btnDownloadOverlayPng/);
+  assert.match(overlayHtml, /btnDownloadOverlayHtml/);
+  assert.match(overlayHtml, /mode-1080p/);
+  assert.match(overlayHtml, /canvas\.width = 1920/);
+  assert.match(overlayHtml, /canvas\.height = 1080/);
+});
+

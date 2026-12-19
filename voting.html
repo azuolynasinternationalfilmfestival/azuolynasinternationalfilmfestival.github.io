@@ -997,7 +997,7 @@
         <a href="lt/azuolynas-fest-2027.html" class="nav-link" id="navFest2027">FEST 2027</a>
         <a href="lt/azuolynas-fest-2026.html" class="nav-link" id="navFest2026">FEST 2026</a>
         <a href="voting.html" class="nav-link active" id="navVoting" aria-current="page">Balsavimas</a>
-        <a href="live.html" class="nav-link" id="navLive">Transliacija</a>
+        <a href="lt/irasas.html" class="nav-link" id="navLive">Įrašas</a>
       </nav>
 
       <div class="header-actions" style="display:flex; align-items:center; gap:12px;">
@@ -1007,8 +1007,8 @@
           <button type="button" class="voting-lang-btn" data-lang="en">EN</button>
         </div>
 
-        <a href="live.html" class="btn-solid btn-sm" id="btnLiveTop" style="padding:6px 14px; text-decoration:none;">
-          Transliacija
+        <a href="lt/index.html" class="btn-solid btn-sm" id="btnLiveTop" style="padding:6px 14px; text-decoration:none; min-height:44px; display:inline-flex; align-items:center;">
+          Festivalis
         </a>
 
         <button type="button" class="burger-menu-btn" id="menuBurgerBtn" aria-label="Atverti navigacijos meniu" aria-expanded="false" aria-controls="mobileMenuDrawer">
@@ -1042,7 +1042,7 @@
         <li><a href="lt/azuolynas-fest-2027.html" class="drawer-nav-link" id="drawerNavFest2027"><span>FEST 2027</span></a></li>
         <li><a href="lt/azuolynas-fest-2026.html" class="drawer-nav-link" id="drawerNavFest2026"><span>FEST 2026</span></a></li>
         <li><a href="voting.html" class="drawer-nav-link highlight" id="drawerNavVoting"><span>Balsavimas už filmus</span></a></li>
-        <li><a href="live.html" class="drawer-nav-link" id="drawerNavLive"><span>Tiesioginė transliacija</span></a></li>
+        <li><a href="lt/irasas.html" class="drawer-nav-link" id="drawerNavLive"><span>Ceremonijos įrašas</span></a></li>
       </ul>
     </div>
   </aside>
@@ -1062,7 +1062,7 @@
 
       <h1 class="voting-hero-title" id="heroTitle">Balsuokite už jums patikusį filmą</h1>
       <p class="voting-hero-sub" id="heroSubtitle">
-        Pasirinkite filmą ir atiduokite savo balsą. Jūsų balsas padės filmui laimėti Žiūrovų simpatijų apdovanojimą!
+        Filmai rodomi tik ceremonijos metu. Balsuokite už labiausiai patikusį filmą.
       </p>
 
       <!-- Persistent Thank You Banner (Shown if user already voted) -->
@@ -1083,8 +1083,8 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line></svg>
             <span id="thankYouFilmName">Konkursinis filmas</span>
           </div>
-          <a href="live.html" class="btn-solid btn-sm" style="text-decoration:none; padding:8px 16px;">
-            <span id="btnWatchCeremony">Žiūrėti Transliaciją</span>
+          <a href="lt/irasas.html" class="btn-solid btn-sm" id="btnWatchCeremonyLink" style="text-decoration:none; padding:8px 16px; min-height:44px; display:inline-flex; align-items:center;">
+            <span id="btnWatchCeremony">Ceremonijos įrašas</span>
           </a>
         </div>
       </div>
@@ -1226,9 +1226,9 @@
           metaDesc: "Oficialus Ąžuolyno tarptautinio mokinių filmų festivalio žiūrovų balsavimas ir apdovanojimai.",
           navHome: "Pradinis",
           navVoting: "Balsavimas",
-          navLive: "Transliacija",
+          navLive: "Įrašas",
           navAdmin: "Administravimas",
-          btnLiveTop: "Transliacija",
+          btnLiveTop: "Festivalis",
           homeUrl: "lt/index.html",
           statusOpen: "Balsavimas Aktyvus",
           statusUpcoming: "Balsavimas dar neprasidėjo",
@@ -1238,10 +1238,10 @@
           statusPublished: "Rezultatai paskelbti",
           votingPublishedNotice: "Balsavimas baigtas. Oficialūs festivalio nugalėtojai paskelbti skiltyje „Rezultatai“.",
           heroTitle: "Balsuokite už jums patikusį filmą",
-          heroSubtitle: "Peržiūrėkite mokinių filmus ir atiduokite vieną savo balsą. Taip padėsite išrinkti Žiūrovų simpatijų laimėtoją!",
+          heroSubtitle: "Filmai rodomi tik ceremonijos metu. Balsuokite už labiausiai patikusį filmą.",
           thankYouTitle: "Ačiū už jūsų balsą!",
           thankYouBody: "Jūsų balsas sėkmingai įrašytas. Kiekvienas žiūrovas gali balsuoti tik vieną kartą.",
-          btnWatchCeremony: "Žiūrėti Transliaciją",
+          btnWatchCeremony: "Ceremonijos įrašas",
           labelTabVoting: "Balsavimas",
           labelTabResults: "Rezultatai",
           allCategories: "Visi filmai",
@@ -1280,9 +1280,9 @@
           metaDesc: "Official Audience Choice Award Voting & Jury Results for Ąžuolynas International Film Festival.",
           navHome: "Home",
           navVoting: "Voting",
-          navLive: "Live Stream",
+          navLive: "Recording",
           navAdmin: "Admin",
-          btnLiveTop: "Live Stream",
+          btnLiveTop: "Festival",
           homeUrl: "en/index.html",
           statusOpen: "Voting Active",
           statusUpcoming: "Voting has not started",
@@ -1292,10 +1292,10 @@
           statusPublished: "Results published",
           votingPublishedNotice: "Voting is closed. Official festival winners are published in Ceremony Results.",
           heroTitle: "Vote for Your Favorite Film",
-          heroSubtitle: "Watch the student films and cast your one official vote to help pick the Audience Choice winner.",
+          heroSubtitle: "The films are screened only at the ceremony. Vote for the film you liked best.",
           thankYouTitle: "Thank you for your vote!",
           thankYouBody: "Your vote is recorded. Each viewer can vote once.",
-          btnWatchCeremony: "Watch Live Stream",
+          btnWatchCeremony: "Ceremony recording",
           labelTabVoting: "Voting",
           labelTabResults: "Ceremony Results",
           allCategories: "All Films",
@@ -1410,13 +1410,15 @@
         if (nav2026) nav2026.href = fest2026Url;
         const navV = document.getElementById("navVoting");
         if (navV) navV.textContent = t.navVoting;
-        const liveTargetUrl = "live.html?lang=" + encodeURIComponent(currentLang);
+        const recTargetUrl = currentLang === "lt" ? "lt/irasas.html" : "en/recording.html";
         const navL = document.getElementById("navLive");
-        if (navL) { navL.textContent = t.navLive; navL.href = liveTargetUrl; }
+        if (navL) { navL.textContent = t.navLive; navL.href = recTargetUrl; }
         const navA = document.getElementById("navAdmin");
         if (navA) navA.textContent = t.navAdmin;
         const btnL = document.getElementById("btnLiveTop");
-        if (btnL) { btnL.textContent = t.btnLiveTop; btnL.href = liveTargetUrl; }
+        if (btnL) { btnL.textContent = t.btnLiveTop; btnL.href = t.homeUrl; }
+        const btnWatchLink = document.getElementById("btnWatchCeremonyLink");
+        if (btnWatchLink) btnWatchLink.href = recTargetUrl;
 
         const logoL = document.getElementById("logoLink");
         if (logoL) logoL.href = t.homeUrl;
@@ -1925,10 +1927,9 @@
             <article class="film-vote-card ${isThisVoted ? 'has-voted-this' : ''}" data-id="${film.id}" data-collection="${film._collection || 'movies'}">
               <div class="film-poster-wrap">
                 ${poster 
-                  ? `<img src="${escapeHtml(poster)}" alt="${escapeHtml(title)}" class="film-poster-img" width="640" height="360" loading="lazy" decoding="async">` 
+                  ? `<img src="${escapeHtml(poster)}" alt="${escapeHtml(title)}" class="film-poster-img" width="640" height="360" loading="lazy" decoding="async" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';"><div class="film-poster-placeholder" style="display:none;"><span style="font-size:0.85rem; font-weight:700; letter-spacing:0.08em; color:var(--oak);">AISFF</span></div>` 
                   : `<div class="film-poster-placeholder">
-                      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line></svg>
-                      <span style="font-size:0.75rem; margin-top:6px;">AISFF</span>
+                      <span style="font-size:0.85rem; font-weight:700; letter-spacing:0.08em; color:var(--oak);">AISFF</span>
                     </div>`
                 }
               </div>
@@ -2427,5 +2428,6 @@
 
     })();
   </script>
+  <script src="js/scroll-gradient.min.js" defer></script>
 </body>
 </html>

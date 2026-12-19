@@ -3,6 +3,8 @@
 <head>
   <script src="../error-reporting.min.js" defer></script>
   <script src="../js/server-api.min.js" defer></script>
+  <script src="../js/site-mode.min.js" defer></script>
+  <script src="../js/scroll-gradient.min.js" defer></script>
   <meta charset="UTF-8">
   <link rel="preconnect" href="https://firebasestorage.googleapis.com">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -984,9 +986,39 @@
           <div class="player-screen" id="screeningPlayerContainer">
             <div class="player-idle" id="screeningPlaceholder">
               <svg class="cinema-icon" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line><line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="17" y1="7" x2="22" y2="7"></line></svg>
-              <div class="player-idle-title" id="dynRecordingPlaceholder">Festivalio ir tiesioginės transliacijos vaizdo įrašas bus pasiekiamas 2027 m. balandžio 27 d.</div>
-              <div class="player-idle-sub">Visi pateikti filmai ir komisijos verdiktas bus pasiekiami tiesiogiai šioje vietoje.</div>
+              <div class="player-idle-title" id="dynRecordingPlaceholder">Ceremonija vyks balandžio 27 d. Įrašas bus paskelbtas po montavimo, maždaug po mėnesio, mūsų „YouTube“ kanale ir (arba) šioje svetainėje.</div>
+              <div class="player-idle-sub">Ceremonija yra uždaras renginys. Filmai rodomi tik ceremonijos metu.</div>
             </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Student Call-to-Action (Editorial Typography) -->
+    <section class="student-cta-band" aria-labelledby="studentCtaHeading">
+      <div class="container">
+        <div class="student-cta-grid">
+          <div>
+            <p class="t-label">01 &middot; AISFF 2027 &middot; Paraiškos atviros</p>
+            <h2 id="studentCtaHeading" class="t-display student-cta__headline">Tavo filmas. Mūsų ekranas.</h2>
+            <p class="t-lead">Sukurk trumpametražį filmą iki 3&nbsp;min. išmaniuoju telefonu arba planšete ir pristatyk jį tarptautinėje mokinių programoje.</p>
+            <div class="student-cta__facts">
+              <div>
+                <span class="student-cta__fact-num">10–13</span>
+                <span class="student-cta__fact-label">I&nbsp;kategorija (metai)</span>
+              </div>
+              <div>
+                <span class="student-cta__fact-num">14–18</span>
+                <span class="student-cta__fact-label">II&nbsp;kategorija (metai)</span>
+              </div>
+              <div>
+                <span class="student-cta__fact-num">2027-04-05</span>
+                <span class="student-cta__fact-label">Paraiškų terminas (2027&nbsp;m. balandžio&nbsp;5&nbsp;d.)</span>
+              </div>
+            </div>
+          </div>
+          <div class="student-cta__action">
+            <a href="#submit" class="student-cta__btn">Pateikti filmą &rarr;</a>
           </div>
         </div>
       </div>
@@ -997,6 +1029,11 @@
         <div class="section-head">
           <div class="section-tag">Registracija</div>
           <h2 class="section-heading">Pateikite Savo Filmą</h2>
+        </div>
+
+        <div id="submissionsClosedNotice" class="submissions-closed-banner" hidden role="status">
+          <p class="t-label" style="margin:0 0 8px;">Paraiškų priėmimas</p>
+          <p class="t-body" style="margin:0;">Paraiškų priėmimas šiuo metu uždarytas. Oficialus terminas: 2027&nbsp;m. balandžio&nbsp;5&nbsp;d.</p>
         </div>
 
         <div class="submit-hub-grid">
@@ -1173,11 +1210,21 @@
                     <div class="field-error" id="err_participantAge"></div>
                   </div>
                   <div class="input-cell">
-                    <label for="participantCategory">Kategorija *</label>
+                    <label for="participantCategory">Kategorija (privaloma)</label>
+                    <div class="age-card-group" role="group" aria-label="Amžiaus kategorija">
+                      <button type="button" class="age-card" data-category-value="Category I (10-13)" aria-pressed="false">
+                        <span class="age-card__range">10–13&nbsp;m.</span>
+                        <span class="age-card__title">I&nbsp;kategorija</span>
+                      </button>
+                      <button type="button" class="age-card" data-category-value="Category II (14-18)" aria-pressed="false">
+                        <span class="age-card__range">14–18&nbsp;m.</span>
+                        <span class="age-card__title">II&nbsp;kategorija</span>
+                      </button>
+                    </div>
                     <select id="participantCategory" class="field" required>
                       <option value="" disabled selected>Pasirinkite grupę</option>
-                      <option value="Category I (10-13)">I Kategorija (10-13 m.)</option>
-                      <option value="Category II (14-18)">II Kategorija (14-18 m.)</option>
+                      <option value="Category I (10-13)">I Kategorija (10–13 m.)</option>
+                      <option value="Category II (14-18)">II Kategorija (14–18 m.)</option>
                     </select>
                     <div class="field-error" id="err_participantCategory"></div>
                   </div>
@@ -1590,7 +1637,7 @@
             <p>El. paštas: <a href="mailto:azuolynasfilmfestival@gmail.com">azuolynasfilmfestival@gmail.com</a></p>
             <p>Instagram: <a href="https://www.instagram.com/azuolynas.iff" target="_blank" rel="noopener noreferrer" style="color:var(--text-color); font-weight:600;">@azuolynas.iff</a></p>
             <p>Paraiškos: nuo 2026 m. lapkričio 1 d. iki 2027 m. balandžio 5 d.</p>
-            <p>Festivalis & tiesioginė transliacija: 2027 m. balandžio 27 d. (<a href="../live.html?lang=lt" style="color:var(--accent-mint);">Žiūrėti tiesiogiai</a>)</p>
+            <p>Ceremonija: 2027 m. balandžio 27 d. (<a href="irasas.html" style="color:var(--accent-mint);">Ceremonijos įrašas</a>)</p>
           </div>
         </div>
       </div>
