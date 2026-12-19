@@ -12792,5 +12792,415 @@ main p a:not([class]):focus-visible {
   color: var(--ink);
 }
 
+/* ==========================================================================
+   Editorial Home Layout (Preserving Existing Brand Palette & Typography)
+   ========================================================================== */
+body.oak-home .oak-home-wrap,
+body.lt-oak-home .oak-home-wrap {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 4vw, 40px);
+}
 
+/* Clean Editorial Header */
+body.oak-home header.oak-header,
+body.lt-oak-home header.oak-header {
+  height: auto;
+  min-height: 76px;
+  padding: 14px 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--moss);
+}
+
+body.oak-home header.oak-header .oak-header-inner,
+body.lt-oak-home header.oak-header .oak-header-inner {
+  max-width: 1200px;
+  padding: 0 clamp(16px, 4vw, 40px);
+  gap: 20px;
+}
+
+body.oak-home header.oak-header .logo-text,
+body.lt-oak-home header.oak-header .logo-text {
+  font-family: var(--font-display);
+  font-size: clamp(17px, 2vw, 22px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--paper);
+}
+
+body.oak-home header.oak-header .oak-nav-voting,
+body.lt-oak-home header.oak-header .oak-nav-voting {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 20px;
+  border-radius: var(--site-radius);
+  background: var(--oak);
+  color: var(--ink);
+  border: 1px solid var(--oak);
+  border-bottom: 1px solid var(--oak);
+  font-weight: 700;
+}
+
+body.oak-home header.oak-header .oak-nav-voting:hover,
+body.oak-home header.oak-header .oak-nav-voting:focus-visible,
+body.lt-oak-home header.oak-header .oak-nav-voting:hover,
+body.lt-oak-home header.oak-header .oak-nav-voting:focus-visible {
+  background: var(--paper);
+  border-color: var(--paper);
+  color: var(--ink);
+}
+
+body.oak-home header.oak-header .oak-lang-links,
+body.lt-oak-home header.oak-header .oak-lang-links {
+  gap: 6px;
+}
+
+body.oak-home header.oak-header .oak-lang-sep,
+body.lt-oak-home header.oak-header .oak-lang-sep {
+  color: var(--moss);
+  font-weight: 400;
+  user-select: none;
+}
+
+@media (min-width: 960px) {
+  body.oak-home header.oak-header .header-edition-nav,
+  body.lt-oak-home header.oak-header .header-edition-nav {
+    display: none;
+  }
+
+  body.oak-home header.oak-header .oak-top-nav,
+  body.lt-oak-home header.oak-header .oak-top-nav {
+    display: flex;
+    gap: clamp(18px, 2.2vw, 28px);
+    font-size: 16px;
+    margin-left: auto;
+  }
+
+  body.oak-home header.oak-header .oak-lang-links,
+  body.lt-oak-home header.oak-header .oak-lang-links {
+    border-left: 1px solid var(--moss);
+    padding-left: 20px;
+    margin-left: 4px;
+    font-size: 15px;
+  }
+
+  body.oak-home header.oak-header .oak-menu-btn.burger-menu-btn,
+  body.lt-oak-home header.oak-header .oak-menu-btn.burger-menu-btn {
+    display: none;
+  }
+}
+
+@media (min-width: 900px) and (max-width: 959px) {
+  body.oak-home header.oak-header .oak-top-nav,
+  body.lt-oak-home header.oak-header .oak-top-nav {
+    display: none;
+  }
+
+  body.oak-home header.oak-header .oak-menu-btn.burger-menu-btn,
+  body.lt-oak-home header.oak-header .oak-menu-btn.burger-menu-btn {
+    display: inline-flex;
+  }
+}
+
+/* Editorial Hero Band */
+body.oak-home .oak-hero-band,
+body.lt-oak-home .oak-hero-band {
+  background: transparent;
+  overflow-x: clip;
+}
+
+body.oak-home .oak-top.ed-home-hero,
+body.lt-oak-home .oak-top.ed-home-hero {
+  position: relative;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: clamp(40px, 6vw, 72px) clamp(20px, 4vw, 40px) clamp(52px, 7vw, 92px);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px;
+  align-items: start;
+  min-height: auto;
+}
+
+body.oak-home .oak-top.ed-home-hero .oak-hero-copy,
+body.lt-oak-home .oak-top.ed-home-hero .oak-hero-copy {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+}
+
+body.oak-home .oak-top.ed-home-hero .oak-name,
+body.lt-oak-home .oak-top.ed-home-hero .oak-name {
+  font-family: var(--font-body);
+  font-size: max(0.8125rem, 0.875rem);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 22px;
+}
+
+body.oak-home .oak-top.ed-home-hero h1,
+body.lt-oak-home .oak-top.ed-home-hero h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(3rem, 8.6vw, 7.6rem);
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+  text-transform: none;
+  color: var(--paper);
+  margin: 0;
+  max-width: 8.5ch;
+}
+
+body.oak-home .oak-top.ed-home-hero h1 em,
+body.lt-oak-home .oak-top.ed-home-hero h1 em {
+  display: block;
+  font-style: normal;
+  color: var(--oak);
+}
+
+body.oak-home .oak-top.ed-home-hero .oak-lead,
+body.lt-oak-home .oak-top.ed-home-hero .oak-lead {
+  max-width: 560px;
+  font-family: var(--font-body);
+  font-size: clamp(1.125rem, 2vw, 1.5rem);
+  line-height: 1.48;
+  color: var(--paper);
+  margin: clamp(24px, 3vw, 36px) 0 clamp(28px, 3.2vw, 40px);
+}
+
+body.oak-home .oak-top.ed-home-hero .oak-btns,
+body.lt-oak-home .oak-top.ed-home-hero .oak-btns {
+  margin-top: 0;
+  gap: 18px;
+}
+
+body.oak-home .oak-top.ed-home-hero .oak-go,
+body.lt-oak-home .oak-top.ed-home-hero .oak-go {
+  min-height: 58px;
+  padding: 16px 32px;
+  border-radius: var(--site-radius);
+  font-family: var(--font-body);
+  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+  font-weight: 700;
+  gap: 14px;
+  background: var(--oak);
+  color: var(--ink);
+}
+
+body.oak-home .oak-top.ed-home-hero .oak-go:hover,
+body.oak-home .oak-top.ed-home-hero .oak-go:focus-visible,
+body.lt-oak-home .oak-top.ed-home-hero .oak-go:hover,
+body.lt-oak-home .oak-top.ed-home-hero .oak-go:focus-visible {
+  background: var(--paper);
+  color: var(--ink);
+  opacity: 1;
+}
+
+body.oak-home .oak-top.ed-home-hero .tree,
+body.lt-oak-home .oak-top.ed-home-hero .tree {
+  width: 100%;
+  max-width: 320px;
+  margin: 4px auto 0;
+  justify-self: center;
+}
+
+@media (min-width: 900px) {
+  body.oak-home .oak-top.ed-home-hero,
+  body.lt-oak-home .oak-top.ed-home-hero {
+    grid-template-columns: minmax(0, 1.45fr) minmax(260px, 400px);
+    column-gap: 40px;
+    align-items: center;
+    min-height: 540px;
+  }
+
+  body.oak-home .oak-top.ed-home-hero .oak-hero-copy,
+  body.lt-oak-home .oak-top.ed-home-hero .oak-hero-copy {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  body.oak-home .oak-top.ed-home-hero .tree,
+  body.lt-oak-home .oak-top.ed-home-hero .tree {
+    grid-column: 2;
+    grid-row: 1;
+    max-width: 400px;
+    margin: 0;
+    justify-self: end;
+    align-self: start;
+    padding-top: 12px;
+  }
+}
+
+/* Numbered Editorial Bands (01 · Categories, 02 · Ceremony, 03 · About) */
+.ed-home-band {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: clamp(44px, 6vw, 68px) clamp(20px, 4vw, 40px);
+  border-top: 1px solid var(--moss);
+}
+
+.ed-home-eyebrow {
+  font-family: var(--font-body);
+  font-size: max(0.8125rem, 0.875rem);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 clamp(24px, 3vw, 36px);
+}
+
+.ed-home-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(32px, 6vw, 72px);
+  align-items: flex-start;
+}
+
+.ed-home-cat-link {
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: inherit;
+  min-width: 180px;
+  padding: 4px 0;
+  border-radius: var(--site-radius);
+}
+
+.ed-home-cat-num {
+  font-family: var(--font-display);
+  font-size: clamp(3.5rem, 8.2vw, 7rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  color: var(--oak);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.2s var(--ease-out);
+}
+
+.ed-home-cat-link:hover .ed-home-cat-num,
+.ed-home-cat-link:focus-visible .ed-home-cat-num {
+  color: var(--paper);
+}
+
+.ed-home-cat-caption {
+  font-family: var(--font-body);
+  font-size: clamp(1.0625rem, 1.5vw, 1.375rem);
+  color: var(--muted);
+  margin-top: 12px;
+  line-height: 1.35;
+}
+
+.ed-home-cat-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin-top: clamp(24px, 3vw, 32px);
+  padding-top: 20px;
+  border-top: 1px solid var(--moss);
+  font-size: var(--step-0);
+  color: var(--muted);
+}
+
+.ed-home-cat-meta strong {
+  color: var(--paper);
+  font-weight: 600;
+}
+
+.ed-home-cat-meta a {
+  color: var(--oak);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.ed-home-cat-meta a:hover,
+.ed-home-cat-meta a:focus-visible {
+  color: var(--paper);
+}
+
+.ed-home-ceremony-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(28px, 5vw, 64px);
+  align-items: start;
+}
+
+@media (min-width: 820px) {
+  .ed-home-ceremony-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    align-items: start;
+  }
+
+  .ed-home-ceremony-copy {
+    padding-top: 42px;
+  }
+}
+
+.ed-home-ceremony-date {
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 6.2vw, 5.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  color: var(--paper);
+  margin: 0;
+}
+
+.ed-home-ceremony-text {
+  font-family: var(--font-body);
+  font-size: clamp(1.0625rem, 1.6vw, 1.375rem);
+  line-height: 1.5;
+  color: var(--paper);
+  max-width: 44ch;
+  margin: 0 0 28px;
+}
+
+.ed-home-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 14px 28px;
+  border-radius: var(--site-radius);
+  background: var(--oak);
+  color: var(--ink);
+  border: 1px solid var(--oak);
+  font-family: var(--font-body);
+  font-size: clamp(1rem, 1.25vw, 1.125rem);
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.2s var(--ease-out), border-color 0.2s var(--ease-out);
+}
+
+.ed-home-cta-btn:hover,
+.ed-home-cta-btn:focus-visible {
+  background: var(--paper);
+  border-color: var(--paper);
+  color: var(--ink);
+}
+
+.ed-home-quote {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 4vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--paper);
+  max-width: 24ch;
+  margin: 0 0 24px;
+}
+
+.ed-home-about-body {
+  font-family: var(--font-body);
+  font-size: clamp(1.0625rem, 1.3vw, 1.25rem);
+  line-height: 1.58;
+  color: var(--muted);
+  max-width: 58ch;
+  margin: 0;
+}
 
