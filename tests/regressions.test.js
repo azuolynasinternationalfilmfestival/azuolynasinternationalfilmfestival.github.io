@@ -1806,7 +1806,7 @@ test('Lossless 300 DPI FlateDecode client PDF encoder & pdfkit generator emit va
 
 test('stream-overlay.html renders festival logo on a crisp white card and supports per-film sponsor strip', () => {
   const overlayHtml = fs.readFileSync(new URL('../stream-overlay.html', import.meta.url), 'utf8');
-  assert.match(overlayHtml, /\.overlay-logo-frame\s*\{[\s\S]*background:\s*#FFFFFF;/i);
+  assert.match(overlayHtml, /\.overlay-logo-frame\s*\{[\s\S]*background:\s*(?:var\(--white-plinth\)|#FFFFFF);/i);
   assert.match(overlayHtml, /<div class="overlay-logo-frame">\s*<img[\s\S]*src="public\/assets\/aistudio\/IMG_7102_3932b9fb\.png"/);
   assert.match(overlayHtml, /id="overlayNpSponsor"/);
   assert.match(overlayHtml, /id="overlayNpSponsorLogo"/);

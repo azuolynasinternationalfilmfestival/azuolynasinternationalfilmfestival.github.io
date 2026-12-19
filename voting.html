@@ -61,6 +61,8 @@
     ]
   }
   </script>
+  <link rel="preload" href="fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/tokens.css">
   <style id="criticalCss">*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}html{font-size:16px;overflow-x:hidden;width:100%;max-width:100vw}body{background-color:var(--bg-color);color:var(--text-color);font-family:var(--font-ui);font-size:17px;line-height:1.56;overflow-x:hidden;width:100%;max-width:100vw}.d-none{display:none!important}.modal-curtain:not(.active),.lightbox-modal:not(.active),.pro-lightbox:not(.active),.vote-confirm-overlay:not(.active){display:none!important}.container{width:100%;max-width:var(--container-max);margin:0 auto;padding:0 20px}h1{font-family:var(--font-display);font-weight:700;line-height:1.08}header,.site-header{position:sticky;top:0;z-index:500;background:var(--bg);border-bottom:1px solid var(--moss);height:68px;display:flex;align-items:center}.nav-bar{display:flex;align-items:center;justify-content:space-between;width:100%;min-width:0;gap:12px}.logo-wrap{display:flex;align-items:center;gap:10px;text-decoration:none;flex-shrink:0}.logo-badge{display:inline-flex;align-items:center;justify-content:center;padding:3px;border-radius:var(--radius-sm);background:transparent;border:none;flex-shrink:0;line-height:0}.logo-img{height:28px;width:28px;object-fit:contain;border-radius:var(--radius-sm);display:block}.logo-text{font-family:var(--font-display);font-size:20px;font-weight:700;letter-spacing:.01em;text-transform:uppercase;color:var(--text);line-height:1;white-space:nowrap}.header-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}.burger-menu-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:transparent;border:1px solid var(--moss);border-radius:var(--radius-sm);color:var(--text-color);padding:0;min-height:44px;min-width:44px;cursor:pointer}.burger-icon{display:flex;flex-direction:column;justify-content:center;width:18px;height:12px;position:relative}.burger-icon .bar{display:block;width:100%;height:2px;background:currentColor;position:absolute}.burger-icon .bar-1{top:0}.burger-icon .bar-2{top:5px}.burger-icon .bar-3{top:10px}.mobile-menu-drawer{visibility:hidden;transform:translate3d(100%,0,0);position:fixed}.mobile-menu-backdrop{visibility:hidden;opacity:0;pointer-events:none;position:fixed}.btn-solid,.btn-outline{padding:10px 18px;border-radius:var(--radius-sm);font-size:.82rem;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;height:auto;cursor:pointer}.btn-solid{background:var(--oak);border:1px solid var(--oak);color:var(--bg)}.btn-outline{background:transparent;border:1px solid var(--moss);color:var(--text)}@media(max-width:640px){.burger-label{display:none}.header-actions .btn-outline.btn-nav-cta,.header-actions .btn-solid.btn-nav-cta{display:none!important}}</style>
   <link rel="preload" href="style.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
@@ -914,7 +916,7 @@
       color: var(--sage);
     }
     .rank-tag-3 {
-      color: var(--bark);
+      color: var(--muted);
     }
 
     .podium-movie-title {
@@ -974,9 +976,13 @@
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    @media (prefers-reduced-motion: reduce) {
+      .thank-you-banner.celebrate-pop { animation: none; }
+    }
   </style>
 </head>
 <body class="site-body">
+  <a class="skip-link" href="#votingFilmsContainer">Skip to content</a>
 
   <!-- Header -->
   <header class="site-header">
@@ -990,7 +996,7 @@
         <a href="lt/index.html" class="nav-link" id="navHome">Pradinis</a>
         <a href="lt/azuolynas-fest-2027.html" class="nav-link" id="navFest2027">FEST 2027</a>
         <a href="lt/azuolynas-fest-2026.html" class="nav-link" id="navFest2026">FEST 2026</a>
-        <a href="voting.html" class="nav-link active" id="navVoting">Balsavimas</a>
+        <a href="voting.html" class="nav-link active" id="navVoting" aria-current="page">Balsavimas</a>
         <a href="live.html" class="nav-link" id="navLive">Transliacija</a>
       </nav>
 

@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="css/tokens.css">
   <style>
     :root {
-      --surf-elevated: #142B1E;
+      --surf-elevated: var(--surface-light);
     }
 
     * {
@@ -81,7 +81,7 @@
 
     /* Crisp White Logo Plinth for Maximum Contrast & Clarity in OBS */
     .overlay-logo-frame {
-      background: #FFFFFF;
+      background: var(--white-plinth);
       border-radius: 3px;
       padding: 6px 8px;
       display: flex;
@@ -227,7 +227,7 @@
     }
 
     .np-sponsor-logo-wrap {
-      background: #FFFFFF;
+      background: var(--white-plinth);
       border-radius: 3px;
       padding: 3px 6px;
       display: flex;
@@ -492,7 +492,7 @@
 
     <!-- Real-Time Standings Rows -->
     <div class="leaderboard-items" id="overlayLeaderboardRows">
-      <div style="text-align:center; padding:14px; color:#9FB09D; font-size:0.86rem;">
+      <div style="text-align:center; padding:14px; color:var(--muted); font-size:0.86rem;">
         Loading real-time voting standings...
       </div>
     </div>

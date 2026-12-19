@@ -104,8 +104,9 @@
           const target = document.querySelector(href);
           if (target) {
             e.preventDefault();
+            const reduceMotion = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
             setTimeout(() => {
-              target.scrollIntoView({ behavior: "smooth" });
+              target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
             }, 100);
           }
         }
