@@ -10,6 +10,8 @@
   <script src="js/firebase-client.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#09140E">
+  <link rel="manifest" href="manifest.webmanifest">
   <meta name="robots" content="noindex, nofollow">
   <title>Administravimo Portalas | AISFF</title>
   <link rel="icon" type="image/png" href="public/assets/aistudio/IMG_7102_3932b9fb.png">
@@ -1432,7 +1434,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
                 <div class="input-cell">
                   <label for="cntHeroImage">Pagrindinė viršelio nuotrauka (URL)</label>
                   <div class="content-media-url-row">
-                    <img id="cntHeroPreview" src="https://i.postimg.cc/vmKKp6m6/ceremonija-2026-03-6612.jpg" alt="Hero preview" class="content-thumb-preview">
+                    <img id="cntHeroPreview" src="https://i.postimg.cc/vmKKp6m6/ceremonija-2026-03-6612.jpg" alt="Hero preview" width="88" height="56" class="content-thumb-preview">
                     <input type="url" id="cntHeroImage" class="field" placeholder="https://...">
                   </div>
                 </div>
@@ -1452,7 +1454,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
                 <div class="input-cell">
                   <label for="cntPrizesPhotoUrl">Apdovanojimų / statulėlių nuotrauka (Pagrindinis psl.)</label>
                   <div class="content-media-url-row">
-                    <img id="cntPrizesPreview" src="https://i.postimg.cc/25ttPB5q/laureatai-2026-04-30-01.jpg" alt="Prizes preview" class="content-thumb-preview">
+                    <img id="cntPrizesPreview" src="https://i.postimg.cc/25ttPB5q/laureatai-2026-04-30-01.jpg" alt="Prizes preview" width="88" height="56" class="content-thumb-preview">
                     <input type="url" id="cntPrizesPhotoUrl" class="field" placeholder="https://...">
                   </div>
                 </div>
@@ -1586,7 +1588,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
                 <button type="button" id="contentPreviewModalCloseBtn" style="background:transparent; border:none; color:var(--text-muted); font-size:1.5rem; cursor:pointer;">&times;</button>
               </div>
               <div style="text-align:center;">
-                <img id="contentPreviewModalImg" src="" alt="Preview" style="max-width:100%; max-height:70vh; object-fit:contain; border-radius:4px;">
+                <img id="contentPreviewModalImg" src="" alt="Preview" width="800" height="500" style="max-width:100%; max-height:70vh; object-fit:contain; border-radius:4px;">
                 <div id="contentPreviewModalCaption" style="margin-top:10px; font-size:0.9rem; color:var(--text-muted);"></div>
               </div>
             </div>
@@ -2828,7 +2830,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
             <label for="mSponsorLogoFile" class="btn-outline btn-xs" style="cursor:pointer; margin:0;">Įkelti rėmėjo logotipą / banerį</label>
             <button type="button" id="mSponsorLogoClearBtn" class="btn-outline btn-xs">Išvalyti rėmėją</button>
             <div id="mSponsorPreviewWrap" style="display:none; align-items:center; gap:10px; background:#FFFFFF; border:1px solid #C2AA7E; border-radius:4px; padding:5px 10px;">
-              <img id="mSponsorPreviewImg" src="" alt="Rėmėjo peržiūra" style="max-height:36px; max-width:140px; object-fit:contain; display:block;">
+              <img id="mSponsorPreviewImg" src="" alt="Rėmėjo peržiūra" width="140" height="36" style="max-height:36px; max-width:140px; object-fit:contain; display:block;">
             </div>
           </div>
           <div class="input-cell" style="margin-bottom:0;">
@@ -2954,7 +2956,7 @@ Tomas Vaitkus, Aktų salė (Projektorius), t.vaitkus@mokykla.lt"></textarea>
       </div>
       <input type="hidden" id="editPhotoId">
       <div class="admin-modal-preview">
-        <img id="editPhotoPreview" src="" alt="Peržiūra">
+        <img id="editPhotoPreview" src="" alt="Peržiūra" width="600" height="400">
       </div>
       <div class="input-cell" style="margin-bottom:14px;">
         <label for="editPhotoCaption">Nuotraukos paraštė / Aprašymas *</label>

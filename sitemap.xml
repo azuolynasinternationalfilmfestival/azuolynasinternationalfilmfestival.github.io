@@ -137,24 +137,36 @@
   </url>
   <url>
     <loc>https://www.azuolynasfilmfestival.lt/lt/privatumo-politika.html</loc>
+    <xhtml:link rel="alternate" hreflang="lt" href="https://www.azuolynasfilmfestival.lt/lt/privatumo-politika.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.azuolynasfilmfestival.lt/en/privacy-policy.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.azuolynasfilmfestival.lt/lt/privatumo-politika.html"/>
     <lastmod>2026-11-23</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.azuolynasfilmfestival.lt/en/privacy-policy.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.azuolynasfilmfestival.lt/en/privacy-policy.html"/>
+    <xhtml:link rel="alternate" hreflang="lt" href="https://www.azuolynasfilmfestival.lt/lt/privatumo-politika.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.azuolynasfilmfestival.lt/lt/privatumo-politika.html"/>
     <lastmod>2026-11-23</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.azuolynasfilmfestival.lt/lt/naudojimosi-taisykles.html</loc>
+    <xhtml:link rel="alternate" hreflang="lt" href="https://www.azuolynasfilmfestival.lt/lt/naudojimosi-taisykles.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.azuolynasfilmfestival.lt/en/terms-of-service.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.azuolynasfilmfestival.lt/lt/naudojimosi-taisykles.html"/>
     <lastmod>2026-11-23</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://www.azuolynasfilmfestival.lt/en/terms-of-service.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.azuolynasfilmfestival.lt/en/terms-of-service.html"/>
+    <xhtml:link rel="alternate" hreflang="lt" href="https://www.azuolynasfilmfestival.lt/lt/naudojimosi-taisykles.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.azuolynasfilmfestival.lt/lt/naudojimosi-taisykles.html"/>
     <lastmod>2026-11-23</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>

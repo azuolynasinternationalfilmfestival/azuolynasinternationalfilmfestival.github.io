@@ -1,0 +1,25 @@
+{
+  "name": "Ąžuolynas International Students Film Festival",
+  "short_name": "AISFF",
+  "description": "International Students Film Festival (FEST 2027) — student short films made on phones or tablets.",
+  "start_url": "./lt/index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#09140E",
+  "theme_color": "#09140E",
+  "lang": "lt",
+  "icons": [
+    {
+      "src": "public/assets/aistudio/IMG_7102_3932b9fb.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/azuolynas-logo-tamsiam-fonui.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

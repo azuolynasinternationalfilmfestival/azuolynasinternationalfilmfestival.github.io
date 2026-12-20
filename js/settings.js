@@ -1,5 +1,5 @@
 import { db, auth, DEFAULT_CONTENT, PRIMARY_SUPERADMIN_EMAIL, AUTHORIZED_ADMIN_EMAILS } from "./firebase-init.js";
-import { showToast } from "./ui-feedback.js";
+import { showToast, showAdminConfirm } from "./ui-feedback.js";
 import { sendAdminInviteLink } from "./auth.js";
 
 let unsubscribeSettings = null;
@@ -216,8 +216,14 @@ export function initSettings() {
     siteModeSelect.addEventListener("change", async (e) => {
       const nextMode = e.target.value || "normal";
       if (nextMode === "voting_only") {
-        const ok = typeof window.confirm === "function"
-          ? window.confirm("Perjungti svetainę į VOTING ONLY režimą? Vieši puslapiai bus laikinai nukreipti (302) į /voting. Admin ir stream-overlay liks pasiekiami.")
+        const ok = typeof showAdminConfirm === "function"
+          ? await showAdminConfirm({
+            title: "Perjungti į VOTING ONLY režimą?",
+            message: "Vieši puslapiai bus laikinai nukreipti (302) į /voting. Admin ir stream-overlay liks pasiekiami.",
+            confirmText: "Perjungti",
+            cancelText: "Atšaukti",
+            danger: true
+          })
           : true;
         if (!ok) {
           e.target.value = e.target.dataset.prevMode || "normal";

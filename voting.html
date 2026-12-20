@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#09140E">
+  <link rel="manifest" href="manifest.webmanifest">
   <title id="vPageTitle">Audience Voting & Ceremony Results | AISFF</title>
   <meta name="description" id="vMetaDescription" content="Official Audience Choice Award Voting & Jury Results for Ąžuolynas International Film Festival. Support independent student filmmakers.">
   <meta name="keywords" content="Ąžuolynas Film Festival voting, Audience Choice Award, AISFF žiūrovų balsavimas, student film awards, Kaunas International Gymnasium, top student films">
@@ -1438,7 +1440,7 @@
         }
         const drawerL = document.getElementById("drawerNavLive");
         if (drawerL) {
-          drawerL.href = liveTargetUrl;
+          drawerL.href = recTargetUrl;
           const sp = drawerL.querySelector("span");
           if (sp) sp.textContent = t.navLive;
         }
@@ -1460,7 +1462,7 @@
         if (btnCeremony) {
           btnCeremony.textContent = t.btnWatchCeremony;
           const ceremonyAnchor = btnCeremony.closest("a");
-          if (ceremonyAnchor) ceremonyAnchor.href = liveTargetUrl;
+          if (ceremonyAnchor) ceremonyAnchor.href = recTargetUrl;
         }
 
         const lTabVote = document.getElementById("labelTabVoting");

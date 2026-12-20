@@ -65,6 +65,7 @@
   --surface-light: #162D20;
   --surface-card: #0D1B13;
   --surface-elevated: #183224;
+  --bg-deep: #060D09;
   --bg-dark: var(--bg);
   --bg-surface: var(--surf);
   --bg-card: var(--surface-card);

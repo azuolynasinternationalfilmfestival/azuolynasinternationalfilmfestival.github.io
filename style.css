@@ -12866,11 +12866,12 @@ body.lt-oak-home header.oak-header .oak-lang-sep {
   user-select: none;
 }
 
+body.oak-home header.oak-header .header-edition-nav,
+body.lt-oak-home header.oak-header .header-edition-nav {
+  display: none;
+}
+
 @media (min-width: 960px) {
-  body.oak-home header.oak-header .header-edition-nav,
-  body.lt-oak-home header.oak-header .header-edition-nav {
-    display: none;
-  }
 
   body.oak-home header.oak-header .oak-top-nav,
   body.lt-oak-home header.oak-header .oak-top-nav {
