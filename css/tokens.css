@@ -53,6 +53,7 @@
   --ink: #09140E;
   --white-plinth: #FFFFFF;
   --hero-gradient: linear-gradient(165deg, #09140E 0%, #0E1F16 55%, #1B3A29 100%);
+  --gradient-stage: var(--hero-gradient);
   --bg-grad-top: #09140E;
   --bg-grad-mid: #0C1B13;
   --bg-grad-low: #102419;
@@ -90,9 +91,13 @@
   --platinum-muted: var(--muted);
   --platinum-dim: var(--leaf);
 
+  --text: var(--paper);
   --text-color: var(--paper);
   --text-muted: var(--muted);
   --text-subtle: var(--leaf);
+  --gold-c: var(--oak);
+  --silver-c: var(--paper);
+  --bronze-c: var(--bark);
   --border-color: var(--moss);
   --border-light: var(--bark);
   --border-focus: var(--oak);
@@ -122,6 +127,7 @@
 
   /* Geometry (Strict 0-4px Matte Radii, No Shadows) */
   --radius-none: 0px;
+  --radius-xs: 2px;
   --radius-sm: 2px;
   --radius-card: 4px;
   --site-radius: 4px;
@@ -143,6 +149,8 @@
   /* Motion */
   --ease-out: cubic-bezier(.2, .8, .2, 1);
   --dur-fast: 0.4s;
+  --motion-fast: 0.2s;
+  --motion-mid: 0.4s;
   --dur-mid: 0.6s;
   --dur-slow: 0.9s;
   --stagger-1: 0.1s;

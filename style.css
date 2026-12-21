@@ -12435,6 +12435,7 @@ body {
   background-image: var(--scroll-gradient);
   background-size: 100% 300%;
   background-repeat: no-repeat;
+  background-attachment: scroll;
   background-position: 50% calc(var(--scroll-progress, 0) * 100%);
   animation: bgSlowShimmer 28s ease-in-out infinite;
 }
